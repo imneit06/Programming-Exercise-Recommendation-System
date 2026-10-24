@@ -1,12 +1,35 @@
 # Architecture — Programming Exercise Recommendation System
 
-- Phiên bản: 0.2 — hoàn thiện phạm vi MVP, Candidate Coverage và Feasibility Gate; chờ review trước ROADMAP.
-- Cơ sở yêu cầu: [PRD v0.3](PRD.md), kế thừa các quyết định nghiên cứu và các phần thiết kế đã được người dùng review.
+- Phiên bản: **0.6 — đồng bộ PLAN và làm rõ phạm vi ngưỡng Gate trước triển khai**.
+- Ngày cập nhật: 24/10/2026.
+- Cơ sở yêu cầu: [PRD v0.5](PRD.md), kế thừa các quyết định nghiên cứu và các phần thiết kế đã được người dùng review.
 - Phạm vi tài liệu: kiến trúc MVP và thiết kế thực nghiệm; chưa phải mã nguồn, kết quả pilot hay kế hoạch triển khai chi tiết.
 - Khung nguồn lực: 6 tuần thực hiện, tuần 7 dự phòng; chưa xác nhận số thành viên và số giờ mỗi tuần.
 - PRD là nguồn yêu cầu. Những lựa chọn kỹ thuật dưới đây là đề xuất để duyệt; tham số nghiên cứu chỉ được chọn bằng Train/Validation.
 
-### Ghi chú thay đổi v0.2
+### Ghi chú thay đổi v0.6
+
+- Làm rõ đơn vị/phạm vi ngưỡng Gate cho pilot và dataset chính: G1 đề xuất từ bằng chứng pilot, G2 xác nhận điều kiện thực nghiệm chính; pilot không phải đạt quy mô dataset chính.
+- Đồng bộ với [PLAN v0.6](PLAN.md): P09/G3 có đầu ra phân tích mục 11.4–11.5, P10 thực hiện báo cáo warm/fallback theo analysis plan đã khóa. Cập nhật tham chiếu/trạng thái; giữ nguyên công thức, mô hình, metrics, protocol và MVP.
+
+### Ghi chú thay đổi v0.5 (lịch sử)
+
+- Bổ sung phân tích Validation để kiểm chứng challenge band và độ ổn định của Quantile-based Proficiency, gồm độ nhạy tham số, lượng bằng chứng, độ phủ và giới hạn diễn giải proxy; khóa policy trước Test.
+- Làm rõ warm-user/warm-item theo artifact huấn luyện, phân biệt với việc đủ bằng chứng Proficiency; bổ sung phân tích nhóm warm dùng chung và đường fallback để diễn giải ablation.
+- Giữ nguyên công thức ứng viên, Baselines, Hybrid, metrics, Temporal Split, Gate và phạm vi MVP; chưa có kết quả thực nghiệm, không thêm mô hình hoặc tín hiệu scoring.
+
+### Ghi chú thay đổi v0.4 (lịch sử)
+
+- Làm rõ phần phải dừng, phần kiểm chứng được tiếp tục, ngân sách/mốc review của từng vòng và điều kiện mở lại khi Gate chưa đạt hoặc PASS mất hiệu lực.
+- Phân biệt G1/Pilot Review với G2/Main Dataset/Protocol Review và đồng bộ mốc review ảnh hưởng lịch với [PLAN v0.5](PLAN.md), gồm kiểm tra temporal nhỏ sau Smoke Test. Không đổi stack, mô hình, metrics, Proficiency hoặc protocol đã thống nhất.
+
+### Ghi chú thay đổi v0.3 (lịch sử)
+
+- Theo quyết định người dùng, frontend demo chuyển sang React + Vite; đề xuất FastAPI làm lớp HTTP mỏng gọi shared recommendation service của backend Python.
+- Model/dataset vẫn nạp từ PreparedDemoBundle. Demo đã build chạy trên máy cục bộ, không cần Internet hoặc Codeforces API; live sync vẫn là mở rộng.
+- Cập nhật sơ đồ, hợp đồng API, cách phục vụ frontend build, trạng thái lỗi và tài liệu tham khảo. Không đổi mô hình, User Proficiency, metrics, Candidate Coverage hoặc Feasibility Gate; chưa viết code/cài dependency.
+
+### Ghi chú thay đổi v0.2 (lịch sử)
 
 - Đồng bộ MVP offline với PRD v0.3: model/dataset chuẩn bị trước, handle có dữ liệu và fallback được phân biệt; xác minh/live synchronization handle mới là mở rộng, không là điều kiện nghiệm thu.
 - Bổ sung Candidate Coverage tại mục 7.3: catalog tại cutoff, bằng chứng Practice, nguyên nhân loại, mẫu số và giới hạn tái dựng; khảo sát nguồn chính thức để cải thiện độ phủ mà không dùng thông tin tương lai.
@@ -33,29 +56,33 @@ Các nguyên tắc không thay đổi:
 
 | Lựa chọn | Điểm phù hợp | Chi phí/giới hạn |
 | --- | --- | --- |
-| **Python modular monolith + batch pipeline + Streamlit** | Dùng chung logic offline/demo, phù hợp thí nghiệm và khung 6–7 tuần | Cần quản lý rõ snapshot và model bundle; demo MVP dùng dữ liệu chuẩn bị trước |
-| Python backend API + frontend riêng | Tách giao diện và dịch vụ rõ | Thêm công việc API, frontend và vận hành; chưa cần cho MVP |
+| **React + Vite, API Python cục bộ, backend modular monolith** | Giao diện theo quyết định người dùng; API dùng chung logic với pipeline/evaluation và nạp bundle chuẩn bị trước | Cần hợp đồng JSON và đóng gói frontend build; một backend cục bộ, không thêm hạ tầng phân tán |
+| React + Vite chỉ đọc kết quả JSON đã tính sẵn | Giao diện có thể hiển thị kết quả cố định | Không chọn vì muốn dùng lại scoring Python và xếp hạng theo bộ lọc mà không phải tính sẵn mọi tổ hợp |
 | Notebook làm toàn bộ hệ thống | Thuận tiện khám phá dữ liệu ban đầu | Dễ lệch logic giữa thí nghiệm và demo, khó quản lý trạng thái và tái lập |
 
-Đề xuất chọn phương án đầu. Notebook chỉ phục vụ khám phá, không chứa bản sao riêng của logic tạo nhãn, ứng viên hoặc metric.
+Chọn frontend React + Vite theo yêu cầu người dùng; đề xuất FastAPI nối frontend với backend Python ở phương án đầu. Backend giữ các module/domain logic trong một ứng dụng, frontend nằm cùng repository. Notebook chỉ phục vụ khám phá, không chứa bản sao riêng của logic tạo nhãn, ứng viên hoặc metric.
 
 ### 2.2. Công nghệ
 
 | Thành phần | Đề xuất | Vai trò và giới hạn |
 | --- | --- | --- |
-| Ngôn ngữ | Python | Chung cho pipeline, mô hình và demo; khóa phiên bản cụ thể sau kiểm tra môi trường |
-| HTTP | HTTPX, client đồng bộ | Collector gọi API theo batch để chuẩn bị dataset, qua một đầu mối có rate limit, retry và checkpoint; không bắt buộc gọi API trong demo |
+| Ngôn ngữ | Python; TypeScript cho frontend | Python cho pipeline/mô hình/API, TypeScript mô tả request/result phía React; khóa môi trường Python/Node và dependency trước triển khai |
+| HTTP collector | HTTPX, client đồng bộ | Collector gọi Codeforces API theo batch để chuẩn bị dataset, qua một đầu mối có rate limit, retry và checkpoint; không gọi Codeforces trong luồng demo MVP |
 | Raw storage | JSON nén + manifest | Giữ phản hồi gốc và nguồn gốc từng lần thu thập |
 | Dữ liệu xử lý | Parquet; DuckDB cho truy vấn | Join theo thời gian, thống kê và tạo bộ dữ liệu trên máy cục bộ |
 | Tính toán | NumPy, SciPy sparse | Ma trận tương tác thưa, vector và tính điểm theo lô |
 | BPR-MF | `implicit.cpu.bpr.BayesianPersonalizedRanking` qua adapter | Tái sử dụng một backend BPR; cần xác minh cài đặt/chạy trên môi trường Windows trong pilot |
 | Cấu hình | YAML; manifest JSON | Phiên bản hóa protocol, estimator, scorer và experiment |
-| Demo | Streamlit | Nhập/chọn handle có trong dataset, lọc bài và xem kết quả từ model/dataset đã chuẩn bị; có fallback cho handle ngoài dataset |
-| Kiểm tra | pytest | Kiểm chứng các quy tắc dữ liệu/thời gian và luồng gợi ý khi triển khai |
+| Frontend demo | React + Vite (TypeScript) | Nhập/chọn handle, gửi bộ lọc, hiển thị kết quả/fallback từ API cục bộ; không tải model/raw dataset hoặc gọi Codeforces |
+| API demo | FastAPI, backend Python cục bộ | Lớp HTTP mỏng, validate JSON và gọi shared candidate/ranking service; nạp bundle read-only, không huấn luyện/crawl trong request |
+| Frontend build | Node.js và công cụ Vite đã khóa | Dùng để phát triển/build trước demo; static assets đã build được phục vụ cùng backend, không phụ thuộc Vite dev server lúc trình bày |
+| Kiểm tra | pytest cho domain/API; kiểm tra frontend và luồng tích hợp | Kiểm chứng quy tắc dữ liệu/thời gian, JSON contract và kết quả UI khi triển khai; không tạo backend scoring thứ hai bằng TypeScript |
 
 Chưa cài dependency hoặc chốt số phiên bản trong bước tài liệu này. Kiểm tra tương thích và khóa môi trường trước thực nghiệm; không tự thay BPR bằng thuật toán khác nếu backend gặp vấn đề.
 
 Không cần GPU, Redis, hàng đợi phân tán, microservices hoặc dịch vụ cloud để đáp ứng MVP. Các module là ranh giới trong cùng codebase, không phải dịch vụ triển khai riêng.
+
+React/Vite được tham chiếu theo [hướng dẫn React](https://react.dev/learn/build-a-react-app-from-scratch) và [Vite Guide](https://vite.dev/guide/); API Python theo [FastAPI](https://fastapi.tiangolo.com/tutorial/first-steps/). Không chốt version hoặc giả định môi trường đã cài được trước khi kiểm tra; không yêu cầu SSR, framework full-stack hoặc state-management library riêng cho demo một luồng này.
 
 ### 2.3. Thành phần bắt buộc của MVP và phần mở rộng
 
@@ -65,13 +92,13 @@ Không cần GPU, Redis, hàng đợi phân tán, microservices hoặc dịch v�
 | Historical Temporal Split và tạo nhãn/ứng viên | **MVP bắt buộc** | Tái dựng theo cutoff, temporal audit, Candidate Coverage và Feasibility Gate đạt; kiểm tra Accepted mọi loại submission và ground truth Practice theo PRD/A-07 |
 | Baseline và Hybrid | **MVP bắt buộc** | Popularity-based, Content-based, BPR-MF, Difficulty-aware Hybrid và bốn biến thể ablation đã thống nhất |
 | Evaluation và Reproducibility | **MVP bắt buộc** | Metrics ranking/challenge, trade-off, seeds, per-user outputs và manifests; không dùng Test để chọn tham số |
-| Demo từ model/dataset chuẩn bị trước | **MVP bắt buộc** | Nạp bundle hợp lệ, chọn/nhập handle trong dataset, lọc bài và xếp hạng bằng shared service; hoạt động khi không có mạng |
+| Demo từ model/dataset chuẩn bị trước | **MVP bắt buộc** | React + Vite gọi API Python cục bộ, nạp bundle hợp lệ và xếp hạng bằng shared service; frontend build/API hoạt động khi không có Internet |
 | Fallback và trạng thái thiếu dữ liệu | **MVP bắt buộc** | Phân biệt hồ sơ ít lịch sử, chưa có embedding và handle ngoài dataset; hiển thị giới hạn, không giả lập lịch sử đã giải |
 | Live synchronization cho handle mới/cập nhật lịch sử | **Mở rộng** | Dùng lại collector và profile service qua hook nội bộ; không là điều kiện chạy demo hoặc nghiệm thu MVP |
 | Practice-only so với Contest + Practice | **Thực nghiệm bổ sung** | Chỉ thực hiện khi còn nguồn lực và đã chốt định nghĩa nguồn lịch sử |
 | Prospective Evaluation | **Phương án nghiên cứu thay thế/bổ sung** | Chỉ cân nhắc theo kết quả pilot và A-07; không là bước chờ dữ liệu mặc định của MVP |
 
-Offline pipeline vẫn cần mạng khi thu thập dữ liệu Codeforces; demo sau khi chuẩn bị xong không phụ thuộc API. MVP xếp hạng theo bộ lọc trên dataset đóng gói, không bắt buộc lưu sẵn mọi danh sách top 10. Live sync, coordinator và trạng thái chờ theo yêu cầu chỉ được triển khai nếu chọn phần mở rộng.
+Offline pipeline vẫn cần Internet khi thu thập dữ liệu Codeforces. Demo sau khi chuẩn bị xong không phụ thuộc Codeforces API/Internet, nhưng React cần gọi API Python qua HTTP cục bộ để xếp hạng trên bundle. Không bắt buộc lưu sẵn mọi danh sách top 10. Live sync, coordinator và trạng thái chờ theo yêu cầu chỉ được triển khai nếu chọn phần mở rộng.
 
 ## 3. Sơ đồ thành phần
 
@@ -94,15 +121,16 @@ flowchart TD
     EVAL --> OUT[Run artifacts + reports]
     BUNDLE --> PACK[Prepared demo bundle]
     VIEW --> PACK
-    PACK --> DEMO[Streamlit offline demo]
-    DEMO --> RANK
-    DEMO -. Extension only .-> SYNC[Live sync hook - extension]
+    PACK --> API[Local FastAPI adapter]
+    API --> RANK
+    DEMO[React and Vite frontend] -->|HTTP localhost| API
+    API -. Extension only .-> SYNC[Live sync hook - extension]
     SYNC -. Reuse collector .-> COL
 ```
 
 `Label builder` chỉ xuất dữ liệu cho evaluator; trainer, profile builder và ranking service không nhận đường dẫn/đối tượng nhãn tương lai. Dùng chung candidate policy và ranking service giữa offline và demo để giảm khác biệt hành vi.
 
-Các cạnh liền là luồng MVP; cạnh nét đứt chỉ phần mở rộng live sync. Prepared demo bundle chứa model và dữ liệu as-of cần thiết cho các handle mẫu, không chứa nhãn tương lai làm đầu vào xếp hạng. MVP không khởi tạo live sync hook.
+Các cạnh liền là luồng MVP; cạnh nét đứt chỉ phần mở rộng live sync. Backend nạp PreparedDemoBundle với model và dữ liệu as-of cần thiết; trình duyệt chỉ nhận JSON cần cho giao diện, không nhận nhãn tương lai hoặc raw dataset. MVP không khởi tạo live sync hook; HTTP cục bộ không đồng nghĩa đồng bộ trực tiếp Codeforces.
 
 ## 4. Ranh giới module và hợp đồng dữ liệu
 
@@ -118,7 +146,8 @@ Các cạnh liền là luồng MVP; cạnh nét đứt chỉ phần mở rộng 
 | `recommendation` | Request, model bundle, as-of context | Recommendation result | Kiểm tra tính tương thích, xếp hạng, fallback, giải thích |
 | `evaluation` | Ranked lists, ground truth, reference estimator | Per-user metrics, aggregates, uncertainty | NDCG/Recall, Difficulty Gap, Challenge-Band Ratio và trade-off |
 | `experiments` | Experiment config, snapshot IDs, seeds | Run manifest + artifacts | Điều phối tuần tự, quản lý ngân sách Validation, khóa cấu hình trước Test |
-| `demo` | Prepared demo bundle, handle, bộ lọc | UI state và danh sách bài | Nạp dữ liệu chuẩn bị trước, gọi shared service, xử lý fallback; không gọi API hoặc huấn luyện lại trong luồng MVP |
+| `demo_api` | PreparedDemoBundle, JSON request | JSON result/error và metadata hiển thị | Adapter FastAPI validate request, nạp bundle và gọi `recommendation`; không chứa bản sao logic scoring hoặc gọi Codeforces trong MVP |
+| `demo` | Metadata/result JSON từ API cục bộ, handle, bộ lọc | React UI state và request | Frontend React + Vite quản lý form, loading, empty/error/fallback và hiển thị kết quả; không trực tiếp đọc file model/dataset |
 
 Một scorer nhận cùng danh sách candidate IDs và trả điểm cho từng ID cùng cờ khả dụng/nguồn fallback. Scorer không được tự tạo ground truth hoặc loại bài bằng lịch sử tương lai.
 
@@ -133,7 +162,18 @@ Các đối tượng chung cần có:
 - **RecommendationRequest:** handle/user ID, `k` từ 1 đến 10, topic/rating filters, model bundle ID và context thời gian.
 - **RecommendationResult:** status, result mode (`personalized`, `generic_fallback` hoặc `unavailable_offline`), tối đa `k` items, component scores, reason codes, số ứng viên, số kết quả, data/model timestamps và fallback flags.
 
-Đây là hợp đồng module nội bộ, chưa yêu cầu REST API. Demo không hiển thị toàn bộ manifest hoặc thông tin huấn luyện nếu không giúp người dùng chọn bài.
+Các hợp đồng domain ở trên được giữ nội bộ Python; FastAPI ánh xạ một phần sang JSON cho React. Demo không hiển thị toàn bộ manifest hoặc thông tin huấn luyện nếu không giúp người dùng chọn bài.
+
+### 4.1. Hợp đồng API tối thiểu cho demo
+
+| Endpoint | Input | Output/hành vi |
+| --- | --- | --- |
+| `GET /api/demo` | Không nhận đường dẫn file hoặc cutoff tùy ý | Bundle/model/snapshot IDs, cutoff, timestamp, handle mẫu và lựa chọn tags/rating có thể hiển thị. Trả lỗi dịch vụ nếu bundle chưa sẵn sàng; không trả raw submissions hoặc nhãn đánh giá |
+| `POST /api/recommendations` | Handle, `k` từ 1 đến 10, topic/rating filters | `RecommendationResult` ở dạng JSON: result mode, tối đa `k` items với dữ liệu hiển thị/lý do, cutoff/model timestamps và fallback flags. Handle ngoài dataset đi theo policy `unavailable_offline`/`generic_fallback`, không gọi API Codeforces |
+
+Backend quyết định bundle/context đang phục vụ, validate kiểu dữ liệu và khoảng giá trị; frontend không được tự truyền file path/cutoff để truy cập snapshot hoặc nhãn khác. Sai request trả HTTP 422; thiếu/bundle không tương thích trả 503 và thông báo có cấu trúc. Handle ngoài dataset là trạng thái domain của response hợp lệ, không dùng HTTP 404 để khẳng định tài khoản Codeforces không tồn tại.
+
+React dùng cùng schema trường với API, chỉ hiển thị kết quả của request mới nhất để tránh bộ lọc hiện tại bị ghi đè bởi response cũ. API và offline evaluator gọi cùng `recommendation`/candidate policy; không triển khai lại BPR/Hybrid trên frontend. Hai endpoint này đủ cho MVP, chưa thêm route train, upload dataset hoặc live sync.
 
 ## 5. Lưu trữ, định danh và provenance
 
@@ -147,14 +187,15 @@ Các đối tượng chung cần có:
 
 ```text
 configs/                 # protocol, profiles, models, experiments
-src/pers/                # các module ở mục 4
+src/pers/                # các module Python ở mục 4, gồm demo_api
+frontend/                # React + Vite (TypeScript), cùng repository
 tests/                   # kiểm chứng dữ liệu, scoring, evaluation, demo
 data/raw/                # response gốc + manifest theo crawl
 data/processed/          # Parquet theo snapshot
 data/splits/             # views/IDs theo cutoff; labels tách riêng
 artifacts/models/        # bundle bất biến
 artifacts/runs/          # cấu hình, per-user outputs, metrics, audit
-artifacts/demo/          # gói mẫu để demo không cần mạng
+artifacts/demo/          # gói model/dataset mẫu để demo không cần Internet
 docs/                    # PRD và architecture
 ```
 
@@ -182,7 +223,7 @@ API cung cấp metadata bài, các trường submission và loại hoạt độn
 
 Một pipeline process sở hữu quyền ghi working database và checkpoint. DuckDB chỉ phục vụ truy vấn/xử lý cục bộ; demo đọc Parquet/model bundles đã công bố, không mở working database để ghi đồng thời. Lựa chọn này phù hợp với giới hạn concurrency của DuckDB. [DuckDB concurrency](https://duckdb.org/docs/lts/connect/concurrency).
 
-Ghi output vào vùng staging theo run ID, kiểm tra checksum/schema rồi công bố manifest hoàn tất; consumer chỉ đọc run đã hoàn tất. Trong MVP, collector và việc chuẩn bị bundle chạy batch ngoài luồng UI; demo chỉ đọc artifact đã công bố. Nếu triển khai live sync mở rộng, gộp yêu cầu trùng handle và thực hiện tuần tự qua hook/coordinator nội bộ, không để mỗi Streamlit session tự tạo collector riêng; không thêm hàng đợi hoặc dịch vụ phân tán.
+Ghi output vào vùng staging theo run ID, kiểm tra checksum/schema rồi công bố manifest hoàn tất; consumer chỉ đọc run đã hoàn tất. Trong MVP, collector và việc chuẩn bị bundle chạy batch ngoài luồng UI; API Python chỉ đọc artifact đã công bố. Nếu triển khai live sync mở rộng, gộp yêu cầu trùng handle qua hook/coordinator nội bộ; không để mỗi request/browser session tạo collector riêng hoặc thêm hàng đợi/dịch vụ phân tán.
 
 ## 6. Thu thập batch và quản lý trạng thái pipeline
 
@@ -205,7 +246,7 @@ Một rate limiter dùng chung cho toàn bộ request, giãn cách tối thiểu
 
 Lưu request params, số trang, ID biên, số bản ghi và lỗi cuối. Sau gián đoạn, tiếp tục với phần chồng lặp và khử trùng theo ID. Vì submissions mới có thể làm dịch offset phân trang, không đánh dấu hoàn tất chỉ vì đã đến một offset cũ; cần quét đối chiếu biên/đầu trang và ghi cảnh báo nếu phát hiện khoảng trống.
 
-Pilot phải kiểm tra thực tế độ ổn định phân trang và độ đầy đủ lịch sử trên 50–100 người dùng trước khi tăng lên quy mô đề xuất trong PRD. Không suy ra đã thu thập đủ chỉ từ việc nhận HTTP 200.
+Theo PLAN, bắt đầu bằng Smoke Test thu thập khoảng 10–20 người dùng, kiểm tra temporal feasibility trên mẫu nhỏ ngay sau đó trước khi tăng lên pilot 50–100 người dùng. Pilot kiểm tra tiếp độ ổn định phân trang/đầy đủ lịch sử và evidence tại cutoff; không suy đủ dữ liệu hoặc Gate PASS từ HTTP 200. Nếu có trở ngại chặn protocol, áp dụng đường xử lý mục 7.4 và review ảnh hưởng lịch ở mục 15.1 trước khi tăng quy mô ngoài phạm vi đã duyệt.
 
 ### 6.3. Data Governance
 
@@ -302,7 +343,7 @@ Pilot phải đánh giá khả năng cải thiện độ phủ bằng **nguồn 
 
 ### 7.4. Feasibility Gate cho Historical Temporal Split
 
-Gate là bước đánh giá khả thi của dữ liệu/protocol trong pilot, không phải mô hình hoặc dịch vụ mới. Hiện chưa có dữ liệu/kết quả để kết luận gate đã đạt. Dùng giai đoạn thăm dò/Train–Validation và temporal audit để chốt điều kiện; không dùng kết quả mô hình hoặc nhãn Test để điều chỉnh ngưỡng, cutoff hay cách chọn cohort.
+Gate là bước đánh giá khả thi của dữ liệu/protocol, bắt đầu trong pilot và xác nhận lại trên dataset chính tại G2, không phải mô hình hoặc dịch vụ mới. Hiện chưa có dữ liệu/kết quả để kết luận gate đã đạt. Dùng giai đoạn thăm dò/Train–Validation và temporal audit để chốt điều kiện; không dùng kết quả mô hình hoặc nhãn Test để điều chỉnh ngưỡng, cutoff hay cách chọn cohort.
 
 #### Bằng chứng và tác động phải báo cáo
 
@@ -322,15 +363,31 @@ Gate là bước đánh giá khả thi của dữ liệu/protocol trong pilot, k
 | Lượng ứng viên/nhãn | Số ứng viên mỗi user, số user và nhãn Practice hợp lệ đủ cho so sánh theo các ngưỡng đã chốt; tác động mất mẫu được review, không quyết định bằng metric Test |
 | Tái lập và phê duyệt | Có audit/coverage report, snapshot và policy versions, quy tắc loại, ngưỡng, giới hạn và quyết định review; cùng bộ dữ liệu/điều kiện cho mọi Baseline và Hybrid |
 
-Các ngưỡng định lượng cần chốt gồm `coverage_min` cho Candidate Coverage tại từng cutoff, `candidates_per_user_min` cho điều kiện user đủ ứng viên, `users_min` và `practice_labels_min` cho quy mô đánh giá hợp lệ trong phạm vi pilot. Giá trị, đơn vị, cách áp dụng và tỷ lệ user bị loại phải được đề xuất từ dữ liệu pilot rồi review/phê duyệt **trước thực nghiệm chính**, không tự đặt số trong tài liệu hoặc suy từ NDCG/Recall trên Test. Không mặc định mỗi user phải có đúng 10 ứng viên; FR-02 vẫn cho phép trả ít hơn 10 bài. Ngưỡng chưa được chốt hoặc phạm vi catalog chưa được review thì gate chưa đạt.
+Các ngưỡng định lượng cần chốt gồm `coverage_min` cho Candidate Coverage tại từng cutoff, `candidates_per_user_min` cho điều kiện user đủ ứng viên, `users_min` và `practice_labels_min` cho quy mô đánh giá hợp lệ. Mỗi ngưỡng phải ghi rõ giá trị, đơn vị, cách áp dụng, phạm vi dataset/cohort/cửa sổ và tỷ lệ user bị loại. Nếu có tiêu chí đủ bằng chứng riêng cho pilot, ghi tách phạm vi đó với yêu cầu dataset chính; không dùng một giá trị thiếu context cho cả hai.
+
+G1 dùng bằng chứng pilot để đề xuất/review ngưỡng và quyết định bước thu thập tiếp; **pilot 50–100 user không mặc định phải đạt quy mô user/nhãn của dataset chính**. G2 kiểm tra dataset chính theo ngưỡng và phạm vi đã duyệt trước thực nghiệm chính, không suy PASS từ pilot. Quy mô nhãn dùng để chốt Gate được kiểm tra trên cửa sổ phát triển; nhãn Test chỉ được audit theo quy tắc đã khóa sau G3 tại P10, không dùng để điều chỉnh ngưỡng/cohort/cutoffs. Nếu audit Test không đạt, đưa phần liên quan về REVIEW_REQUIRED thay vì sửa protocol theo Test.
+
+Giá trị ngưỡng phải dựa trên pilot/phần phát triển và được review/phê duyệt **trước thực nghiệm chính**, không tự đặt số hoặc suy từ NDCG/Recall trên Test. Không mặc định mỗi user phải có đúng 10 ứng viên; FR-02 vẫn cho phép trả ít hơn 10 bài. Ngưỡng chưa được chốt hoặc phạm vi catalog chưa được review thì gate chưa đạt.
 
 Trạng thái gate và hành động:
 
-- **PENDING:** thiếu audit, ngưỡng hoặc quyết định review. Chưa chạy thực nghiệm chính hoặc tuyên bố protocol đã khả thi; tiếp tục thu thập/kiểm chứng trong pilot.
+- **PENDING:** thiếu audit, ngưỡng hoặc quyết định review. Chưa chạy thực nghiệm chính hoặc tuyên bố protocol đã khả thi; chỉ tiếp tục kiểm chứng/thu bổ sung có mục tiêu trong phạm vi đã duyệt, với giới hạn nguồn lực và mốc review rõ ràng.
 - **PASS:** bằng chứng đáp ứng các điều kiện trên, các ngưỡng đã được review đều đạt và phạm vi/giới hạn đã được chấp thuận. Tiếp tục Historical Temporal Split với cohort/cutoffs/policy được khóa; PASS không đồng nghĩa đã chứng minh không còn mọi nguồn thiên lệch hoặc leakage ngoài khả năng kiểm chứng.
 - **REVIEW_REQUIRED:** có điều kiện không đạt, nguy cơ dùng dữ liệu tương lai chưa giải quyết hoặc mẫu còn lại không đủ. Dừng phần thực nghiệm chính bị ảnh hưởng và báo nguyên nhân; có thể tiếp tục kiểm chứng/thu thập bằng chứng từ nguồn chính thức trong phạm vi pilot và policy đã duyệt. Nếu cần thay phạm vi/cửa sổ, policy của thực nghiệm chính hoặc dùng protocol thay thế, phải đề xuất để người dùng review/phê duyệt trước; không tự chuyển sang Prospective Evaluation hoặc chấp nhận leakage để vượt gate.
 
 Ghi trạng thái, bằng chứng và quyết định trong artifacts/manifest hiện có. Sau khi khóa protocol, nếu audit tiếp theo phát hiện vi phạm thì quay lại review phần bị ảnh hưởng; không sửa Test theo kết quả đã xem hoặc tiếp tục báo như thể gate vẫn đạt. Gate/pilot và các số đếm ở đây là yêu cầu dự kiến, chưa phải kết quả đã đo.
+
+#### Đường xử lý khi Gate chưa đạt hoặc mất hiệu lực
+
+1. **Khoanh phạm vi bị chặn:** PENDING hoặc REVIEW_REQUIRED không được khởi chạy/tiếp tục huấn luyện, so sánh và đánh giá chính phụ thuộc vào dữ liệu/policy đó. Nếu PASS cũ bị audit phát hiện vi phạm, đưa phần liên quan về REVIEW_REQUIRED, giữ nguyên run/snapshot cũ và ghi kết quả bị ảnh hưởng; không sửa ngược Test đã xem.
+2. **Phân loại nguyên nhân:** thiếu audit/ngưỡng/review thì hoàn thiện evidence và đề xuất ngưỡng có phạm vi rõ; lỗi thu thập thì kiểm chứng khả năng khôi phục; metadata/verdict/Practice không có bằng chứng lịch sử thì đánh giá nguồn chính thức bổ sung hoặc tác động loại bảo thủ. Không coi disclaimer hoặc crawl nhiều user hơn là cách thay thế bằng chứng thời gian.
+3. **Giới hạn bước được tiếp tục:** có thể thu bổ sung/audit có mục tiêu trong phạm vi, ngân sách và policy đã duyệt; vẫn làm test fixture, sửa lỗi pipeline, related work và bản thảo độc lập. Mỗi vòng phải ghi mục tiêu bằng chứng, giới hạn thu/thời gian và mốc review tiếp theo; hết giới hạn mà chưa đạt thì không tự gia hạn. Thay scope/cutoffs/cohort/policy chính cần review trước.
+4. **Nếu Historical Temporal Split chưa có phương án khả thi:** chuẩn bị đề xuất nguồn/phạm vi/cửa sổ hợp lệ hoặc Prospective Evaluation thay thế/bổ sung, nêu giới hạn và lịch/nguồn lực thực tế để người dùng review/phê duyệt. Không tự đổi protocol, hạ ngưỡng, nới Practice Availability, đổi ground truth hoặc dùng metadata tương lai.
+5. **Điều kiện mở lại:** chạy lại audit/coverage/Gate theo tiêu chí đã duyệt, ghi bằng chứng và quyết định review; chỉ tiếp tục thực nghiệm chính khi Gate PASS có hiệu lực và Main Dataset/Protocol Review (G2) hoàn tất. Nếu chưa có protocol khả thi được duyệt trong lịch còn lại, báo chưa đủ điều kiện hoàn tất thực nghiệm chính/MVP, không thay bằng kết quả fixture hoặc demo.
+
+**G1 và G2 theo PLAN:** G1 (Pilot Review) đánh giá tính khả thi và bước thu thập tiếp; pilot không mặc định phải đạt quy mô mẫu dataset chính. G2 review dataset/protocol, lượng mẫu/nhãn hợp lệ và điều kiện Gate trước thực nghiệm chính. Cho phép thu bổ sung ở G1 không đồng nghĩa Gate PASS hoặc phê duyệt thực nghiệm chính. Bước kiểm tra temporal nhỏ sau Smoke Test là phát hiện sớm để áp dụng đường xử lý trên, không thay G1/G2 hoặc thêm Gate mới.
+
+Thời điểm bắt buộc review ảnh hưởng lịch tại mục 15.1; checklist vận hành tại [PLAN §4.4](PLAN.md#gate-recovery).
 
 ## 8. Ứng viên, Accepted đầu tiên và nhãn Practice
 
@@ -383,6 +440,8 @@ Global proficiency tiếp tục chỉ dùng độ khó các bài Accepted hợp 
 ### 9.2. Bộ đo tham chiếu dùng chung
 
 Một reference estimator và challenge-band policy được chọn trên Train/Validation, dùng chung cho mọi mô hình trong một so sánh. Profile ở mốc Test chỉ dùng lịch sử trước mốc đó. Estimator được phép refit trên Train + Validation theo quy trình đã khóa, không học từ tương tác Test.
+
+Việc chọn và khóa estimator/band phải đi kèm phân tích Validation ở mục 11.4; không chỉ chọn một cấu hình cho Challenge-Band Ratio cao rồi coi năng lực hoặc khoảng thử thách đã được xác thực.
 
 Skill Profiles đi vào thành phần Difficulty qua effective proficiency; Topics scorer chỉ dùng preferences. Vì Difficulty vẫn cần tags để tra skill, ablation bỏ Topics scorer không có nghĩa bỏ toàn bộ thông tin tags. Báo cáo phải gọi đúng là ablation thành phần scoring.
 
@@ -441,6 +500,8 @@ CF score được chuẩn hóa bằng transform/đặc trưng phân bố điểm
 
 Không dùng ngẫu nhiên item factors chưa được huấn luyện như điểm cold-start. Offline báo cáo tỷ lệ fallback và kết quả theo nhóm; cùng policy eligibility cho mọi mô hình. Trường hợp thiếu đủ feature cho full Hybrid cần được nhận diện, không gọi fallback là dự đoán đầy đủ của Hybrid.
 
+Warm-user/warm-item phải dựa trên bằng chứng huấn luyện và artifact thực tế, không chỉ việc có ID trong dataset. Báo cáo fallback và phân tích ablation theo mục 11.5; có embedding không đồng nghĩa đủ bằng chứng Proficiency và ngược lại.
+
 Nếu handle ngoài dataset chưa có lịch sử đã giải, `generic_fallback` là danh sách tham khảo chung, không gắn với hồ sơ handle và không được trình bày như đã kiểm tra bài chưa Accepted của người đó. Danh sách này không được dùng để tuyên bố đã đáp ứng FR-02 cho handle chưa có dữ liệu hoặc trộn vào metrics cá nhân hóa. Với hồ sơ đã chuẩn bị, vẫn loại đầy đủ Accepted đã biết theo cutoff, kể cả khi scoring phải fallback.
 
 ## 11. Thiết kế huấn luyện và thực nghiệm
@@ -478,7 +539,42 @@ Với nhánh tùy chọn Practice-only/Contest + Practice, giữ cùng cohort/ca
 - Giữ challenge band/reference estimator cố định khi so sánh trọng số scorer; không thay band cho từng mô hình để làm đẹp kết quả.
 - Khóa trước Test cách chọn cân bằng ranking/challenge. Có thể khảo sát các điểm trade-off trên Validation; Test chỉ báo cáo cấu hình hoặc tập cấu hình đã định trước, không chọn lại người thắng.
 - Chạy ít nhất 3 seed cho các cấu hình ngẫu nhiên theo PRD; ghi cả seed, số threads và môi trường. Không hứa bitwise determinism khi backend/chế độ song song chưa được kiểm chứng.
-- Run manifest chứa config đầy đủ, hash cấu hình, snapshot/split/policy IDs, chế độ Historical/Prospective Evaluation, temporal audit/Candidate Coverage, trạng thái/ngưỡng/bằng chứng và quyết định review của Feasibility Gate, các giả định tái dựng, code revision, environment, training/model timestamps, seeds, normalizer/estimator IDs, candidate/label counts và fallback counts.
+- Run manifest chứa config đầy đủ, hash cấu hình, snapshot/split/policy IDs, chế độ Historical/Prospective Evaluation, temporal audit/Candidate Coverage, trạng thái/ngưỡng/bằng chứng và quyết định review của Feasibility Gate, các giả định tái dựng, code revision, environment, training/model timestamps, seeds, normalizer/estimator IDs, candidate/label counts và fallback counts. Ghi tham chiếu tới phân tích Validation ở mục 11.4, định nghĩa nhóm warm/fallback và policy tổng hợp ở mục 11.5 để tái lập cách chọn cấu hình và diễn giải ablation.
+
+### 11.4. Phân tích Validation: challenge band và độ ổn định của Proficiency
+
+Đây là phân tích bắt buộc trong bước review/khóa cấu hình trước Test hiện có, không tạo Gate mới. Giữ Quantile-based Proficiency làm công thức ứng viên; chỉ khảo sát tham số và giới hạn của công thức đã nêu. Tại mỗi cutoff khảo sát, profile/skill/metadata chỉ dùng dữ liệu hợp lệ trước cutoff. Nhãn Validation tương lai chỉ do evaluator sử dụng để tính metrics; trainer, profile builder và scorer không nhận các nhãn này. Không dùng Test để chọn phạm vi khảo sát, ngưỡng hoặc cách giải thích kết quả.
+
+| Nội dung | Phân tích cần báo cáo trên Train/Validation | Giới hạn/điều kiện khóa |
+| --- | --- | --- |
+| Bằng chứng và độ phủ | Phân bố số bài Accepted có rating dùng được; tỷ lệ global/effective proficiency hợp lệ, unknown và tag phải lùi về global; phân tầng theo lượng/độ mới lịch sử và Contest/Practice | Dùng EDA mục 6.4, giữ số user/item và mẫu số; không loại nhóm ít bằng chứng chỉ để làm đẹp kết quả |
+| Độ nhạy của Proficiency | Trên cùng user/cutoff và lịch sử hợp lệ, khảo sát các giá trị ứng viên của `q`, cửa sổ lịch sử và ngưỡng bằng chứng; báo phân bố mức thay đổi global/effective proficiency, chuyển trạng thái đủ/thiếu bằng chứng và thay đổi phân loại trong/ngoài band | Phạm vi và ngân sách khảo sát xác định bằng Train/Validation; khi so estimator giữ band cố định, khi so band giữ estimator cố định để phân biệt nguồn thay đổi |
+| Ảnh hưởng của ít bài Accepted | Với mẫu và quy tắc kiểm tra đã ghi trước trong phân tích Validation, khảo sát độ nhạy khi bỏ một bài Accepted khỏi lịch sử dùng ước lượng; báo thay đổi năng lực và trạng thái unknown, nhất là nhóm ít bằng chứng | Không bổ sung bài hoặc metadata sau cutoff; đây là kiểm tra độ nhạy của estimator, không phải mô hình mới hoặc chứng minh sai số ước lượng đã được hiệu chuẩn |
+| Thay đổi theo thời gian | Đối chiếu cùng user tại các mốc quá khứ hợp lệ trong Train/Validation nếu đủ bằng chứng as-of; báo thay đổi Proficiency cùng lượng bài mới, tuổi lịch sử và thay đổi metadata đã xác minh | Phân biệt độ nhạy trên cùng lịch sử với thay đổi do lịch sử phát triển; biến động theo thời gian không tự chứng minh người dùng tiến bộ hoặc estimator bất ổn |
+| Tính khả dụng của challenge band | Với từng policy ứng viên, báo phân bố Gap có dấu, số/tỷ lệ ứng viên có rating/năng lực hợp lệ nằm dưới/trong/trên band và số user không có hoặc có ít ứng viên trong band; báo tương tự trên danh sách khuyến nghị | Không nới Practice Availability hoặc lọc lại ứng viên bằng nhãn tương lai; band có ít ứng viên là giới hạn cần công bố, không tự ép đủ 10 bài |
+| Độ nhạy và trade-off của band | Giữ reference estimator cố định khi khảo sát biên band; báo NDCG@10, Recall@10, Difficulty Gap, Challenge-Band Ratio và độ phủ trên cùng mẫu, rồi cố định estimator/band khi so scorer và trọng số | Không chỉ tối đa hóa Challenge-Band Ratio; đối chiếu cả ranking, phân bố dễ/khó và độ ổn định trước các lựa chọn tham số lân cận trong ngân sách đã ghi |
+
+Độ ổn định không đồng nghĩa độ chính xác: một estimator ít thay đổi vẫn có thể thiên lệch do chỉ quan sát Accepted. Band rộng hơn có thể làm tăng tỷ lệ nằm trong band mà không chứng minh thử thách phù hợp hơn. Quan hệ giữa nhãn Practice quan sát và Gap, nếu được mô tả trên Validation, cũng chịu thiên lệch chọn bài/không quan sát bài chưa thử; không diễn giải thành xác suất giải đúng đã hiệu chuẩn.
+
+Đầu ra cần có phạm vi khảo sát, mẫu/số đếm, bảng hoặc đồ thị độ nhạy, lý do chọn estimator/band và các giới hạn chưa kiểm chứng. Giá trị `q`, cửa sổ, ngưỡng bằng chứng, biên band và mức biến động có thể chấp nhận vẫn là **quyết định mở**, cần bằng chứng Train/Validation và review trước Test; không tự đặt ngưỡng hoặc coi kiểm chứng đã đạt. Nếu dữ liệu không đủ hoặc cấu hình quá nhạy, báo rõ để review cách xử lý trước khi khóa; không tự đổi công thức, thêm attempts/success rate hoặc dùng Test giải quyết. Policy refit trước Test giữ cách tính/tham số đã khóa; giá trị Proficiency có thể đổi theo lịch sử hợp lệ mới, không phải lý do tuning lại bằng Test.
+
+### 11.5. Phân tích warm-user/warm-item và fallback để diễn giải ablation
+
+**Định nghĩa theo artifact tại cutoff dự đoán:** warm-user có tương tác dương Train hợp lệ và user factor đã được huấn luyện, sử dụng được; warm-item tương tự với item factor. ID chỉ tồn tại trong catalog/mapping hoặc factor chưa được học từ tương tác không đủ điều kiện warm. Validation dùng artifact Train trước `t_train`; Test dùng artifact cuối theo policy refit đã khóa trước `t_test`. Ghi quy tắc xác định warm và ID artifact; không dùng nhãn Validation/Test hoặc tương tác sau cutoff để gán nhóm. Các biến thể ablation dùng chung BPR artifact theo seed để trạng thái warm không đổi vì biến thể scorer.
+
+Warmth của CF và mức đủ bằng chứng hồ sơ là hai trục riêng: warm-user vẫn có thể thiếu Accepted có rating để tính Proficiency; user chưa có embedding vẫn có thể có profile từ lịch sử hợp lệ. Trong mỗi nhóm warm/cold phải báo thêm tình trạng Proficiency/Topics, metadata và nguồn fallback, không gộp chúng thành một nhãn “cold-start”.
+
+| Phân tích | Yêu cầu báo cáo và so sánh |
+| --- | --- |
+| Kết quả chính trên toàn bộ ứng viên | Giữ nguyên candidate policy, ground truth và macro metrics của protocol chính, gồm cả fallback hợp lệ. Đây là kết quả vận hành của cấu hình; không thay bằng kết quả chỉ trên nhóm warm |
+| Nhóm user theo CF | Báo riêng warm-user và user chưa có factor sử dụng được trên cùng ứng viên của protocol chính; cùng nhóm user giữa các biến thể, kèm số có/không có nhãn ranking và số đủ điều kiện tính metrics độ khó |
+| Nhóm warm-user × warm-item dùng chung | Đối chiếu bổ trợ các biến thể trên cùng warm-user và tập warm-item trong ứng viên gốc của từng user, dùng lại điểm đã tính để xếp hạng, không huấn luyện/tuning lại. Chỉ evaluator lấy nhãn tương ứng thuộc tập này; báo số ứng viên, nhãn và user được giữ/loại, gồm trường hợp không còn nhãn dương. Không so trực tiếp mức metric trên tập thu hẹp với tập đầy đủ như cùng một bài toán |
+| Đường fallback và thành phần thực sự hoạt động | Với từng biến thể, báo số/tỷ lệ request-user phải fallback và số/tỷ lệ cặp user–candidate, vị trí top 10 dùng CF factor, popularity thay CF, hoặc thiếu Topics/Difficulty; ghi lý do và trọng số sau điều chỉnh. Các tỷ lệ dùng mẫu số riêng, lý do có thể chồng lặp nên không cộng thành tổng user |
+| Chênh lệch ablation trên mẫu so sánh được | Báo chênh lệch ghép cặp trên cùng user/candidates/reference estimator/band, giữ quy tắc mẫu số metric ở mục 12. Tách trường hợp thành phần bổ sung thực sự khả dụng với trường hợp bị tắt do thiếu dữ liệu; công bố số mẫu và thay đổi đường fallback giữa các biến thể |
+
+Phân tích warm dùng chung giúp xem đóng góp scorer khi CF có bằng chứng huấn luyện; phân tích toàn bộ tập cho thấy ảnh hưởng thực tế của cold-start/fallback. Nếu kết quả khác chủ yếu do coverage, chuẩn hóa lại trọng số hoặc chuyển sang Content/popularity fallback, phải nêu rõ, không quy toàn bộ chênh lệch cho Topics/Difficulty. Giữ cách gọi ablation thành phần scoring ở mục 9.2: tắt Topics scorer vẫn có thể dùng tags qua Skill Profiles trong Difficulty.
+
+Chốt định nghĩa nhóm, policy fallback, phép đối chiếu và cách tổng hợp trên Train/Validation trước Test. Với nhóm không đủ mẫu, báo số đếm/N/A hoặc độ bất định phù hợp theo mục 12; không chọn lại nhóm sau khi xem Test. `generic_fallback` cho handle chưa có lịch sử vẫn nằm ngoài metrics cá nhân hóa. Đây là phân tích chẩn đoán bằng các mô hình/metrics hiện có, không thêm mô hình, nới điều kiện dữ liệu hoặc thay mục tiêu đánh giá.
 
 ## 12. Evaluator và ý nghĩa metrics
 
@@ -502,12 +598,12 @@ Difficulty score và Challenge-Band Ratio cùng dựa trên proxy nên không ph
 
 ### 13.1. MVP bắt buộc: demo bằng bundle chuẩn bị trước
 
-1. Khi khởi động, nạp PreparedDemoBundle đã kiểm tra schema, mappings, model và policy; có sẵn các handle đại diện cho đủ/ít lịch sử và các tình huống fallback.
-2. Người dùng nhập hoặc chọn handle; kiểm tra định dạng và tra cứu trong dataset cục bộ. Handle có sẵn dùng profile/history đã chuẩn bị; handle ngoài dataset đi theo mục 13.2.
-3. Áp bộ lọc chủ đề/rating lên dữ liệu snapshot, gọi shared candidate/ranking service và trả tối đa 10 bài. Không gọi Codeforces, cập nhật dataset hoặc huấn luyện lại trong thao tác này.
-4. UI hiển thị tên, tags, rating hoặc trạng thái thiếu, link Codeforces, lý do gợi ý, thời điểm dữ liệu/model và trạng thái ước lượng/fallback cần thiết.
+1. Khi backend khởi động, nạp PreparedDemoBundle đã kiểm tra schema, mappings, model và policy; có sẵn handle đại diện cho đủ/ít lịch sử và fallback. Frontend React nhận metadata hiển thị qua `GET /api/demo`.
+2. Người dùng nhập/chọn handle và bộ lọc trên React; gửi `POST /api/recommendations`. Backend kiểm tra định dạng và tra dataset cục bộ; handle ngoài dataset đi theo mục 13.2.
+3. Backend áp bộ lọc trên snapshot, gọi shared candidate/ranking service và trả tối đa 10 bài ở dạng JSON. Không gọi Codeforces, cập nhật dataset hoặc huấn luyện lại trong request.
+4. React hiển thị loading, empty/error hoặc kết quả: tên, tags, rating/trạng thái thiếu, link Codeforces, lý do, thời điểm dữ liệu/model và fallback cần thiết.
 
-Các gợi ý chỉ phản ánh lịch sử đã biết tại cutoff của bundle; UI không gọi chúng là trạng thái luyện tập hiện tại của tài khoản. Demo vẫn hoạt động khi không có mạng; link bài có thể mở Codeforces khi người dùng có kết nối.
+Các gợi ý chỉ phản ánh lịch sử tại cutoff của bundle; UI không gọi chúng là trạng thái hiện tại của tài khoản. Demo đã build hoạt động khi không có Internet nhưng cần backend/API cục bộ đang chạy; link bài mở Codeforces khi có Internet. Assets, fonts và thư viện frontend phải được chuẩn bị cục bộ, không dựa vào CDN để hoàn thành luồng demo.
 
 ### 13.2. MVP bắt buộc: fallback và giới hạn xác minh handle
 
@@ -526,19 +622,29 @@ Lịch sử mới có thể dùng để lọc bài đã Accepted và tạo profi
 
 ### 13.4. Cache, giải thích và lỗi vận hành
 
-Cache MVP được khóa bằng bundle ID, snapshot ID, profile/policy version, handle và bộ lọc; không chỉ khóa bằng handle. Resource model được dùng như đối tượng chỉ đọc, không mutate để phục vụ một session khác; cache dùng chung trong Streamlit cần bảo đảm an toàn đồng thời. [Streamlit caching](https://docs.streamlit.io/develop/concepts/architecture/caching).
+Backend giữ bundle/model đã nạp như tài nguyên read-only trong vòng đời process, không mutate profile/model dùng chung theo từng request. Không cần Redis hoặc cache kết quả riêng cho MVP; nếu có cache cục bộ thì khóa bằng bundle/snapshot/profile-policy versions, handle và bộ lọc, không chỉ bằng handle. React giữ trạng thái form/request/result; không lưu raw dataset, model factors hoặc tự suy ra Accepted history ngoài dữ liệu API cung cấp.
 
 Reason codes lấy từ component score thực tế, ví dụ tương đồng tags hoặc Gap trong band. Không sinh câu “bạn yếu chủ đề này” từ dữ liệu thiếu; không dùng LLM cho phần giải thích MVP.
 
 | Sự cố | Phạm vi | Hành vi |
 | --- | --- | --- |
 | API lỗi/limit | Collector batch MVP hoặc live sync mở rộng | Retry hữu hạn qua limiter; lưu partial/failed; bundle demo đã chuẩn bị không bị ảnh hưởng |
+| API Python cục bộ không sẵn sàng/lỗi request | Demo MVP | React hiển thị lỗi kết nối/validation/bundle, cho thử lại; không gọi Codeforces thay thế hoặc hiển thị kết quả cũ như kết quả của bộ lọc mới |
 | Handle ngoài dataset | Demo MVP | Báo chưa có dữ liệu offline, cho chọn mẫu/danh sách chung; không báo là tài khoản không tồn tại |
 | Handle được nguồn xác nhận không tồn tại | Collector batch hoặc live sync mở rộng | Ghi lỗi cùng timestamp; không tạo profile rỗng như thể đã xác minh người dùng mới |
 | Lịch sử thu thập chưa đủ | Pipeline MVP hoặc live sync mở rộng | Gắn cờ chất lượng; không đưa vào strict evaluation; demo nêu giới hạn |
 | Bundle không khớp mapping/snapshot policy | MVP | Từ chối nạp với lỗi có thể truy vết; không ghép im lặng |
 | Hết ứng viên sau bộ lọc | MVP | Trả số bài thực có và hướng dẫn điều chỉnh bộ lọc |
 | Thiếu rating/năng lực | MVP | Fallback hoặc không tính metric độ khó; không gán 0 thay dữ liệu thiếu |
+
+### 13.5. Chạy khi phát triển và khi demo đã build
+
+| Chế độ | Cách chạy đề xuất | Phụ thuộc |
+| --- | --- | --- |
+| Phát triển | Vite dev server cho React; proxy `/api` sang FastAPI cục bộ để frontend dùng URL tương đối | Node và Python trong môi trường phát triển đã khóa; không cần gateway hoặc CORS wildcard |
+| Demo đã build | Vite build tạo static assets; cùng backend FastAPI phục vụ assets và `/api` trên một địa chỉ cục bộ, đăng ký route API trước static mount | Python backend và frontend build/bundle đã chuẩn bị; không cần Node/Vite dev server hoặc Internet lúc trình bày |
+
+Thiết kế proxy/build dựa trên [Vite Guide](https://vite.dev/guide/), [Vite server.proxy](https://vite.dev/config/server-options#server-proxy) và [FastAPI Static Files](https://fastapi.tiangolo.com/tutorial/static-files/). Đây là frontend và một backend monolith cùng repository, không phải yêu cầu triển khai microservices. Không mở endpoint Codeforces, collector hoặc file dataset trực tiếp cho browser.
 
 ## 14. Kiểm chứng kiến trúc khi triển khai
 
@@ -553,9 +659,12 @@ Không chạy các kiểm chứng phần mềm dưới đây ở bước viết 
 - Thay đổi dữ liệu sau mốc Test không làm đổi profile, model hoặc candidate list đã đóng cho mốc dự đoán đó.
 - Metric có ví dụ tính tay cho thứ hạng, danh sách dưới 10, không có nhãn dương, Gap âm/dương và Challenge-Band Ratio N/A.
 - Reference estimator và band không đổi giữa mô hình; tắt thành phần ablation có đúng tác dụng đã mô tả.
+- Phân tích Validation ở mục 11.4 tái lập được từ dữ liệu trước cutoff và cấu hình khảo sát; nhãn tương lai chỉ tới evaluator, policy estimator/band được khóa trước Test.
 - User/item mới không dùng embedding ngẫu nhiên; fallback có cờ và score source.
-- Demo gọi cùng ranking/candidate policy với một run offline trên cùng inputs; chế độ mẫu chạy khi không có mạng.
-- MVP nạp bundle, đổi bộ lọc và xử lý handle ngoài dataset mà không gọi API/khởi tạo live sync; không gắn danh sách tham khảo chung thành kết quả cá nhân hóa đã lọc Accepted.
+- Nhóm warm ở mục 11.5 khớp bằng chứng huấn luyện/artifact, độc lập với nhãn tương lai và trạng thái đủ Proficiency; đối chiếu warm dùng cùng user/candidates giữa các biến thể, số đếm/mẫu số fallback truy vết được.
+- API demo gọi cùng ranking/candidate policy với một run offline trên cùng inputs; React với frontend build và backend cục bộ chạy khi không có Internet.
+- MVP nạp bundle, đổi bộ lọc và xử lý handle ngoài dataset qua API cục bộ mà không gọi Codeforces/khởi tạo live sync; không gắn danh sách chung thành kết quả cá nhân hóa đã lọc Accepted.
+- JSON contract kiểm tra request hợp lệ/sai, handle ngoài dataset, bundle chưa sẵn sàng, danh sách dưới 10 và fallback; UI xử lý loading/empty/error và không hiển thị response cũ sai bộ lọc.
 - Candidate Coverage giữ nguyên mẫu số catalog trước lọc Practice/metadata/user; unknown, excluded và các nguyên nhân loại có số đếm nhất quán, không cộng trùng; mẫu số chưa xác minh thì không báo như coverage đầy đủ.
 - Gate PENDING/REVIEW_REQUIRED không khởi chạy thực nghiệm chính hoặc tự chuyển protocol; metadata/verdict hiện tại không được tự lùi về cutoff quá khứ.
 
@@ -567,30 +676,42 @@ Test xác minh handle trực tiếp, gộp yêu cầu sync và công bố snapsh
 
 | Yêu cầu PRD | Thành phần đáp ứng |
 | --- | --- |
-| FR-01 | MVP nhập/chọn handle, kiểm tra định dạng và tra profile trong dataset; không có dữ liệu offline khác với tài khoản không tồn tại. Xác minh/live sync trực tiếp là mở rộng |
+| FR-01 | React nhập/chọn handle; API Python validate và tra profile cục bộ. Không có dữ liệu offline khác với tài khoản không tồn tại; xác minh/live sync Codeforces trực tiếp là mở rộng |
 | FR-02 | As-of views, candidate policy và Accepted mọi loại tại cutoff của bundle; shared ranking trả tối đa 10 bài cho hồ sơ có dữ liệu. Generic fallback không được tính là đã đáp ứng gợi ý cá nhân hóa FR-02 |
 | FR-03 | Metadata snapshot và item renderer |
 | FR-04 | Component scores, reason codes, evidence/fallback flags |
 | FR-05 | Request filters và candidate policy; không thay evaluator band |
 | FR-06 | Profile missing states, cold-start và fallback cho handle ngoài dataset; không suy ra năng lực/lịch sử chưa biết |
-| FR-07 | PreparedDemoBundle và luồng demo mặc định chạy không cần mạng |
+| FR-07 | PreparedDemoBundle, React + Vite build và FastAPI cục bộ; luồng demo không cần Internet hoặc Codeforces API |
 | NFR-01 | Snapshot/run manifests, mappings, environment, seeds, immutable artifacts; PreparedDemoBundle kiểm tra tương thích model/dataset/policy |
 | NFR-02 | Raw retention, provenance, internal IDs, export policy |
-| NFR-03 | Rate limiter/checkpoint/retry ở collector batch, lỗi bundle và fallback demo; sync states theo yêu cầu thuộc mở rộng |
+| NFR-03 | Rate limiter/checkpoint/retry ở collector batch; React/API cục bộ xử lý lỗi kết nối, validation, bundle và fallback; live sync states thuộc mở rộng |
 | NFR-04 | Availability audit, Candidate Coverage và Feasibility Gate; nhánh labels tách biệt, chronological cutoffs, không tự đổi protocol hoặc dùng dữ liệu tương lai |
-| NFR-05 | Một codebase, batch CPU, shared scoring, demo nhẹ |
+| NFR-05 | Một repository, backend Python monolith/batch CPU, React + Vite và lớp API mỏng; không thêm hạ tầng phân tán |
 
-Giữ các mốc tuần trong PRD: tuần 1 pilot/protocol; tuần 2 pipeline; tuần 3 baseline/evaluator; tuần 4 Hybrid/ablation; tuần 5 thực nghiệm/demo; tuần 6 báo cáo/paper; tuần 7 dự phòng. Tuần 1 kiểm tra EDA User Proficiency, tái dựng dữ liệu/metadata quá khứ, Candidate Coverage và nguy cơ leakage, đồng thời review tiêu chí/ngưỡng gate. Tuần 2 cố định snapshot, các mốc chia chung và policy cho thực nghiệm chính sau khi gate PASS; chưa đạt thì dừng phần bị ảnh hưởng để review phương án. Prospective Evaluation thay thế/bổ sung chỉ thực hiện sau phê duyệt, với lịch/nguồn lực riêng trong khung thời gian này.
+Giữ khung mục tiêu trong PRD: tuần 1 pilot/protocol; tuần 2 pipeline; tuần 3 baseline/evaluator; tuần 4 Hybrid/ablation; tuần 5 thực nghiệm/demo; tuần 6 báo cáo/paper; tuần 7 dự phòng. Tuần 1–2 phân bổ linh hoạt theo Smoke Test → kiểm tra temporal mẫu nhỏ → pilot/G1 → dữ liệu chính/G2; Gate PASS và G2 đầy đủ mới cho phép thực nghiệm chính. Không áp quy mô dataset chính lên pilot hoặc tự coi lịch tuần 3–6 vẫn khả thi khi G2 trễ. Prospective Evaluation chỉ là đề xuất thay thế/bổ sung cần phê duyệt riêng với lịch/nguồn lực thực tế; xem các mốc review bắt buộc ở mục 15.1.
 
-Tuần 5 ưu tiên đóng gói model/dataset đã chuẩn bị và hoàn tất demo offline. Live sync cho handle mới và thí nghiệm nguồn lịch sử là phần bổ sung được cắt trước nếu thiếu thời gian; tuần 7 không mặc định dành để xây thêm các phần này. Không cắt Baseline, Hybrid, ablation bắt buộc, evaluation, quy tắc Accepted đầu tiên, chống leakage hoặc khả năng tái lập; không đổi ground truth để lấy thêm kết quả.
+Tuần 5 ưu tiên đóng gói model/dataset, build frontend React + Vite và kiểm tra luồng API Python cục bộ khi không có Internet. Live sync cho handle mới và thí nghiệm nguồn lịch sử là phần bổ sung được cắt trước nếu thiếu thời gian; tuần 7 không mặc định dành để xây thêm các phần này. Không cắt Baseline, Hybrid, ablation bắt buộc, evaluation, quy tắc Accepted đầu tiên, chống leakage hoặc khả năng tái lập; không đổi ground truth để lấy thêm kết quả.
 
-Nghiệm thu MVP theo PRD v0.3 gồm pipeline chạy lại được, Candidate Coverage/gate có bằng chứng và ngưỡng đã review, các mô hình/thực nghiệm bắt buộc và demo offline từ bundle với fallback đúng mục 13. Gate chưa đạt thì chưa thể khẳng định hoàn tất thực nghiệm chính. Xác minh trực tiếp tài khoản bất kỳ, đồng bộ lịch sử mới hoặc coordinator theo yêu cầu không là điều kiện hoàn thành MVP. Không đổi mục tiêu nghiên cứu, Historical Temporal Split, User Proficiency hoặc bộ metrics để vượt điều kiện dữ liệu.
+Nghiệm thu MVP theo PRD v0.5 gồm pipeline chạy lại được, Candidate Coverage/gate có bằng chứng và ngưỡng đã review, các mô hình/thực nghiệm bắt buộc và demo React/API Python cục bộ từ bundle với fallback đúng mục 13. Gate chưa đạt thì chưa thể khẳng định hoàn tất thực nghiệm chính. Xác minh trực tiếp tài khoản bất kỳ, đồng bộ lịch sử mới hoặc coordinator theo yêu cầu không là điều kiện hoàn thành MVP. Không đổi mục tiêu nghiên cứu, Historical Temporal Split, User Proficiency hoặc bộ metrics để vượt điều kiện dữ liệu.
+
+### 15.1. Thời điểm bắt buộc review ảnh hưởng tới lịch khi Gate chưa đạt
+
+- **Ngay khi phát hiện:** phải báo và yêu cầu review ảnh hưởng tới lịch khi kiểm tra temporal sơ bộ phát hiện trở ngại chặn protocol chưa có hướng xử lý có cơ sở, có REVIEW_REQUIRED, một PASS trước đó mất hiệu lực, hoặc PENDING có nguy cơ làm trượt mốc phụ thuộc. Thực hiện trước khi mở rộng thu thập hay tiếp tục công việc phụ thuộc ngoài phạm vi đã duyệt; không chờ đến hết tuần.
+- **Cuối tuần 1:** nếu G1 chưa có kết luận về bước thu thập tiếp, hoặc kiểm tra temporal sơ bộ/pilot chưa đủ cơ sở để tăng quy mô, bắt buộc review lại phân bổ tuần 2 và ảnh hưởng tới các mốc sau. Đây là mốc review tiến độ, không ép pilot/Gate phải PASS vào cuối tuần 1.
+- **Cuối tuần 2:** nếu G2 chưa review đầy đủ hoặc Gate chưa PASS để bắt đầu Phase 4, bắt buộc review lịch Baselines/Hybrid/Test/demo/báo cáo/paper trước khi cam kết bước sang tuần 3. Không tự coi các mốc tuần 3–6 vẫn giữ nguyên.
+- **Khi hết phạm vi hoặc ngân sách kiểm chứng đã duyệt:** nếu vẫn chưa đạt, review lại kết quả và ảnh hưởng lịch trước một vòng thu thập/kiểm chứng bổ sung. Mỗi vòng phải có mục tiêu, giới hạn nguồn lực và mốc review tiếp theo; không tự gia hạn hoặc lặp crawl vô hạn.
+- **Trước khi đổi kế hoạch vì Gate:** review trước khi điều chuyển thời gian sang tuần 7 dự phòng, dời hạn/mốc bàn giao, đổi phạm vi/cửa sổ/policy hoặc đề xuất Prospective Evaluation. Phải tính cả thời gian quan sát/Validation/Test của protocol thay thế, không mặc định vẫn vừa lịch cũ.
+
+Review phải có snapshot/policy IDs, điều kiện chưa đạt và bằng chứng; số ứng viên/nhãn/user bị ảnh hưởng trong phạm vi được phép khảo sát; phương án khắc phục/thay thế, chi phí/giới hạn thu bổ sung và mốc review kế tiếp. Đối chiếu lịch cũ với lịch đề xuất cho Baselines, Hybrid, Test, demo, báo cáo/paper và dự phòng; không dùng nhãn Test để chọn lại protocol hoặc ngưỡng.
+
+Ghi quyết định người dùng trong artifacts/manifest hiện có. Các lần review này cập nhật G1/G2 hoặc xử lý vi phạm phát sinh, không tạo một Gate/mốc G mới. Trong khi chờ, chỉ tiếp tục công việc độc lập hoặc kiểm chứng đã được cho phép; không tự coi lịch đề xuất đã được duyệt. Chi tiết thực hiện theo [PLAN §4.4](PLAN.md#gate-recovery).
 
 ## 16. Quyết định đề xuất và các điểm cần review
 
 | Mã | Đề xuất trong architecture | Trạng thái/điều kiện |
 | --- | --- | --- |
-| A-01 | Modular monolith Python, batch offline + Streamlit với model/dataset chuẩn bị trước | Ưu tiên MVP offline theo quyết định người dùng; không tạo backend/frontend hoặc hạ tầng riêng |
+| A-01 | React + Vite (TypeScript) và API Python cục bộ; backend modular monolith giữ batch pipeline và shared scoring | React + Vite theo quyết định người dùng; đề xuất FastAPI làm adapter HTTP mỏng, frontend build phục vụ cùng backend; không thêm microservices/cloud |
 | A-02 | JSON raw, Parquet snapshots, DuckDB xử lý, một writer | Đề xuất duyệt; đo tài nguyên và khóa dependency trong pilot |
 | A-03 | BPR CPU qua adapter; tương tác Accepted nhị phân, Contest/Practice cùng trọng số BPR | Đề xuất duyệt; xác minh backend trên Windows; không giả định weighted BPR được hỗ trợ |
 | A-04 | Giữ Quantile-based Proficiency làm công thức ứng viên ban đầu; skill làm trơn theo tag và preference từ bài đã tương tác không đổi | Pilot bổ sung EDA ở mục 6.4 và kiểm tra giới hạn ở mục 9.3; chưa thêm attempts/success rate vào estimator hoặc scoring; tham số/evidence threshold và khả năng dùng rating fallback chỉ được chọn bằng Train/Validation theo quy trình đã duyệt |
@@ -601,8 +722,8 @@ Nghiệm thu MVP theo PRD v0.3 gồm pipeline chạy lại được, Candidate C
 | A-09 | Shared reference estimator, band, evaluator và reporting theo user | Đề xuất duyệt; khóa quy tắc chọn trade-off và tổng hợp seed/bootstrap trước Test |
 | A-10 | MVP xử lý handle ngoài dataset bằng trạng thái chưa có dữ liệu, chọn handle mẫu hoặc generic fallback; live synchronization thuộc mở rộng | Không suy ra tài khoản không tồn tại hoặc đã lọc đủ Accepted khi chưa có lịch sử; không retrain/fold-in BPR trong request; tách fallback khỏi full Hybrid |
 | A-11 | Practice-only/Contest + Practice là thí nghiệm bổ sung | Chưa cam kết thực hiện; cần chốt việc sử dụng rating history trong nhánh Practice-only |
-| A-12 | MVP bắt buộc gồm offline pipeline, Baseline, Hybrid/ablation, evaluation và demo từ PreparedDemoBundle; live sync/hook/coordinator không bắt buộc | Đã phân định theo quyết định MVP Simplification của người dùng; giữ khả năng mở rộng trong cùng codebase, không thêm microservices hoặc hạ tầng không cần thiết |
+| A-12 | MVP gồm offline pipeline, Baseline, Hybrid/ablation, evaluation và React + Vite/API Python dùng PreparedDemoBundle; live sync/hook/coordinator không bắt buộc | Offline nghĩa là không cần Internet/Codeforces API, vẫn dùng HTTP cục bộ; giữ khả năng mở rộng cùng repository, không thêm microservices hoặc hạ tầng không cần thiết |
 
 Các quyết định còn mở cho pilot gồm evidence/catalog policy, mức tái dựng quá khứ, giá trị các ngưỡng gate và tính đủ mẫu sau lọc; không có ngưỡng hoặc trạng thái PASS mặc định. Giữ các lựa chọn tham số estimator/band đã nêu, không thêm attempts/success rate vào mô hình. Tính mới khoa học, venue/điều kiện submit paper, số thành viên và thời gian thực hiện mỗi tuần vẫn chưa xác nhận.
 
-Không có kết quả pilot/thực nghiệm hoặc tuyên bố về hiệu quả mô hình trong tài liệu này. Architecture v0.2 và PRD v0.3 đã được đồng bộ về phạm vi MVP, yêu cầu và nghiệm thu, đang chờ người dùng review các cập nhật trước khi lập ROADMAP. Dừng ở tài liệu; chưa tạo ROADMAP, scaffold, cài dependency hoặc viết mã sản phẩm trong bước hiện tại.
+Không có kết quả pilot/thực nghiệm hoặc tuyên bố về hiệu quả mô hình trong tài liệu này. Architecture v0.6 và PLAN v0.6 đã đồng bộ về đường xử lý Gate, phạm vi ngưỡng pilot/dataset chính, phân tích Validation và warm/fallback ở mục 11.4–11.5. Yêu cầu sản phẩm theo PRD v0.5; nguồn tham khảo theo References v0.10. Toàn bộ Phase triển khai chưa bắt đầu; bước tiếp theo theo PLAN là Phase 1/P01. Lần đồng bộ này chỉ chỉnh tài liệu, chưa scaffold, cài dependency, crawl hoặc chạy thực nghiệm.

@@ -1,14 +1,25 @@
 # PRD — Programming Exercise Recommendation System
 
-- Phiên bản: 0.3 — đồng bộ phạm vi MVP và điều kiện khả thi với Architecture; chờ review trước ROADMAP.
+- Phiên bản: 0.5 — đồng bộ tài liệu trước triển khai; giữ nguyên phạm vi và các quyết định nghiên cứu.
 - Ngày tạo: 19/10/2026.
+- Ngày cập nhật: 24/10/2026.
 - Lịch sử v0.2: thống nhất mục tiêu Solvability–Appropriate Challenge, dùng lịch sử Contest + Practice và đánh giá trên Accepted đầu tiên thuộc Practice trong tương lai.
 - Thời gian dự kiến: 6 tuần thực hiện, tuần thứ 7 làm dự phòng.
 - Bối cảnh: đồ án cuối kỳ môn Hệ khuyến nghị; theo thông tin người học cung cấp, submit paper được cộng 0.5 điểm, không phụ thuộc kết quả accept.
 - Đã xác nhận: nguồn dữ liệu Codeforces; bắt đầu làm dần từ bây giờ; các quyết định nghiên cứu tại mục 12.
 - Giả định lập kế hoạch: phạm vi đủ gọn cho một người. Quy mô nhóm và số giờ mỗi tuần chưa được xác nhận.
 
-### Ghi chú thay đổi v0.3
+### Ghi chú thay đổi v0.5
+
+- Đồng bộ trạng thái và tham chiếu với [Architecture v0.6](ARCHITECTURE.md), [PLAN v0.6](PLAN.md) và [References v0.10](REFERENCES.md); PLAN là kế hoạch triển khai theo Phase hiện tại.
+- Giữ nguyên yêu cầu sản phẩm, mô hình, metrics và MVP; checklist triển khai đã bao phủ phân tích Validation và warm/fallback, đồng thời phân biệt phạm vi ngưỡng Gate giữa pilot và dataset chính. Chưa có kết quả pilot hoặc thực nghiệm.
+
+### Ghi chú thay đổi v0.4 (lịch sử)
+
+- Theo quyết định người dùng, demo dùng React + Vite; API Python cục bộ gọi logic gợi ý dùng chung và nạp model/dataset chuẩn bị trước. Thiết kế chi tiết tại [Architecture v0.3](ARCHITECTURE.md).
+- Offline được hiểu là không cần Internet/Codeforces API khi demo; trình duyệt vẫn gọi API cục bộ. Giữ live synchronization là mở rộng và không thay đổi mô hình, dữ liệu đánh giá, User Proficiency hoặc Feasibility Gate.
+
+### Ghi chú thay đổi v0.3 (lịch sử)
 
 - Thống nhất MVP dùng model/dataset chuẩn bị trước; gợi ý cá nhân hóa cho handle có dữ liệu, phân biệt fallback chung cho handle ngoài dataset. Xác minh/live synchronization qua API là phần mở rộng.
 - Đồng bộ yêu cầu chức năng, phi chức năng và nghiệm thu với [Architecture v0.2](ARCHITECTURE.md); yêu cầu pilot báo cáo Candidate Coverage và áp dụng Feasibility Gate trước thực nghiệm chính.
@@ -49,7 +60,7 @@ Luồng sử dụng tối thiểu:
 4. Người dùng có thể chọn chủ đề và khoảng rating để thu hẹp danh sách.
 5. Khi bộ lọc làm danh sách còn ít hơn 10 bài, hiển thị số bài thực có và thông báo rõ.
 
-Demo MVP không cần gọi Codeforces API, đồng bộ dữ liệu hoặc huấn luyện lại trong lúc sử dụng. Fallback chung khi chưa có lịch sử không được trình bày như gợi ý cá nhân hóa đã lọc bài Accepted của handle đó.
+Demo MVP dùng frontend React + Vite gọi API Python cục bộ để đọc bundle và xếp hạng. Khi đã chuẩn bị đủ dependency, frontend build và model/dataset, demo không cần Internet hoặc gọi Codeforces API, đồng bộ dữ liệu hay huấn luyện lại trong lúc sử dụng. Fallback chung khi chưa có lịch sử không được trình bày như gợi ý cá nhân hóa đã lọc bài Accepted của handle đó.
 
 ## 3. Phạm vi sản phẩm
 
@@ -63,7 +74,7 @@ Demo MVP không cần gọi Codeforces API, đồng bộ dữ liệu hoặc hu�
 | FR-04 | Giải thích gợi ý | Phân biệt sở thích chủ đề, hồ sơ kỹ năng và phù hợp độ khó; nêu tín hiệu thực sự dùng cùng tính ước lượng; không gọi điểm xếp hạng là xác suất giải thành công hoặc hứa hẹn tiến bộ |
 | FR-05 | Lọc theo chủ đề và rating | Danh sách thỏa bộ lọc; thông báo khi không đủ ứng viên; bộ lọc do người dùng chọn không tự trở thành khoảng thử thách chuẩn trong đánh giá |
 | FR-06 | Xử lý thiếu dữ liệu và handle ngoài dataset | Hồ sơ có dữ liệu nhưng ít lịch sử/chưa có embedding dùng fallback phù hợp. Handle ngoài dataset chỉ báo chưa có dữ liệu offline hoặc xem danh sách chung theo chủ đề/rating và popularity; không giả lập năng lực, xác minh tài khoản hoặc lịch sử Accepted. Danh sách chung không được tính là đã đáp ứng FR-02 cho handle chưa có dữ liệu |
-| FR-07 | Demo bằng model/dataset chuẩn bị trước, có thể chạy lại | Nạp bundle có manifest và mappings tương thích; nhập/chọn handle mẫu, lọc bài, xếp hạng và fallback hoạt động khi không có mạng; không phụ thuộc live sync hoặc retrain trong request |
+| FR-07 | Demo React + Vite với API Python cục bộ và model/dataset chuẩn bị trước | Nạp bundle có manifest/mappings tương thích; frontend đã build và API cục bộ hỗ trợ nhập/chọn handle, lọc bài, xếp hạng và fallback khi không có Internet; không phụ thuộc Codeforces API, live sync hoặc retrain trong request |
 
 ### Yêu cầu phi chức năng
 
@@ -71,9 +82,9 @@ Demo MVP không cần gọi Codeforces API, đồng bộ dữ liệu hoặc hu�
 | --- | --- | --- |
 | NFR-01 | Reproducibility | Truy vết được snapshot, tập chia, cấu hình, seed, phiên bản mã nguồn, bộ ước lượng năng lực và khoảng thử thách; bundle demo có manifest và kiểm tra tương thích model/dataset/mappings |
 | NFR-02 | Data Governance | Giữ dữ liệu submission gốc và `participantType`; dữ liệu xử lý có nguồn gốc, quy tắc biến đổi, thời điểm thu thập và thống kê loại bỏ; hạn chế trường cá nhân ở bản xuất nghiên cứu |
-| NFR-03 | Khả năng phục hồi | Collector batch có cache/checkpoint, phân trang và xử lý giới hạn API; demo báo lỗi bundle/thiếu dữ liệu và dùng fallback với timestamp rõ ràng, không phụ thuộc API hoặc live sync |
+| NFR-03 | Khả năng phục hồi | Collector batch có cache/checkpoint, phân trang và xử lý giới hạn Codeforces API; React hiển thị loading, thiếu dữ liệu, lỗi bundle/API cục bộ và timestamp/fallback phù hợp. Không cần Codeforces API hoặc live sync để chạy demo |
 | NFR-04 | Tính đúng theo thời gian | Kiểm tra Practice Availability, Accepted trên mọi loại submission và nguồn thời gian feature; pilot báo Candidate Coverage và Feasibility Gate. Không dùng thông tin tương lai để xây hồ sơ/huấn luyện hoặc tự đổi protocol khi chưa được review/phê duyệt |
-| NFR-05 | Phù hợp nguồn lực | Một codebase với pipeline offline và demo nhẹ, không yêu cầu GPU hoặc hạ tầng phân tán; live sync không là điều kiện hoàn thành MVP. Chốt quy mô sau pilot và đo thời gian chạy, chưa đặt một mức độ trễ chưa được kiểm chứng |
+| NFR-05 | Phù hợp nguồn lực | Một repository gồm Python pipeline/backend và frontend React + Vite, không yêu cầu GPU hoặc hạ tầng phân tán; API cục bộ là lớp nối giao diện với logic Python, live sync vẫn là mở rộng. Khóa môi trường Python/Node để chuẩn bị frontend build; chưa cam kết latency khi chưa đo |
 
 ### Phần mở rộng, không bắt buộc để hoàn thành MVP
 
@@ -240,12 +251,14 @@ Nếu cùng một proxy độ khó được dùng để xây mô hình và để
 1. **Thu thập:** collector gọi API theo batch để chuẩn bị dataset, lưu dữ liệu thô và checkpoint; không phải live sync trong demo.
 2. **Xử lý dữ liệu:** chuẩn hóa Contest + Practice, giữ nguồn `participantType`, tạo chỉ mục Accepted trên mọi loại submission, snapshot, hồ sơ và các tập chia theo thời gian.
 3. **Huấn luyện/đánh giá:** chạy ba Baseline và Difficulty-aware Hybrid, xuất cấu hình, metric ranking/challenge và bảng kết quả; tách dữ liệu tạo nhãn tương lai khỏi đầu vào mô hình.
-4. **Phục vụ gợi ý:** nạp model/dataset bundle đã chuẩn bị, áp dụng điều kiện ứng viên và tạo giải thích theo cutoff.
-5. **Demo:** giao diện nhẹ để nhập/chọn handle có dữ liệu, lọc và xem kết quả; handle ngoài dataset đi theo fallback đã phân biệt.
+4. **Phục vụ gợi ý:** API Python cục bộ nạp model/dataset bundle đã chuẩn bị, gọi shared candidate/ranking service và tạo giải thích theo cutoff.
+5. **Demo:** frontend React + Vite để nhập/chọn handle có dữ liệu, lọc và xem kết quả; handle ngoài dataset đi theo fallback đã phân biệt. Frontend không trực tiếp đọc model/raw dataset hoặc gọi Codeforces.
 
 Ưu tiên làm pipeline offline trước, demo sau. Mỗi lần chạy cần lưu snapshot, seed, cấu hình, phiên bản mã nguồn, mốc chia thời gian, quy tắc nhãn/ứng viên, bộ ước lượng năng lực và khoảng thử thách. Stack đề xuất ở [Architecture](ARCHITECTURE.md) sẽ được kiểm tra tương thích trong pilot; không yêu cầu triển khai dịch vụ phân tán.
 
 MVP không gọi Codeforces khi xếp hạng, không tự xác minh hoặc đồng bộ handle ngoài dataset. Giao diện hiển thị cutoff/thời điểm snapshot và trạng thái fallback. Thiết kế giữ hook tái sử dụng collector cho live sync mở rộng; việc triển khai hook hoặc sync thành công không là điều kiện nghiệm thu MVP.
+
+API cục bộ và các static assets của frontend được phục vụ trên cùng máy ở chế độ demo đã build; không cần thêm microservices, cloud hoặc dịch vụ database. Chế độ phát triển có Vite dev server, tách khỏi cấu hình chạy demo đã build như Architecture mô tả.
 
 ## 9. Lộ trình 6–7 tuần
 
@@ -257,7 +270,7 @@ Các tuần tính tương đối từ thời điểm thực sự bắt đầu. S
 | 2 | Thu thập và pipeline dữ liệu | Snapshot gốc giữ `participantType`; xử lý lỗi/phân trang; nhãn Practice đúng trên lịch sử mọi loại submission; chốt tập chia và policy sau khi gate đạt. Nếu chưa đạt thì dừng phần thực nghiệm chính để review, không tự thay protocol |
 | 3 | Bộ đánh giá và baseline | Popularity-based, Content-based, BPR-MF chạy trên cùng protocol; xác lập bộ đo ranking/challenge và phương án ước lượng năng lực từ Train/Validation |
 | 4 | Hybrid và ablation | Các biến thể Topics/Difficulty; chọn cấu hình trên Validation; khóa bộ ước lượng, khoảng thử thách và quy tắc chọn cân bằng trước Test |
-| 5 | Thực nghiệm cuối và demo | Bảng Test, Ranking–Challenge Trade-off, phân tích nhóm/khoảng tin cậy; thí nghiệm nguồn lịch sử nếu đủ thời gian; đóng gói model/dataset, demo offline và bản thảo phương pháp/kết quả |
+| 5 | Thực nghiệm cuối và demo | Bảng Test, Ranking–Challenge Trade-off, phân tích nhóm/khoảng tin cậy; thí nghiệm nguồn lịch sử nếu đủ thời gian; đóng gói model/dataset, frontend React + Vite build và API cục bộ, kiểm tra demo không cần Internet; bản thảo phương pháp/kết quả |
 | 6 | Báo cáo, paper và chuẩn bị nộp | Repo có hướng dẫn; slide/demo; paper hoàn chỉnh và submit nếu đã chốt nơi nhận bài phù hợp; lưu bằng chứng nộp theo yêu cầu môn học |
 | 7 | Dự phòng | Sửa lỗi, xử lý trễ dữ liệu hoặc phản hồi; hoàn tất submission nếu lịch nhận bài cho phép; không bổ sung nhánh mô hình mới |
 
@@ -290,14 +303,14 @@ Giữ khung 6–7 tuần; live sync không bắt buộc và không làm chậm �
 - Có bộ ước lượng năng lực và quy tắc khoảng thử thách đã được chọn bằng Train/Validation, khóa trước Test; không yêu cầu Hybrid phải thắng Baseline hoặc mọi metric cùng tăng.
 - Có kiểm tra dữ liệu cho trùng khóa, thứ tự thời gian, Accepted đầu tiên trên mọi loại submission, nhãn Practice tương lai, thời điểm khả dụng Practice, nguồn thời gian metadata và rò rỉ qua tập chia.
 - Có lệnh hoặc hướng dẫn tái lập kết quả từ snapshot được ghi nhận; demo dùng model/dataset bundle đã chuẩn bị với manifest/mappings tương thích và kịch bản handle đủ/ít lịch sử, thiếu embedding, ngoài dataset.
-- Demo đáp ứng FR-01 đến FR-07 và NFR-01 đến NFR-05 theo phạm vi offline, chạy không cần mạng; báo số bài, cutoff/thời điểm model/dataset và fallback. Handle ngoài dataset không được trình bày như tài khoản/lịch sử Accepted đã được xác minh; danh sách chung không được tính là kết quả cá nhân hóa FR-02.
+- Demo React + Vite/API Python đáp ứng FR-01 đến FR-07 và NFR-01 đến NFR-05 với frontend build/bundle chuẩn bị trước, chạy không cần Internet nhưng cần API cục bộ; báo số bài, cutoff/thời điểm model/dataset và fallback. Handle ngoài dataset không được trình bày như tài khoản/lịch sử Accepted đã được xác minh; danh sách chung không được tính là kết quả cá nhân hóa FR-02.
 - Xác minh/live sync handle mới qua API là mở rộng, không phải điều kiện hoàn thành MVP; không bắt buộc retrain trong request, coordinator hoặc hạ tầng mới.
 - Báo cáo và slide phân biệt Ranking Quality, Difficulty Suitability, Predicted Solvability và Actual Learning Improvement; trình bày kết quả lẫn giới hạn, không khẳng định cải thiện năng lực từ đánh giá offline.
 - Với mục tiêu điểm cộng: có paper đã submit và bằng chứng theo quy định đã xác nhận của giảng viên. Chỉ hoàn thành bản thảo chưa đáp ứng đầu ra này.
 
 ## 12. Trạng thái quyết định và những vấn đề cần xác nhận
 
-### Các quyết định đã thống nhất, kế thừa v0.2 và cập nhật v0.3
+### Các quyết định đã thống nhất, kế thừa v0.2–v0.3 và cập nhật v0.4
 
 1. Cân bằng Solvability với Appropriate Challenge; đề xuất tối đa 10 bài chưa giải thành công, dựa trên User Proficiency, Topic Preferences, Skill Profiles, Problem Difficulty và Historical Interactions.
 2. Thu thập và dùng cả Contest + Practice cho mô hình chính; giữ raw submissions và `participantType`, không loại Contest ở bước thu thập.
@@ -308,6 +321,7 @@ Giữ khung 6–7 tuần; live sync không bắt buộc và không làm chậm �
 7. Giữ Reproducibility, Data Governance, Chronological Split, phòng tránh Data Leakage và lịch 6–7 tuần.
 8. MVP dùng model/dataset chuẩn bị trước, hỗ trợ nhập handle trong dataset và fallback thiếu dữ liệu; handle ngoài dataset không được coi là đã xác minh tài khoản hoặc lịch sử Accepted. Live synchronization là mở rộng.
 9. Ưu tiên Historical Temporal Split, pilot báo Candidate Coverage và qua Feasibility Gate trước thực nghiệm chính; không tự đổi protocol hoặc nới ràng buộc khi chưa được review/phê duyệt.
+10. Demo dùng React + Vite gọi API Python cục bộ; giữ model/dataset chuẩn bị trước và phạm vi offline theo cutoff, không thêm chức năng khuyến nghị hoặc hạ tầng phân tán.
 
 ### Chưa chốt — lựa chọn kỹ thuật
 
@@ -332,7 +346,7 @@ Các vấn đề dưới đây cần quyết định trước khi triển khai p
 2. Hạn nộp cụ thể, rubric và yêu cầu về số thuật toán/thí nghiệm của môn học.
 3. Quy định paper: loại venue được tính điểm, mốc tính submission, tác giả/người hướng dẫn và các ràng buộc chi phí.
 
-Các quyết định nghiên cứu đã chốt được giữ nguyên. PRD v0.3 và Architecture v0.2 đã được đồng bộ về phạm vi/điều kiện nghiệm thu, đang chờ review các cập nhật này trước khi lập ROADMAP. Chưa viết code, cài dependency hoặc chạy thực nghiệm trong bước chỉnh tài liệu.
+Các quyết định nghiên cứu đã chốt được giữ nguyên. PRD v0.5, Architecture v0.6 và PLAN v0.6 đã được đồng bộ về phạm vi MVP, điều kiện nghiệm thu và công việc triển khai; References v0.10 là danh mục nguồn hiện tại. Bước triển khai đầu tiên theo PLAN là Phase 1/P01, sau đó Smoke Test và kiểm tra temporal trên mẫu nhỏ trước khi mở rộng crawl. Việc đồng bộ tài liệu không xác nhận Feasibility Gate PASS hoặc tự bắt đầu triển khai; chưa viết code, cài dependency, crawl dữ liệu hoặc chạy thực nghiệm trong bước này.
 
 ## 13. Tài liệu tham khảo ban đầu
 
@@ -340,4 +354,4 @@ Các quyết định nghiên cứu đã chốt được giữ nguyên. PRD v0.3 
 - [Codeforces API — Methods](https://codeforces.com/apiHelp/methods): các endpoint dữ liệu.
 - [Codeforces API — Return objects](https://codeforces.com/apiHelp/objects): trường của problem, submission, user và rating history.
 - [BPR: Bayesian Personalized Ranking from Implicit Feedback](https://arxiv.org/abs/1205.2618): tài liệu gốc cho baseline BPR.
-- [Structured and hybrid recommendation system for programming problems in Codeforces: multitag profile and semantic retrieval](https://repositorio.ufu.br/handle/123456789/49487?locale=en): một công trình liên quan cần đọc sâu trước khi chốt đóng góp; danh sách này chưa thay thế khảo sát tài liệu.
+- [Danh mục tài liệu và Related Work](REFERENCES.md): nguồn ưu tiên đọc, bảng so sánh, xếp hạng venue và trạng thái kiểm chứng; danh sách ban đầu này chưa thay thế khảo sát tài liệu.
