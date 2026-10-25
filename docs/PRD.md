@@ -11,7 +11,7 @@
 
 ### Ghi chú thay đổi v0.5
 
-- Đồng bộ trạng thái và tham chiếu với [Architecture v0.6](ARCHITECTURE.md), [PLAN v0.6](PLAN.md) và [References v0.10](REFERENCES.md); PLAN là kế hoạch triển khai theo Phase hiện tại.
+- Đồng bộ trạng thái và tham chiếu với [Architecture v0.6](ARCHITECTURE.md), [PLAN v0.9](PLAN.md) và [References v0.12](REFERENCES.md); PLAN là kế hoạch triển khai theo Phase hiện tại.
 - Giữ nguyên yêu cầu sản phẩm, mô hình, metrics và MVP; checklist triển khai đã bao phủ phân tích Validation và warm/fallback, đồng thời phân biệt phạm vi ngưỡng Gate giữa pilot và dataset chính. Chưa có kết quả pilot hoặc thực nghiệm.
 
 ### Ghi chú thay đổi v0.4 (lịch sử)
@@ -346,7 +346,7 @@ Các vấn đề dưới đây cần quyết định trước khi triển khai p
 2. Hạn nộp cụ thể, rubric và yêu cầu về số thuật toán/thí nghiệm của môn học.
 3. Quy định paper: loại venue được tính điểm, mốc tính submission, tác giả/người hướng dẫn và các ràng buộc chi phí.
 
-Các quyết định nghiên cứu đã chốt được giữ nguyên. PRD v0.5, Architecture v0.6 và PLAN v0.6 đã được đồng bộ về phạm vi MVP, điều kiện nghiệm thu và công việc triển khai; References v0.10 là danh mục nguồn hiện tại. Bước triển khai đầu tiên theo PLAN là Phase 1/P01, sau đó Smoke Test và kiểm tra temporal trên mẫu nhỏ trước khi mở rộng crawl. Việc đồng bộ tài liệu không xác nhận Feasibility Gate PASS hoặc tự bắt đầu triển khai; chưa viết code, cài dependency, crawl dữ liệu hoặc chạy thực nghiệm trong bước này.
+Các quyết định nghiên cứu đã chốt được giữ nguyên. Yêu cầu tiếp tục theo PRD v0.5 và Architecture v0.6; tiến độ/bằng chứng theo PLAN v0.9, nguồn tham khảo theo References v0.12. P01 hoàn thành kỹ thuật; P02 có Smoke Test 10 users, kiểm tra temporal và vòng tìm nguồn lịch sử bổ sung được người dùng giao ngày 25/10. Vòng này hoàn tất nhưng chưa đủ metadata/verdict/attribution để mở rộng pilot; cần review bước tiếp và lịch. Phase 2 chưa hoàn thành; chưa có thực nghiệm chính hoặc Feasibility Gate PASS, không thay yêu cầu/protocol để vượt trở ngại dữ liệu.
 
 ## 13. Tài liệu tham khảo ban đầu
 

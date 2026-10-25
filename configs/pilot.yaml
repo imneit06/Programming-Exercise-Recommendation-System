@@ -1,0 +1,17 @@
+# Smoke Test only. Do not increase sample_size before the small temporal review.
+# Paths are relative to the repository containing configs/.
+run_id: p02-smoke-02
+output_root: data/raw
+seed: 42
+sample_size: 10
+# Public contest participant pool; not a representative/main-dataset cohort.
+sampling_contest_id: 2000
+page_size: 500
+overlap: 50
+min_interval_seconds: 2.1
+max_attempts: 3
+timeout_seconds: 30
+max_pages_per_scan: 100
+max_scans: 3
+max_requests: 200
+max_elapsed_seconds: 900

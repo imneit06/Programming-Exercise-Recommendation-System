@@ -1,0 +1,26 @@
+# Environments and Python build/test outputs
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Local data, mappings, models and run evidence
+data/
+artifacts/
+.env
+.env.*
+!.env.example
+
+# Tool scratch space
+.superpowers/
+.worktrees/
+.cache/
+
+# Frontend outputs (when P12 starts)
+node_modules/
+frontend/dist/

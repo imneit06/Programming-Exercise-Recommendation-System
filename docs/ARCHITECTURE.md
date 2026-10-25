@@ -10,7 +10,7 @@
 ### Ghi chú thay đổi v0.6
 
 - Làm rõ đơn vị/phạm vi ngưỡng Gate cho pilot và dataset chính: G1 đề xuất từ bằng chứng pilot, G2 xác nhận điều kiện thực nghiệm chính; pilot không phải đạt quy mô dataset chính.
-- Đồng bộ với [PLAN v0.6](PLAN.md): P09/G3 có đầu ra phân tích mục 11.4–11.5, P10 thực hiện báo cáo warm/fallback theo analysis plan đã khóa. Cập nhật tham chiếu/trạng thái; giữ nguyên công thức, mô hình, metrics, protocol và MVP.
+- Đồng bộ với [PLAN v0.9](PLAN.md): P09/G3 có đầu ra phân tích mục 11.4–11.5, P10 thực hiện báo cáo warm/fallback theo analysis plan đã khóa. Cập nhật tham chiếu/trạng thái; giữ nguyên công thức, mô hình, metrics, protocol và MVP.
 
 ### Ghi chú thay đổi v0.5 (lịch sử)
 
@@ -78,7 +78,7 @@ Chọn frontend React + Vite theo yêu cầu người dùng; đề xuất FastAP
 | Frontend build | Node.js và công cụ Vite đã khóa | Dùng để phát triển/build trước demo; static assets đã build được phục vụ cùng backend, không phụ thuộc Vite dev server lúc trình bày |
 | Kiểm tra | pytest cho domain/API; kiểm tra frontend và luồng tích hợp | Kiểm chứng quy tắc dữ liệu/thời gian, JSON contract và kết quả UI khi triển khai; không tạo backend scoring thứ hai bằng TypeScript |
 
-Chưa cài dependency hoặc chốt số phiên bản trong bước tài liệu này. Kiểm tra tương thích và khóa môi trường trước thực nghiệm; không tự thay BPR bằng thuật toán khác nếu backend gặp vấn đề.
+P01 đã kiểm chứng môi trường Python/BPR CPU trên Windows bằng dữ liệu tổng hợp và khóa dependency trong `uv.lock`; phiên bản, lệnh và giới hạn xem [README](../README.md) và PLAN/P01. Frontend/Node chưa được kiểm chứng; vẫn cần kiểm tra stack khi triển khai phần tương ứng. Không tự thay BPR bằng thuật toán khác nếu backend gặp vấn đề.
 
 Không cần GPU, Redis, hàng đợi phân tán, microservices hoặc dịch vụ cloud để đáp ứng MVP. Các module là ranh giới trong cùng codebase, không phải dịch vụ triển khai riêng.
 
@@ -648,7 +648,7 @@ Thiết kế proxy/build dựa trên [Vite Guide](https://vite.dev/guide/), [Vit
 
 ## 14. Kiểm chứng kiến trúc khi triển khai
 
-Không chạy các kiểm chứng phần mềm dưới đây ở bước viết tài liệu. Đây là các tình huống cần được hiện thực hóa bằng test dữ liệu/domain và integration test khi có mã nguồn:
+Các tình huống dưới đây là checklist kiểm chứng kiến trúc khi triển khai; trạng thái và bằng chứng từng phần được ghi trong PLAN, không suy đã hoàn thành từ việc có danh sách test trong tài liệu:
 
 - Lặp trang crawl, dịch offset và retry không làm mất/nhân đôi sự kiện; raw versions vẫn giữ nguồn gốc.
 - Contest Accepted trước cutoff rồi Practice lại không thành nhãn dương mới.
@@ -713,7 +713,7 @@ Ghi quyết định người dùng trong artifacts/manifest hiện có. Các l�
 | --- | --- | --- |
 | A-01 | React + Vite (TypeScript) và API Python cục bộ; backend modular monolith giữ batch pipeline và shared scoring | React + Vite theo quyết định người dùng; đề xuất FastAPI làm adapter HTTP mỏng, frontend build phục vụ cùng backend; không thêm microservices/cloud |
 | A-02 | JSON raw, Parquet snapshots, DuckDB xử lý, một writer | Đề xuất duyệt; đo tài nguyên và khóa dependency trong pilot |
-| A-03 | BPR CPU qua adapter; tương tác Accepted nhị phân, Contest/Practice cùng trọng số BPR | Đề xuất duyệt; xác minh backend trên Windows; không giả định weighted BPR được hỗ trợ |
+| A-03 | BPR CPU qua adapter; tương tác Accepted nhị phân, Contest/Practice cùng trọng số BPR | Backend CPU đã chạy smoke tổng hợp trên Windows tại P01; mô hình trên dữ liệu thật và adapter thuộc P08, không suy khả thi nghiên cứu hoặc giả định weighted BPR được hỗ trợ |
 | A-04 | Giữ Quantile-based Proficiency làm công thức ứng viên ban đầu; skill làm trơn theo tag và preference từ bài đã tương tác không đổi | Pilot bổ sung EDA ở mục 6.4 và kiểm tra giới hạn ở mục 9.3; chưa thêm attempts/success rate vào estimator hoặc scoring; tham số/evidence threshold và khả năng dùng rating fallback chỉ được chọn bằng Train/Validation theo quy trình đã duyệt |
 | A-05 | Fusion CF + Topics + Difficulty, điểm độ khó ưu tiên challenge band | Đề xuất duyệt; transform CF, biên band, độ rộng và trọng số chưa khóa; chỉ chọn bằng Train/Validation |
 | A-06 | Hai snapshot/nhánh Accepted cho lịch sử và nhãn; conservative Practice Availability và báo Candidate Coverage ở mục 7.3 | Evidence/catalog policy cần kiểm chứng trong pilot; thiếu bằng chứng không được nới điều kiện hoặc thu hẹp mẫu số để làm đẹp độ phủ |
@@ -726,4 +726,4 @@ Ghi quyết định người dùng trong artifacts/manifest hiện có. Các l�
 
 Các quyết định còn mở cho pilot gồm evidence/catalog policy, mức tái dựng quá khứ, giá trị các ngưỡng gate và tính đủ mẫu sau lọc; không có ngưỡng hoặc trạng thái PASS mặc định. Giữ các lựa chọn tham số estimator/band đã nêu, không thêm attempts/success rate vào mô hình. Tính mới khoa học, venue/điều kiện submit paper, số thành viên và thời gian thực hiện mỗi tuần vẫn chưa xác nhận.
 
-Không có kết quả pilot/thực nghiệm hoặc tuyên bố về hiệu quả mô hình trong tài liệu này. Architecture v0.6 và PLAN v0.6 đã đồng bộ về đường xử lý Gate, phạm vi ngưỡng pilot/dataset chính, phân tích Validation và warm/fallback ở mục 11.4–11.5. Yêu cầu sản phẩm theo PRD v0.5; nguồn tham khảo theo References v0.10. Toàn bộ Phase triển khai chưa bắt đầu; bước tiếp theo theo PLAN là Phase 1/P01. Lần đồng bộ này chỉ chỉnh tài liệu, chưa scaffold, cài dependency, crawl hoặc chạy thực nghiệm.
+Chưa có kết quả pilot 50–100 users/thực nghiệm chính hoặc tuyên bố về hiệu quả mô hình. Architecture v0.6 giữ nguyên thiết kế; tiến độ/bằng chứng theo PLAN v0.9, yêu cầu sản phẩm theo PRD v0.5, nguồn tham khảo theo References v0.12. P01 hoàn thành kỹ thuật; P02 có Smoke Test 10 users, kiểm tra temporal và một vòng tìm nguồn lịch sử bổ sung đã được giao. Đã tìm được đầu mối archive nhưng chưa đủ evidence metadata/verdict/attribution; cần review bước tiếp theo mục 7.4/15.1 trước mở rộng pilot. Phase 2 chưa hoàn thành, Phase 3–8 chưa bắt đầu; Gate nghiên cứu vẫn PENDING.

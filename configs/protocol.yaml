@@ -1,0 +1,18 @@
+# P01: placeholders are deliberate, not approved research parameters.
+schema_version: "0.1"
+protocol_version: null
+state: draft
+evaluation_mode: historical_temporal
+cutoffs:
+  t_train: null
+  t_test: null
+  t_end: null
+gate:
+  status: PENDING
+  review_reference: null
+  thresholds:
+    coverage_min: null
+    candidates_per_user_min: null
+    users_min: null
+    practice_labels_min: null
+g2_review_reference: null

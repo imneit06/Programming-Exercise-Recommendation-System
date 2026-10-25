@@ -8,17 +8,33 @@
 
 **Stack theo Architecture:** Python, HTTPX, JSON nén, Parquet, DuckDB, NumPy/SciPy sparse, BPR CPU qua adapter `implicit`, YAML/JSON, pytest, React + Vite, TypeScript và FastAPI. Phiên bản và khả năng chạy trên Windows cần kiểm chứng khi triển khai; PLAN không thêm thư viện hoặc backend mô hình mới.
 
-**Tài liệu cơ sở:** [PRD v0.5](PRD.md), [Architecture v0.6](ARCHITECTURE.md), [References v0.10](REFERENCES.md). Khi có khác biệt, đối chiếu yêu cầu PRD và thiết kế Architecture; đề xuất thay đổi để review, không tự coi PLAN là quyết định thay thế.
+**Tài liệu cơ sở:** [PRD v0.5](PRD.md), [Architecture v0.6](ARCHITECTURE.md), [References v0.12](REFERENCES.md). Khi có khác biệt, đối chiếu yêu cầu PRD và thiết kế Architecture; đề xuất thay đổi để review, không tự coi PLAN là quyết định thay thế.
 
-- Phiên bản: **0.6 — đồng bộ phân tích Validation, warm/fallback và phạm vi ngưỡng Gate trước triển khai**.
-- Ngày soạn: 21/10/2026; cập nhật: 24/10/2026.
+- Phiên bản: **0.9 — hoàn tất vòng kiểm chứng nguồn lịch sử P02 theo hướng 1; chưa đủ điều kiện mở rộng**.
+- Ngày soạn: 21/10/2026; cập nhật: 25/10/2026.
 - Lịch sử v0.1: phân rã công việc, quan hệ phụ thuộc, lịch 6–7 tuần, kiểm chứng và các điểm review; chưa có mã nguồn, dữ liệu pilot hoặc kết quả thực nghiệm.
 - Giả định nguồn lực: một người; chưa xác nhận số giờ/tuần, hạn nộp và rubric. Các tuần tính từ lúc bắt đầu triển khai, không ấn định ngày hoàn thành từ ngày soạn tài liệu.
 
-### Ghi chú thay đổi v0.6
+### Ghi chú thay đổi v0.9
+
+- Ghi nhận người dùng đồng ý hướng 1 ngày 25/10: kiểm chứng bổ sung nguồn lịch sử trên 20 bài đã có. Vòng giới hạn đã hoàn tất; tìm được archive trước cutoff của Denk nhưng thiếu các trường bắt buộc, tra rating theo bài chưa thành công vì lỗi dịch vụ.
+- Ghi nguồn/provenance, giới hạn của Practice evidence và tác động lịch; giữ hai checklist mở rộng P02 chưa hoàn thành, Gate PENDING và review temporal bắt buộc. Chưa crawl thêm users, khóa cutoffs hoặc thay protocol/mô hình/metrics/MVP.
+
+### Ghi chú thay đổi v0.8 (lịch sử)
+
+- P02 có collector/CLI/config/tests và Smoke Test thật 10 users; đã kiểm chứng ngắt/resume, raw checksum, overlap và phân trang bằng hai lượt quét ổn định.
+- Kiểm tra temporal mẫu nhỏ chưa xác minh được metadata/verdict quá khứ; giữ Gate PENDING, yêu cầu review trở ngại và ảnh hưởng lịch trước mở rộng pilot. Chưa hoàn thành P02/Phase 2, chưa làm P05/G1 hoặc thực nghiệm chính; không thay protocol, mô hình, metrics hay ngưỡng.
+
+### Ghi chú thay đổi v0.7 (lịch sử)
+
+- Ghi nhận P01 đã có môi trường Python/lockfile, smoke BPR CPU, contracts/config tối thiểu và CLI kiểm chứng; cập nhật checklist/bằng chứng và các thông tin tổ chức chưa xác nhận.
+- Giữ nguyên P02–P13, G1–G4, stack/mô hình/metrics và phạm vi MVP. Chưa crawl Codeforces, chưa chạy thực nghiệm chính hoặc xác nhận Feasibility Gate PASS.
+
+### Ghi chú thay đổi v0.6 (lịch sử)
 
 - Đưa phân tích Proficiency/challenge band và warm-user/warm-item/fallback ở Architecture §11.4–11.5 vào P09, điều kiện G3 và báo cáo P10; chốt analysis plan bằng Train/Validation trước Test.
 - Làm rõ phạm vi ngưỡng Gate giữa pilot và dataset chính, đồng bộ phiên bản/trạng thái tài liệu. Giữ nguyên 8 Phase, P01–P13, G1–G4, stack, mô hình, metrics và MVP; chưa bắt đầu triển khai.
+- Bổ sung [AGENTS.md](../AGENTS.md) ở thư mục gốc và bước đọc/đối chiếu hướng dẫn tại P01 trước khi viết code; đây là phần chuẩn bị agent, không thêm Phase hoặc Gate.
 
 ### Ghi chú thay đổi v0.5 (lịch sử)
 
@@ -51,14 +67,14 @@
 - Trạng thái Phase dùng: **Chưa bắt đầu → Đang làm → Chờ review (nếu có) → Hoàn thành**. Nếu bị vướng, ghi nguyên nhân và hành động tiếp theo; không tự đánh dấu hoàn thành chỉ vì hết tuần.
 - Chỉ đánh dấu checkbox sau khi có bằng chứng đầu ra/kiểm chứng. Phase có G1–G4 cần cả quyết định review tương ứng; các Phase còn lại hoàn thành bằng kiểm chứng kỹ thuật, không thêm vòng phê duyệt ngoài kế hoạch.
 - Ghi run ID/đường dẫn artifact và quyết định review trong manifest hoặc hồ sơ run hiện có. Bảng dưới là bảng theo dõi, không yêu cầu tạo hệ thống quản lý công việc mới.
-- **Trạng thái hiện tại:** kế hoạch đang được review, toàn bộ Phase chưa bắt đầu. Việc tiếp theo khi có yêu cầu triển khai là Phase 1/P01; lần chỉnh này không tự bắt đầu thực thi.
+- **Trạng thái hiện tại:** P01 hoàn thành; P02 có collector, Smoke Test, kiểm tra temporal và một vòng tìm nguồn lịch sử bổ sung đã được người dùng cho phép. Vòng này hoàn tất nhưng chưa giải quyết đủ metadata/verdict/attribution, đang chờ review trước bước tiếp theo; chưa mở rộng pilot. P03/P04 mới kiểm tra mẫu phục vụ P02, chưa có pipeline đầy đủ; P05 và Phase 3–8 chưa bắt đầu. Gate nghiên cứu vẫn PENDING, không cho phép thực nghiệm chính.
 
 ### 1.2. Bảng tổng quan và tiến độ
 
 | Phase | Trọng tâm / gói việc | Thời gian mục tiêu | Đầu ra / điều kiện kết thúc | Trạng thái |
 | --- | --- | --- | --- | --- |
-| [1](#phase-1) | Chuẩn bị và kiểm tra stack — P01 | Đầu tuần 1 | Môi trường Python/BPR CPU và hợp đồng tối thiểu đã kiểm chứng | Chưa bắt đầu |
-| [2](#phase-2) | Pilot và tính khả thi — P02–P05 | Bắt đầu tuần 1, có thể tiếp sang tuần 2 | Smoke Test 10–20 user → kiểm tra temporal trên mẫu nhỏ → pilot 50–100 user, EDA/audit/coverage; G1 review bước thu thập tiếp, không mặc định Gate PASS | Chưa bắt đầu |
+| [1](#phase-1) | Chuẩn bị và kiểm tra stack — P01 | Đầu tuần 1 | Môi trường Python/BPR CPU và hợp đồng tối thiểu đã kiểm chứng | Hoàn thành P01; thông tin tổ chức còn mở |
+| [2](#phase-2) | Pilot và tính khả thi — P02–P05 | Bắt đầu tuần 1, có thể tiếp sang tuần 2 | Smoke Test 10–20 user → kiểm tra temporal trên mẫu nhỏ → pilot 50–100 user, EDA/audit/coverage; G1 review bước thu thập tiếp, không mặc định Gate PASS | P02: chờ review temporal trước mở rộng; chưa G1 |
 | [3](#phase-3) | Dataset chính và protocol — P06 | Mục tiêu tuần 2, theo kết quả G1 | Thu thập theo phạm vi được duyệt; G2 review dataset/protocol và Gate PASS trước khi sang thực nghiệm chính | Chưa bắt đầu |
 | [4](#phase-4) | Profiles, evaluator và Baselines — P07–P08 | Tuần 3 | Metrics đúng trên fixture; ba Baseline chạy Validation cùng protocol | Chưa bắt đầu |
 | [5](#phase-5) | Hybrid, ablation và khóa cấu hình — P09 | Tuần 4 | Sáu cấu hình scoring, phân tích Validation Proficiency/band và warm/fallback, trade-off và cấu hình/analysis plan đã khóa; G3 | Chưa bắt đầu |
@@ -142,17 +158,26 @@ Trong Phase 2 chỉ xây phần pipeline đủ cho pilot/audit; độ bền và 
 
 **Thời điểm/phụ thuộc:** Phase 1, đầu tuần 1; dùng PRD/Architecture đã review.
 
-**Files:** các file package/contracts/CLI/config ở Phụ lục A; `tests/test_contracts.py`. Chưa scaffold frontend hoặc xây UI ở gói này.
+**Files:** `AGENTS.md` ở thư mục gốc đã được chuẩn bị; các file package/contracts/CLI/config ở Phụ lục A và `tests/test_contracts.py` được tạo khi triển khai. Chưa scaffold frontend hoặc xây UI ở gói này.
 
 **Hợp đồng:** định nghĩa các ID/version/cutoff và manifest tối thiểu; config chưa có giá trị gate/estimator được duyệt phải giữ trạng thái chưa khóa và chặn main experiment.
 
-- [ ] Ghi nhận số thành viên, giờ/tuần, hạn nộp/rubric; xác nhận quy định điểm cộng paper. Nếu chưa có câu trả lời, ghi rõ phần lịch/paper còn phụ thuộc, không tự suy diễn.
-- [ ] Kiểm tra tài liệu chính thức theo References, khả năng cài/chạy stack trên Windows và BPR CPU với ma trận tổng hợp nhỏ; khóa môi trường có thể tái tạo. Không đổi thuật toán nếu `implicit` gặp lỗi; ghi trở ngại để review.
-- [ ] Tạo package/config/contracts tối thiểu; kiểm tra `test_manifest_requires_versions_and_utc_cutoff`: thiếu version/cutoff bị từ chối, manifest hợp lệ round-trip giữ nguyên ID/hash. Không đưa nhãn tương lai vào hợp đồng as-of.
-- [ ] Kiểm chứng bằng `python -m pytest tests/test_contracts.py -q` và `python -m pers.cli --help`; đạt khi test thành công, CLI nêu đúng các bước đã hiện thực và ghi được environment manifest.
-- [ ] Bắt đầu đọc nguồn M01–M03, E03–E05 và nhóm Related Work chính trong References; ghi nhiệm vụ, dữ liệu, protocol và giới hạn so sánh. Ghi rõ các chi tiết protocol chưa xác minh, chưa coi là bằng chứng tính mới.
+- [x] Trước khi viết code, đọc [AGENTS.md](../AGENTS.md), đối chiếu PRD/Architecture/PLAN và xác định Pxx/phạm vi đã được giao. Việc tạo hướng dẫn agent không tự hoàn thành các kiểm chứng kỹ thuật P01.
+- [x] Ghi nhận số thành viên, giờ/tuần, hạn nộp/rubric; xác nhận quy định điểm cộng paper. Nếu chưa có câu trả lời, ghi rõ phần lịch/paper còn phụ thuộc, không tự suy diễn. **Đã gửi câu hỏi và ghi trạng thái chưa xác nhận bên dưới; checkbox này không xác nhận đã chốt nguồn lực hoặc quy định paper.**
+- [x] Kiểm tra tài liệu chính thức theo References, khả năng cài/chạy stack trên Windows và BPR CPU với ma trận tổng hợp nhỏ; khóa môi trường có thể tái tạo. Không đổi thuật toán nếu `implicit` gặp lỗi; ghi trở ngại để review.
+- [x] Tạo package/config/contracts tối thiểu; kiểm tra `test_manifest_requires_versions_and_utc_cutoff`: thiếu version/cutoff bị từ chối, manifest hợp lệ round-trip giữ nguyên ID/hash. Không đưa nhãn tương lai vào hợp đồng as-of.
+- [x] Kiểm chứng bằng `python -m pytest tests/test_contracts.py -q` và `python -m pers.cli --help`; đạt khi test thành công, CLI nêu đúng các bước đã hiện thực và ghi được environment manifest.
+- [x] Bắt đầu đọc nguồn M01–M03, E03–E05 và nhóm Related Work chính trong References; ghi nhiệm vụ, dữ liệu, protocol và giới hạn so sánh. Ghi rõ các chi tiết protocol chưa xác minh, chưa coi là bằng chứng tính mới.
 
 **Đầu ra:** môi trường Python đã kiểm chứng, hợp đồng/config khởi đầu, ghi chú related work và các ràng buộc tổ chức còn mở. Smoke test tổng hợp không phải kết quả trên dữ liệu Codeforces.
+
+**Bằng chứng P01 — 24/10/2026:**
+
+- CPython 3.10.11 x64 trên Windows; runtime/dev dependencies khóa bằng `uv.lock`, build backend pin trong `pyproject.toml`. `implicit` CPU 0.7.2, NumPy 2.2.6, SciPy 1.15.3, DuckDB 1.5.6 đã chạy smoke tổng hợp; frontend chưa scaffold/kiểm chứng.
+- `.venv/Scripts/python.exe -m pytest -q`: **38 passed**; môi trường mới `.cache/p01-repro` dựng bằng `uv sync --locked` cũng **38 passed**. CLI `--help` chỉ có `check-environment`; không quảng bá lệnh pipeline chưa hiện thực.
+- `artifacts/runs/p01-foundation/environment.json`: evidence tổng hợp, phiên bản, code/lockfile checksums, UTC và nguồn BPR CPU; artifact được bỏ qua trong Git, có thể tạo lại theo [README](../README.md). Kết quả này không chứng minh temporal feasibility hoặc Gate PASS.
+- `SnapshotManifest` và `configs/protocol.yaml` là hợp đồng/config khởi đầu; các đối tượng dữ liệu khác được bổ sung tại Pxx sử dụng chúng. Config vẫn draft/PENDING, cutoff/ngưỡng null. Readiness guard kiểm tra khai báo, không thay bước đánh giá bằng chứng Gate hoặc review G2.
+- Đã bắt đầu/đối chiếu các nguồn tại [References](REFERENCES.md), ghi rõ phần đọc được và protocol còn mở. Số thành viên, giờ/tuần, deadline/rubric và quy định venue/tác giả/chi phí paper **chưa xác nhận**; lịch/paper tiếp tục là mục tiêu có điều kiện.
 
 **Điều kiện hoàn thành Phase 1:** P01 có environment manifest, smoke test BPR CPU và kiểm chứng contracts/CLI. Câu trả lời còn thiếu về nguồn lực/điểm cộng được ghi rõ; không ngăn công việc độc lập nhưng chưa được coi lịch/paper là cam kết.
 
@@ -176,13 +201,32 @@ Trong Phase 2 chỉ xây phần pipeline đủ cho pilot/audit; độ bền và 
 
 **Giao diện:** `collect(config_path: Path) -> RawManifest`. Input gồm phạm vi endpoint/handles, seed và checkpoint; output chứa raw paths, request params, received time, checksum, số trang, lỗi và trạng thái `running/complete/partial/failed`.
 
-- [ ] Viết/chạy fixture HTTP cho `test_failed_payload_retries_through_shared_limiter`, `test_resume_overlap_deduplicates_ids` và `test_shifted_offsets_require_boundary_check`: retry hữu hạn qua cùng limiter, JSON FAILED không là thành công, overlap không làm tăng số submission duy nhất, trang dịch không được đánh dấu đủ chỉ bằng offset cũ.
-- [ ] Hiện thực collector đồng bộ dùng chung limiter, cache/checkpoint, backoff và raw response bất biến; giữ Contest, Practice, loại khác và dữ liệu đội. Đối chiếu lại giới hạn request chính thức trước khi cấu hình, kế thừa mức tối thiểu 2 giây trong Architecture nếu chưa có thay đổi được xác minh.
-- [ ] Thực hiện **Smoke Test thu thập khoảng 10–20 user** trước pilot để kiểm tra phản hồi API, raw manifest, phân trang/biên trang, rate limit, lỗi và checkpoint/resume. Kiểm tra collector đạt chưa đủ để tăng quy mô: phải thực hiện bước temporal ngay sau đây. Smoke Test này khác smoke test BPR bằng ma trận tổng hợp ở P01 và không xác nhận Feasibility Gate PASS.
-- [ ] **Ngay sau Smoke Test, kiểm tra temporal feasibility trên mẫu nhỏ trước khi mở rộng crawl:** chọn một số bài/submissions từ dữ liệu đã thu và cutoff quá khứ thuộc phần phát triển, không dùng cửa sổ Test dự kiến. Dùng phần tối thiểu của P03/P04 để đối chiếu nguồn bằng chứng theo bảng dưới; chưa cần hoàn thiện toàn bộ pipeline hoặc train mô hình.
+- [x] Viết/chạy fixture HTTP cho `test_failed_payload_retries_through_shared_limiter`, `test_resume_overlap_deduplicates_ids` và `test_shifted_offsets_require_boundary_check`: retry hữu hạn qua cùng limiter, JSON FAILED không là thành công, overlap không làm tăng số submission duy nhất, trang dịch không được đánh dấu đủ chỉ bằng offset cũ.
+- [x] Hiện thực collector đồng bộ dùng chung limiter, cache/checkpoint, backoff và raw response bất biến; giữ Contest, Practice, loại khác và dữ liệu đội. Đối chiếu lại giới hạn request chính thức trước khi cấu hình, kế thừa mức tối thiểu 2 giây trong Architecture nếu chưa có thay đổi được xác minh.
+- [x] Thực hiện **Smoke Test thu thập khoảng 10–20 user** trước pilot để kiểm tra phản hồi API, raw manifest, phân trang/biên trang, rate limit, lỗi và checkpoint/resume. Kiểm tra collector đạt chưa đủ để tăng quy mô: phải thực hiện bước temporal ngay sau đây. Smoke Test này khác smoke test BPR bằng ma trận tổng hợp ở P01 và không xác nhận Feasibility Gate PASS.
+- [x] **Ngay sau Smoke Test, kiểm tra temporal feasibility trên mẫu nhỏ trước khi mở rộng crawl:** chọn một số bài/submissions từ dữ liệu đã thu và cutoff quá khứ thuộc phần phát triển, không dùng cửa sổ Test dự kiến. Dùng phần tối thiểu của P03/P04 để đối chiếu nguồn bằng chứng theo bảng dưới; chưa cần hoàn thiện toàn bộ pipeline hoặc train mô hình.
 - [ ] Chỉ tăng lên pilot 50–100 user khi collector đạt và kiểm tra temporal sơ bộ có cơ sở để tiếp tục: có nguồn/quy tắc tái dựng trên mẫu cho dữ liệu bắt buộc, trường hợp thiếu bằng chứng được loại bảo thủ và còn dữ liệu/candidates có thể dùng để kiểm chứng tiếp. Loại hết dữ liệu cần thiết không được coi là đã chứng minh khả thi. Nếu còn trở ngại chặn protocol chưa có hướng xử lý có cơ sở, dừng tăng quy mô, ghi nguyên nhân và đề xuất thu bổ sung có mục tiêu để kiểm chứng/review; không crawl rộng hơn chỉ với hy vọng dữ liệu nhiều sẽ giải quyết được thiếu evidence.
 - [ ] Sau bước kiểm tra temporal sơ bộ, thu pilot 50–100 user theo sampling policy/seed; ghi tỷ lệ hoàn tất, thời gian/request/trang, lỗi và độ đầy đủ quan sát được. User của Smoke Test có thể được tính trong pilot nếu cùng sampling/policy và dữ liệu đạt kiểm tra; báo số user duy nhất, không cộng trùng. Không tải source code/toàn văn đề.
-- [ ] Kiểm chứng bằng `python -m pytest tests/test_ingestion.py -q` và `python -m pers.cli collect --config configs/pilot.yaml`; thử gián đoạn/tiếp tục trên cùng crawl để đối chiếu checkpoint và raw manifest.
+- [x] Kiểm chứng bằng `python -m pytest tests/test_ingestion.py -q` và `python -m pers.cli collect --config configs/pilot.yaml`; thử gián đoạn/tiếp tục trên cùng crawl để đối chiếu checkpoint và raw manifest.
+
+**Bằng chứng P02 hiện tại — 24/10/2026:**
+
+- Collector nằm ở `src/pers/ingestion.py`, hợp đồng `RawManifest`, CLI `collect` và `configs/pilot.yaml`. Sampling smoke: seed 42, 10 handle từ 27.828 handle của `contest.ratingChanges?contestId=2000`; đây là mẫu thuận tiện có thiên lệch contest/current visibility, chưa chốt sampling cho dataset chính. Không dùng current user rating để dựng feature quá khứ.
+- Run kiểm chứng sau review `p02-smoke-02`: **10 users, 54 requests, 7.076 submission IDs duy nhất**; manifest hoàn tất `data/raw/p02-smoke-02/manifest-b5866ffc88d444c6a97f7e25ac5fb4d1.json`. Trước đó ngắt có kiểm soát bằng KeyboardInterrupt sau 5 requests, công bố manifest partial, rồi chạy đúng lệnh CLI để resume; một user được quét lại, raw files cũ giữ nguyên checksum. Bằng chứng đối chiếu tại `artifacts/runs/p02-smoke-02/interrupt.json` và `temporal-check.json`. Run `p02-smoke-01` trước review được giữ riêng, không ghi đè.
+- **62 tests pass** toàn bộ suite, trong đó 24 tests ingestion. Review độc lập phát hiện và đã sửa hai lỗi bằng regression tests RED→GREEN: trang tiếp rỗng phải kiểm tra overlap; raw của user đã complete vẫn phải kiểm tra checksum khi resume và trước công bố. HTTP/network/FAILED/error và phân trang dịch được kiểm tra bằng fixture; không tuyên bố tất cả loại lỗi đã xuất hiện trên API thật.
+- Kiểm tra temporal nhỏ dùng cutoff minh họa **2025-01-01T00:00:00Z**, không phải `t_train/t_test/t_end` đã khóa. Chỉ dùng các identity/sự kiện trước mốc này để chọn 20 bài xác định; không chọn bằng nhãn Test. Quan sát 4.747 submission IDs trước cutoff, thuộc 1.352 bài; trong 20 bài khảo sát có 16 bài với sự kiện Practice trước cutoff. Đây là bằng chứng hỗ trợ cần kiểm chứng policy, chưa tự xác nhận strict Practice Availability.
+- **Trở ngại:** trong phạm vi tài liệu API chính thức và responses đã kiểm tra, chưa có nguồn xác minh rating/tags và thời điểm verdict/rejudge tại cutoff cho 20 bài. Không backdate dữ liệu ngày crawl; chưa có bài mẫu đủ toàn bộ evidence bắt buộc. Catalog hiện tại có 11.474 bài nhưng không phải mẫu số catalog quá khứ; Candidate Coverage tại cutoff là **N/A**, chưa tạo labels hoặc suy số nhãn bị mất. Kết quả này không chứng minh mọi nguồn lịch sử đều bất khả thi.
+- **Quyết định thực thi:** dừng trước pilot 50–100 users; temporal review `REVIEW_REQUIRED`, khai báo Gate trong `configs/protocol.yaml` vẫn `PENDING` vì chưa có P05/G1/ngưỡng/review đầy đủ. Hai checkbox mở rộng phía trên chưa đạt; P02 và Phase 2 chưa hoàn thành. Giữ Historical Temporal Split và mọi ràng buộc hiện tại.
+- **Nội dung cần review ngay theo mục 4.4:** có nên kiểm chứng bổ sung nguồn lịch sử chính thức hay không, với phạm vi/ngân sách/mốc dừng cụ thể; nếu chưa có hướng tái dựng có cơ sở thì đề xuất protocol thay thế để duyệt riêng. G1 và mở rộng pilot phải lùi sau bước evidence này; Phase 3/G2 và các mốc tuần 3–6 chưa thể cam kết giữ nguyên. Chưa tự gia hạn crawl, đổi cutoffs, dùng prospective hoặc dùng tuần 7 dự phòng.
+
+**Vòng kiểm chứng bổ sung đã được giao — 25/10/2026:**
+
+- Người dùng đồng ý **hướng 1: tiếp tục kiểm chứng Historical Temporal Split**. Đã thực hiện một vòng trên cùng 10 users/20 bài, với 20 truy vấn tìm kiếm và 11 requests trực tiếp cho nguồn/metadata; không crawl thêm user/submission history hoặc tải toàn bộ dataset ngoài. Báo cáo: `artifacts/runs/p02-temporal-evidence-01/report.md`, `evidence-review.json`; raw nguồn, hashes và scripts kiểm tra giữ cùng run. Không ghi đè báo cáo Smoke Test trước đó.
+- Nguồn quản trị viên xác nhận từng tính lại problem ratings và từng có sự cố rejudge; đây là bằng chứng rủi ro có thật, không chứng minh các trường của 20 bài đã thay đổi. API/schema đã khảo sát chưa cung cấp lịch sử phiên bản phù hợp để khép khoảng trống. Đối chiếu lại 16 Practice events trước cutoff, vẫn tách evidence hỗ trợ khỏi strict eligibility/policy đã duyệt; 4 bài thiếu sự kiện trong mẫu không đồng nghĩa chưa mở Practice.
+- **Đầu mối tiến triển:** dataset bên thứ ba của Denk có ZIP upload 03/12/2024, revision `a0f63ccd2d12045064f571e84a6f6d508479e03b`; cùng LFS SHA-256 giữa revision cũ và main. Bài giới thiệu Codeforces có thời điểm tạo/sửa 03/12/2024. Các dấu mốc củng cố provenance của artifact trước cutoff, không tự chứng minh thời điểm crawl/trạng thái lịch sử của từng trường. README năm 2024 thiếu tags, participantType, submission ID gốc và ánh xạ handle công khai; chưa thể thay nguồn kiểm chứng first AC của users hiện có.
+- Truy vấn Dataset Viewer cho bài đầu tiên rồi retry một lần đều HTTP 500; dừng trước 19 bài còn lại. Chưa trích xuất được rating cho bài mẫu nào, **độ phủ archive chưa đo được/N/A**, không báo 0% hoặc suy bài không có trong archive. Chỉ kiểm tra metadata/schema của Open R1: repo tạo 12/02/2025, sau cutoff minh họa; chưa dùng làm nguồn trước cutoff hoặc tự dời mốc nghiên cứu.
+- **Kết thúc vòng này:** chưa có bài mẫu đủ toàn bộ evidence bắt buộc; Candidate Coverage vẫn N/A, chưa tạo labels hoặc chạy mô hình. Hai mục mở rộng P02 vẫn chưa đạt; Gate khai báo PENDING, temporal review REVIEW_REQUIRED. Người dùng cho phép kiểm chứng hướng 1 không đồng nghĩa đã cho phép đổi protocol hoặc mở pilot bất chấp kết quả.
+- **Review tiếp theo và lịch:** chỉ đề xuất vòng lịch sử nữa khi có nguồn cụ thể có khả năng cung cấp tags/verdict/attribution còn thiếu, cùng giới hạn chi phí/mốc dừng. Nếu chưa có nguồn như vậy trong nguồn lực còn lại, đưa protocol với giả định/giới hạn hoặc prospective ra review riêng. G1/mở rộng pilot và G2 tiếp tục phụ thuộc việc này; chưa thể chốt lại lịch Baselines/Hybrid/Test/demo, không tự dùng tuần 7 để kéo dài tìm nguồn. Giữ nguyên mọi quyết định nghiên cứu hiện tại.
 
 **Nội dung kiểm tra temporal sơ bộ trên mẫu Smoke Test:**
 
@@ -592,11 +636,13 @@ Nếu thiếu thời gian, hoãn live sync và thí nghiệm nguồn lịch sử
 
 ### A. File, artifact và hợp đồng chung
 
-Các đường dẫn dưới đây là vị trí dự kiến **khi triển khai**, chưa được tạo trong bước soạn PLAN. Tên file tổ chức theo các module của Architecture; không tạo thêm service triển khai riêng.
+`AGENTS.md` và các file tối thiểu của P01 đã có; các file của P02–P13 được bổ sung khi thực hiện gói tương ứng. Tên file tổ chức theo các module của Architecture; không tạo thêm service triển khai riêng.
 
 | Đường dẫn dự kiến | Trách nhiệm | Gói sở hữu |
 | --- | --- | --- |
-| `pyproject.toml`, `.gitignore`, `src/pers/__init__.py` | Package Python, dependency/test config và loại dữ liệu/artifact khỏi Git | P01 |
+| `AGENTS.md` | Hướng dẫn agent đọc tài liệu, thực hiện Pxx, kiểm chứng và tuân thủ Gate; đã chuẩn bị, đọc lại trước khi viết code | P01 |
+| `pyproject.toml`, `uv.lock`, `.python-version`, `.gitignore`, `src/pers/__init__.py` | Package Python, khóa môi trường, dependency/test config và loại dữ liệu/artifact khỏi Git | P01 |
+| `src/pers/config.py`, `src/pers/environment.py`, `tests/test_contracts.py`, `tests/test_environment_cli.py` | Đọc config draft, chặn khai báo chưa đủ điều kiện, smoke tổng hợp và ghi environment evidence | P01 |
 | `src/pers/contracts.py`, `src/pers/cli.py` | Hợp đồng domain và CLI điều phối tuần tự | P01, bổ sung tại gói dùng hợp đồng |
 | `configs/pilot.yaml`, `configs/protocol.yaml`, `configs/profiles.yaml`, `configs/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
 | `src/pers/ingestion.py`, `tests/test_ingestion.py` | Client batch, limiter, retry/checkpoint và phân trang | P02 |
@@ -611,7 +657,7 @@ Các đường dẫn dưới đây là vị trí dự kiến **khi triển khai*
 | `frontend/src/main.tsx`, `frontend/src/App.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/styles.css` | Form/request state, JSON contract, danh sách/lỗi/fallback | P12 |
 | `README.md` | Hướng dẫn môi trường, pipeline, tái lập và chạy demo | Cập nhật dần; nghiệm thu P13 |
 
-File khóa dependency Python được chọn ở P01 theo môi trường kiểm chứng; frontend dùng `frontend/package-lock.json` khi scaffold P12. Không liệt kê version giả hoặc coi stack đã chạy được.
+Dependency Python được khóa bằng `uv.lock`, CPython kiểm chứng ghi ở `.python-version`; frontend dùng `frontend/package-lock.json` khi scaffold P12. Chỉ ghi phiên bản/kết quả đã kiểm chứng; P01 không xác nhận môi trường frontend đã chạy được.
 
 **Artifact ngoài Git:** `data/raw/`, `data/processed/`, `data/splits/`, `artifacts/models/`, `artifacts/runs/`, `artifacts/demo/` theo Architecture §5. Báo cáo pilot/gate/Validation/Test là output theo run, không bắt buộc tạo một tài liệu thiết kế mới cho mỗi bước.
 
@@ -629,4 +675,4 @@ File khóa dependency Python được chọn ở P01 theo môi trường kiểm 
 | Cold-start, không đủ ứng viên, không có mẫu tính độ khó | Không tạo factor/năng lực giả; tối đa k bài duy nhất, N/A có mẫu số rõ | P07–P11 |
 | Response cũ về sau response mới hoặc API/bundle lỗi | React chỉ hiện kết quả cho request hiện tại, thông báo lỗi; không gọi Codeforces hoặc nhận fallback chung là cá nhân hóa | P11/P12 |
 
-PLAN v0.6 đã đồng bộ với PRD v0.5 và Architecture v0.6; nguồn tham khảo theo References v0.10. Toàn bộ Phase/checklist chưa bắt đầu, bước triển khai đầu tiên là Phase 1/P01. Lần đồng bộ này chỉ chỉnh tài liệu; chưa viết code, cài dependency, crawl dữ liệu hoặc chạy thực nghiệm, chưa xác nhận Feasibility Gate PASS.
+PLAN v0.9 ghi nhận P01 hoàn thành kỹ thuật; P02 có collector/Smoke Test, kiểm tra temporal và vòng tìm nguồn lịch sử bổ sung đã được giao. Vòng kiểm chứng hoàn tất nhưng chưa đủ điều kiện mở pilot 50–100 users; cần review bước tiếp và lịch. Phase 2 chưa hoàn thành, Phase 3–8 chưa bắt đầu. Yêu cầu/thiết kế tiếp tục theo PRD v0.5 và Architecture v0.6; nguồn tham khảo theo References v0.12. Đã có raw Smoke Test, chưa có thực nghiệm chính, Gate vẫn PENDING; nguồn lực/rubric/paper còn mở theo P01 và mục 4.3.

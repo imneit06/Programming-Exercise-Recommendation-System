@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "programming-exercise-recommendation-system"
+version = "0.1.0"
+description = "Offline Codeforces recommendation research pipeline"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "duckdb>=1.4,<2",
+    "fastapi>=0.115,<1",
+    "httpx>=0.28,<1",
+    "implicit==0.7.2",
+    "numpy>=1.26,<3",
+    "pyyaml>=6,<7",
+    "scipy>=1.13,<2",
+    "threadpoolctl>=3,<4",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pers"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"

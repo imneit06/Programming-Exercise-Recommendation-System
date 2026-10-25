@@ -1,12 +1,12 @@
 # References — Programming Exercise Recommendation System
 
-- **Phiên bản:** 0.10 — đồng bộ tham chiếu bộ tài liệu trước triển khai.
-- **Cập nhật:** 24/10/2026. Cập nhật phiên bản PRD/Architecture/PLAN; giữ nguyên 28 nguồn, mã R1–R9, nội dung so sánh và trạng thái kiểm chứng.
-- **Phạm vi:** [PRD v0.5](PRD.md), [Architecture v0.6](ARCHITECTURE.md), [PLAN v0.6](PLAN.md). Danh mục có **28 nguồn**: 9 Related Work, 3 nền tảng phương pháp, 6 nguồn đánh giá, 3 nguồn dữ liệu, 7 tài liệu kỹ thuật.
+- **Phiên bản:** 0.12 — bổ sung ghi chú kiểm chứng nguồn lịch sử P02.
+- **Cập nhật:** 25/10/2026. Ghi nguồn quản trị viên và đầu mối archive, phân biệt mức chứng cứ; giữ nguyên 28 nguồn được đánh mã và mã R1–R9.
+- **Phạm vi:** [PRD v0.5](PRD.md), [Architecture v0.6](ARCHITECTURE.md), [PLAN v0.9](PLAN.md). Danh mục được đánh mã có **28 nguồn**: 9 Related Work, 3 nền tảng phương pháp, 6 nguồn đánh giá, 3 nguồn dữ liệu, 7 tài liệu kỹ thuật. Liên kết audit bổ trợ dưới D03 không thêm paper hoặc mô hình vào phạm vi.
 
 **Tra cứu:** [Related Work](#related-work) · [Xếp hạng venue](#venue-ranking) · [Phương pháp](#methods) · [Đánh giá](#evaluation) · [Codeforces API](#data) · [Công nghệ](#technical) · [Lưu ý khi viết paper](#writing-notes).
 
-**Mức đọc:** “Metadata/abstract” và “qua chỉ mục” chưa phải đọc toàn văn; “đọc từng phần” ghi rõ mục đã đối chiếu. “Chưa xác minh” không có nghĩa paper không thực hiện nội dung đó. Kết quả kiểm chứng giữ từ **22/10/2026**, riêng R1–R4 và R9 cập nhật **24/10/2026**. Trạng thái được ghi ngay tại mỗi nguồn để tránh lặp bảng audit.
+**Mức đọc:** “Metadata/abstract” và “qua chỉ mục” chưa phải đọc toàn văn; “đọc từng phần” ghi rõ mục đã đối chiếu. “Chưa xác minh” không có nghĩa paper không thực hiện nội dung đó. Kết quả kiểm chứng giữ từ **22/10/2026**, riêng R1–R4, R9, M01/E03 và ghi chú P01 cập nhật **24/10/2026**. Trạng thái được ghi ngay tại mỗi nguồn để tránh lặp bảng audit.
 
 <a id="related-work"></a>
 
@@ -121,7 +121,7 @@ Các liên kết xếp hạng là bằng chứng tra cứu cho venue, không th�
 
 **Rendle, S.; Freudenthaler, C.; Gantner, Z.; Schmidt-Thieme, L. (2009).** *BPR: Bayesian Personalized Ranking from Implicit Feedback*. Proceedings of the 25th Conference on Uncertainty in Artificial Intelligence (UAI 2009). [Bản paper tại UAI](https://auai.org/uai2009/papers/UAI2009_0139_48141db02b9f0b02bc7158819ebfa2c7.pdf); [bản lưu arXiv](https://arxiv.org/abs/1205.2618).
 
-Nền tảng personalized ranking từ implicit feedback. **Mức đọc:** metadata, abstract/giới thiệu; cần đọc objective, negative sampling và regularization. Trích **UAI 2009**, không nhầm với năm đăng arXiv 2012. Ánh xạ Accepted nhị phân theo Architecture; BPR score không tự là xác suất giải đúng.
+Nền tảng personalized ranking từ implicit feedback. **Mức đọc P01:** §§3, 4.1–4.2 bản UAI về observed/unobserved pairs, pairwise objective có regularization và bootstrap sampling triples; chưa audit toàn bộ thực nghiệm, cần đọc tiếp §4.3. Trích **UAI 2009**, không nhầm năm arXiv 2012. Accepted nhị phân là ánh xạ của đồ án; xác suất ưu tiên một item hơn item khác không tự là xác suất giải đúng bài.
 
 ### M02 — Content-based Recommendation
 
@@ -161,7 +161,7 @@ Recall = số item liên quan tìm được / tổng item liên quan; Recall@10 
 
 **Ji, Y.; Sun, A.; Zhang, J.; Li, C. (2023).** *A Critical Study on Data Leakage in Recommender System Offline Evaluation*. ACM Transactions on Information Systems, 41(3), Article 75, pp. 75:1–75:27. DOI: 10.1145/3569930. [Bản tác giả trên arXiv](https://arxiv.org/abs/2010.11060); [DOI bản tạp chí](https://doi.org/10.1145/3569930).
 
-Cơ sở đối chiếu leakage và item availability. **Mức đọc:** metadata/abstract và journal reference trên arXiv; trích bản **TOIS 2023**, không dùng năm preprint 2020. Temporal split vẫn cần audit metadata/verdict và Feasibility Gate riêng.
+Cơ sở đối chiếu leakage và item availability. **Mức đọc P01:** metadata/journal reference và §§2.1–2.2 [bản tác giả v3, 06/01/2022](https://arxiv.org/html/2010.11060v3) về local/global timeline; chưa đối chiếu toàn văn bản TOIS cuối. Citation giữ **TOIS 2023**, không dùng năm preprint 2020. Temporal split vẫn cần audit metadata/verdict và Feasibility Gate riêng.
 
 ### E04 — Full-candidate evaluation
 
@@ -197,13 +197,17 @@ Endpoints dùng cho collector: `problemset.problems`, `user.status`, `user.ratin
 
 Schema Problem/Submission/Party/Contest/RatingChange; giữ `participantType`, timestamp, verdict và metadata gốc.
 
-**Trạng thái chung:** đã đối chiếu tài liệu chính thức ngày 22/10. API công khai không chứng minh lịch sử đầy đủ, quyền tái phân phối hoặc metadata/verdict đã khả dụng tại cutoff. Event/observed/available time, Candidate Coverage và Gate theo Architecture 5–8.
+**Trạng thái chung:** đối chiếu lại D01–D03 trên tài liệu chính thức ngày 24/10/2026 khi thực hiện P02: giới hạn một request mỗi hai giây; `user.status` trả ID giảm dần với `from`/`count`; giữ toàn bộ submission/Party. Trong phần schema đã đọc chưa có lịch sử phiên bản rating/tags hoặc thời điểm verdict/rejudge đủ xác minh cutoff quá khứ. Đây là giới hạn bằng chứng của nguồn đã khảo sát, không kết luận mọi nguồn lịch sử đều bất khả thi. Smoke Test/kiểm tra temporal và trở ngại trước mở rộng theo PLAN v0.9; API công khai không chứng minh lịch sử đầy đủ hoặc quyền tái phân phối. Event/observed/available time, Candidate Coverage và Gate theo Architecture 5–8.
+
+**Audit bổ sung P02 — 25/10/2026:** đọc phần liên quan của D02/D03, [bài quản trị viên về tính lại ratings](https://codeforces.com/blog/entry/76635?locale=en) và [phản hồi quản trị viên về rejudge](https://codeforces.com/blog/entry/88000). Hai nguồn xác nhận rủi ro có thật, không cung cấp lịch sử đầy đủ cho mẫu hoặc tần suất thay đổi. [Bài người dùng trực tiếp thử sửa tags](https://codeforces.com/blog/entry/105523) là báo cáo cộng đồng, không phải policy quản trị viên hay bằng chứng các tags của mẫu đã đổi.
+
+Đã kiểm tra metadata/revisions, không tải toàn bộ dữ liệu của [Denk](https://huggingface.co/datasets/denkCF/UsersCodeforcesSubmissionsEnd2024) và [Open R1](https://huggingface.co/datasets/open-r1/codeforces) trên nguồn của người công bố; đây không phải dump chính thức Codeforces. Denk có ZIP upload 03/12/2024 với cùng LFS checksum ở revision cũ/main, nhưng schema thiếu tags, participantType và submission ID gốc; tra thử hàng dữ liệu trả lỗi dịch vụ nên chưa biết độ phủ trên mẫu. Open R1 có rating/tags nhưng repo tạo sau cutoff minh họa 01/01/2025; chưa đủ làm evidence trước mốc đó. Timestamp công bố artifact không tự chứng minh thời điểm crawl hoặc trạng thái từng field. Evidence và giới hạn lưu cục bộ tại `artifacts/runs/p02-temporal-evidence-01/report.md` (không nằm trong Git); tiến độ theo PLAN v0.9; chưa mở rộng pilot hoặc đổi protocol.
 
 <a id="technical"></a>
 
 ## 5. Tài liệu kỹ thuật chính thức
 
-Đã đối chiếu phần liên quan ngày 22/10/2026; đây là tài liệu triển khai, không phải bằng chứng khoa học. Khóa dependency và kiểm chứng hành vi trên môi trường thực tế trước sử dụng.
+Đã đối chiếu phần liên quan ngày 22/10/2026; riêng API BPR được đối chiếu lại khi thực hiện P01 ngày 24/10. Đây là tài liệu triển khai, không phải bằng chứng khoa học. Môi trường Python đã có kiểm chứng tổng hợp/lockfile theo [README](../README.md); khả năng tái dựng dữ liệu và frontend vẫn cần kiểm chứng tại các Pxx tương ứng.
 
 | Mã | Tài liệu | Phần sử dụng / lưu ý |
 | --- | --- | --- |
@@ -215,7 +219,7 @@ Schema Problem/Submission/Party/Contest/RatingChange; giữ `participantType`, t
 | T06 | [Vite — Guide](https://vite.dev/guide/); [server.proxy](https://vite.dev/config/server-options#server-proxy) | Build frontend, dev proxy; kiểm tra yêu cầu Node theo version, demo dùng assets đã build |
 | T07 | [FastAPI — First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/); [Static Files](https://fastapi.tiangolo.com/tutorial/static-files/) | JSON API/static assets cùng backend; kiểm tra route order, contract và bundle; không là live sync |
 
-URL `stable`/`lts` có thể thay đổi; lượt 22/10 ghi DuckDB `lts` chuyển tới tài liệu 2.0, không phải quyết định chọn runtime version. Chưa cài thư viện hoặc chạy backend ở bước tài liệu.
+URL `stable`/`lts` có thể thay đổi; lượt 22/10 ghi DuckDB `lts` chuyển tới tài liệu 2.0, không phải quyết định chọn runtime version. Runtime Python thực tế theo `uv.lock` và environment manifest P01, không lấy version trong URL tài liệu thay cho môi trường đã kiểm chứng.
 
 <a id="writing-notes"></a>
 
@@ -226,4 +230,10 @@ URL `stable`/`lts` có thể thay đổi; lượt 22/10 ghi DuckDB `lts` chuyể
 - **Không suy novelty từ thiếu thông tin:** đây là related work có chọn lọc, không phải systematic review. Ô “chưa xác minh”, tên venue hoặc việc ghép CF/tags/difficulty không đủ chứng minh tính mới. Hướng ranking–challenge, temporal audit và ablation vẫn cần thực nghiệm.
 - **Chuẩn hóa citation:** giữ mã nguồn khi ghi chú; khi nộp paper chuyển sang định dạng venue, kiểm tra đúng phiên bản/BibTeX và chỉ trích nguồn thực sự sử dụng. Kết quả của paper khác không phải kết quả đồ án; Candidate Coverage/Gate là định nghĩa audit nội bộ.
 
-**Lịch sử ngắn:** v0.2 cập nhật demo React/Vite/FastAPI; v0.3 rà soát nguồn; v0.4–v0.7 mở rộng, chọn lọc và rút gọn Related Work/Comparison/Research Gap; v0.8 thêm Venue Ranking; v0.9 loại khóa luận và đánh số lại R1–R9; v0.10 đồng bộ tham chiếu bộ tài liệu trước triển khai.
+### Ghi chú đọc khởi đầu P01 — 24/10/2026
+
+- **M01–M03:** bắt đầu từ implicit pairwise ranking (M01); mô tả item/profile (M02) và phối hợp phương pháp (M03) theo abstract nhà xuất bản. Chưa suy công thức Hybrid hoặc protocol từ abstract; M02/M03 cần toàn văn.
+- **E03–E05:** đối chiếu global timeline (E03), cảnh báo sampled metrics không bảo toàn so sánh mô hình theo abstract Google Research (E04), và selection/exposure bias theo abstract PMLR (E05). Đây là cơ sở chọn protocol, không chứng minh đồ án đã hết leakage/bias; chưa triển khai IPS.
+- **R1–R4:** nhiệm vụ/dữ liệu/protocol và khác biệt với đồ án ở bảng §1.3; P01 đối chiếu lại R2 abstract, R3 §§3–4 và các đoạn skill/dataset/split của R4. R1 vẫn bị chặn toàn văn, R2 thuộc subscription; global temporal/as-of và first-AC Practice của các paper còn cần đọc/kiểm chứng, chưa coi là research gap đã xác lập.
+
+**Lịch sử ngắn:** v0.2 cập nhật demo React/Vite/FastAPI; v0.3 rà soát nguồn; v0.4–v0.7 mở rộng, chọn lọc và rút gọn Related Work/Comparison/Research Gap; v0.8 thêm Venue Ranking; v0.9 loại khóa luận và đánh số lại R1–R9; v0.10 đồng bộ tham chiếu; v0.11 ghi nhận đọc/kiểm chứng khởi đầu P01; v0.12 ghi nhận audit nguồn lịch sử P02 và mức bằng chứng.
