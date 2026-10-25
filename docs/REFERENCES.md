@@ -1,8 +1,8 @@
 # References — Programming Exercise Recommendation System
 
-- **Phiên bản:** 0.12 — bổ sung ghi chú kiểm chứng nguồn lịch sử P02.
-- **Cập nhật:** 25/10/2026. Ghi nguồn quản trị viên và đầu mối archive, phân biệt mức chứng cứ; giữ nguyên 28 nguồn được đánh mã và mã R1–R9.
-- **Phạm vi:** [PRD v0.5](PRD.md), [Architecture v0.6](ARCHITECTURE.md), [PLAN v0.9](PLAN.md). Danh mục được đánh mã có **28 nguồn**: 9 Related Work, 3 nền tảng phương pháp, 6 nguồn đánh giá, 3 nguồn dữ liệu, 7 tài liệu kỹ thuật. Liên kết audit bổ trợ dưới D03 không thêm paper hoặc mô hình vào phạm vi.
+- **Phiên bản:** 0.13 — ghi Wayback snapshot và archive Denk là nguồn dữ liệu của evidence policy v1.
+- **Cập nhật:** 25/10/2026. Bổ sung ghi chú audit A1/A3 dưới D03; giữ nguyên 28 nguồn được đánh mã và mã R1–R9.
+- **Phạm vi:** [PRD v0.5](PRD.md), [Architecture v0.7](ARCHITECTURE.md), [PLAN v0.10](PLAN.md). Danh mục được đánh mã có **28 nguồn**: 9 Related Work, 3 nền tảng phương pháp, 6 nguồn đánh giá, 3 nguồn dữ liệu, 7 tài liệu kỹ thuật. Liên kết audit bổ trợ dưới D03 không thêm paper hoặc mô hình vào phạm vi.
 
 **Tra cứu:** [Related Work](#related-work) · [Xếp hạng venue](#venue-ranking) · [Phương pháp](#methods) · [Đánh giá](#evaluation) · [Codeforces API](#data) · [Công nghệ](#technical) · [Lưu ý khi viết paper](#writing-notes).
 
@@ -202,6 +202,8 @@ Schema Problem/Submission/Party/Contest/RatingChange; giữ `participantType`, t
 **Audit bổ sung P02 — 25/10/2026:** đọc phần liên quan của D02/D03, [bài quản trị viên về tính lại ratings](https://codeforces.com/blog/entry/76635?locale=en) và [phản hồi quản trị viên về rejudge](https://codeforces.com/blog/entry/88000). Hai nguồn xác nhận rủi ro có thật, không cung cấp lịch sử đầy đủ cho mẫu hoặc tần suất thay đổi. [Bài người dùng trực tiếp thử sửa tags](https://codeforces.com/blog/entry/105523) là báo cáo cộng đồng, không phải policy quản trị viên hay bằng chứng các tags của mẫu đã đổi.
 
 Đã kiểm tra metadata/revisions, không tải toàn bộ dữ liệu của [Denk](https://huggingface.co/datasets/denkCF/UsersCodeforcesSubmissionsEnd2024) và [Open R1](https://huggingface.co/datasets/open-r1/codeforces) trên nguồn của người công bố; đây không phải dump chính thức Codeforces. Denk có ZIP upload 03/12/2024 với cùng LFS checksum ở revision cũ/main, nhưng schema thiếu tags, participantType và submission ID gốc; tra thử hàng dữ liệu trả lỗi dịch vụ nên chưa biết độ phủ trên mẫu. Open R1 có rating/tags nhưng repo tạo sau cutoff minh họa 01/01/2025; chưa đủ làm evidence trước mốc đó. Timestamp công bố artifact không tự chứng minh thời điểm crawl hoặc trạng thái từng field. Evidence và giới hạn lưu cục bộ tại `artifacts/runs/p02-temporal-evidence-01/report.md` (không nằm trong Git); tiến độ theo PLAN v0.9; chưa mở rộng pilot hoặc đổi protocol.
+
+**Audit A1/A3 — 25/10/2026:** [Internet Archive Wayback Machine](https://web.archive.org/) có 7 bản lưu HTTP 200 của `https://codeforces.com/api/problemset.problems` trong 2024–2025 (tra qua CDX API). Bản 2024-11-16 13:32:54 UTC đã được tải nguyên bản và trở thành nguồn metadata tại cutoff theo [Architecture §7.5](ARCHITECTURE.md#evidence-policy-v1). Đây là bản lưu của bên thứ ba đối với response API chính thức, không phải dump lịch sử do Codeforces công bố. ZIP Denk tại revision `a0f63ccd…` (giấy phép CC BY 4.0) đã được tải và kiểm tra SHA-256; chỉ dùng cột rating để đối chiếu, không dùng làm nguồn chính và không đọc cột handle ẩn danh. Nếu báo cáo hoặc paper sử dụng dữ liệu Denk thì phải ghi công theo giấy phép. Bằng chứng lưu cục bộ tại `artifacts/runs/p02-temporal-evidence-02/report.md` (không nằm trong Git).
 
 <a id="technical"></a>
 

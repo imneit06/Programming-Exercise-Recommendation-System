@@ -8,14 +8,19 @@
 
 **Stack theo Architecture:** Python, HTTPX, JSON nén, Parquet, DuckDB, NumPy/SciPy sparse, BPR CPU qua adapter `implicit`, YAML/JSON, pytest, React + Vite, TypeScript và FastAPI. Phiên bản và khả năng chạy trên Windows cần kiểm chứng khi triển khai; PLAN không thêm thư viện hoặc backend mô hình mới.
 
-**Tài liệu cơ sở:** [PRD v0.5](PRD.md), [Architecture v0.6](ARCHITECTURE.md), [References v0.12](REFERENCES.md). Khi có khác biệt, đối chiếu yêu cầu PRD và thiết kế Architecture; đề xuất thay đổi để review, không tự coi PLAN là quyết định thay thế.
+**Tài liệu cơ sở:** [PRD v0.5](PRD.md), [Architecture v0.7](ARCHITECTURE.md), [References v0.13](REFERENCES.md). Khi có khác biệt, đối chiếu yêu cầu PRD và thiết kế Architecture; đề xuất thay đổi để review, không tự coi PLAN là quyết định thay thế.
 
-- Phiên bản: **0.9 — hoàn tất vòng kiểm chứng nguồn lịch sử P02 theo hướng 1; chưa đủ điều kiện mở rộng**.
+- Phiên bản: **0.10 — ghi quyết định evidence policy v1 và bàn giao P03/P04 tối thiểu**.
 - Ngày soạn: 21/10/2026; cập nhật: 25/10/2026.
 - Lịch sử v0.1: phân rã công việc, quan hệ phụ thuộc, lịch 6–7 tuần, kiểm chứng và các điểm review; chưa có mã nguồn, dữ liệu pilot hoặc kết quả thực nghiệm.
 - Giả định nguồn lực: một người; chưa xác nhận số giờ/tuần, hạn nộp và rubric. Các tuần tính từ lúc bắt đầu triển khai, không ấn định ngày hoàn thành từ ngày soạn tài liệu.
 
-### Ghi chú thay đổi v0.9
+### Ghi chú thay đổi v0.10
+
+- Ghi vòng đo độ lệch metadata bằng archive (A1 + A3, run `p02-temporal-evidence-02`) và quyết định review ngày 25/10/2026: người dùng duyệt **evidence policy v1** tại [Architecture §7.5](ARCHITECTURE.md#evidence-policy-v1).
+- Thêm checklist bàn giao cho người thực hiện P03/P04 tối thiểu; sửa bảng evidence P02 và §4.3 theo policy đã duyệt. Chưa có code mới, chưa khóa cutoffs/ngưỡng; Gate vẫn PENDING, hai checkbox mở rộng P02 chưa đạt.
+
+### Ghi chú thay đổi v0.9 (lịch sử)
 
 - Ghi nhận người dùng đồng ý hướng 1 ngày 25/10: kiểm chứng bổ sung nguồn lịch sử trên 20 bài đã có. Vòng giới hạn đã hoàn tất; tìm được archive trước cutoff của Denk nhưng thiếu các trường bắt buộc, tra rating theo bài chưa thành công vì lỗi dịch vụ.
 - Ghi nguồn/provenance, giới hạn của Practice evidence và tác động lịch; giữ hai checklist mở rộng P02 chưa hoàn thành, Gate PENDING và review temporal bắt buộc. Chưa crawl thêm users, khóa cutoffs hoặc thay protocol/mô hình/metrics/MVP.
@@ -74,7 +79,7 @@
 | Phase | Trọng tâm / gói việc | Thời gian mục tiêu | Đầu ra / điều kiện kết thúc | Trạng thái |
 | --- | --- | --- | --- | --- |
 | [1](#phase-1) | Chuẩn bị và kiểm tra stack — P01 | Đầu tuần 1 | Môi trường Python/BPR CPU và hợp đồng tối thiểu đã kiểm chứng | Hoàn thành P01; thông tin tổ chức còn mở |
-| [2](#phase-2) | Pilot và tính khả thi — P02–P05 | Bắt đầu tuần 1, có thể tiếp sang tuần 2 | Smoke Test 10–20 user → kiểm tra temporal trên mẫu nhỏ → pilot 50–100 user, EDA/audit/coverage; G1 review bước thu thập tiếp, không mặc định Gate PASS | P02: chờ review temporal trước mở rộng; chưa G1 |
+| [2](#phase-2) | Pilot và tính khả thi — P02–P05 | Bắt đầu tuần 1, có thể tiếp sang tuần 2 | Smoke Test 10–20 user → kiểm tra temporal trên mẫu nhỏ → pilot 50–100 user, EDA/audit/coverage; G1 review bước thu thập tiếp, không mặc định Gate PASS | P02: evidence policy v1 đã duyệt; chờ P03/P04 tối thiểu trên mẫu trước mở rộng; chưa G1 |
 | [3](#phase-3) | Dataset chính và protocol — P06 | Mục tiêu tuần 2, theo kết quả G1 | Thu thập theo phạm vi được duyệt; G2 review dataset/protocol và Gate PASS trước khi sang thực nghiệm chính | Chưa bắt đầu |
 | [4](#phase-4) | Profiles, evaluator và Baselines — P07–P08 | Tuần 3 | Metrics đúng trên fixture; ba Baseline chạy Validation cùng protocol | Chưa bắt đầu |
 | [5](#phase-5) | Hybrid, ablation và khóa cấu hình — P09 | Tuần 4 | Sáu cấu hình scoring, phân tích Validation Proficiency/band và warm/fallback, trade-off và cấu hình/analysis plan đã khóa; G3 | Chưa bắt đầu |
@@ -228,13 +233,37 @@ Trong Phase 2 chỉ xây phần pipeline đủ cho pilot/audit; độ bền và 
 - **Kết thúc vòng này:** chưa có bài mẫu đủ toàn bộ evidence bắt buộc; Candidate Coverage vẫn N/A, chưa tạo labels hoặc chạy mô hình. Hai mục mở rộng P02 vẫn chưa đạt; Gate khai báo PENDING, temporal review REVIEW_REQUIRED. Người dùng cho phép kiểm chứng hướng 1 không đồng nghĩa đã cho phép đổi protocol hoặc mở pilot bất chấp kết quả.
 - **Review tiếp theo và lịch:** chỉ đề xuất vòng lịch sử nữa khi có nguồn cụ thể có khả năng cung cấp tags/verdict/attribution còn thiếu, cùng giới hạn chi phí/mốc dừng. Nếu chưa có nguồn như vậy trong nguồn lực còn lại, đưa protocol với giả định/giới hạn hoặc prospective ra review riêng. G1/mở rộng pilot và G2 tiếp tục phụ thuộc việc này; chưa thể chốt lại lịch Baselines/Hybrid/Test/demo, không tự dùng tuần 7 để kéo dài tìm nguồn. Giữ nguyên mọi quyết định nghiên cứu hiện tại.
 
+**Vòng đo độ lệch metadata bằng archive (A1 + A3) — 25/10/2026:**
+
+- Người dùng duyệt hai nguồn cụ thể có mốc dừng: Wayback CDX cho `problemset.problems` và ZIP Denk tại revision đã ghim. Dùng **4 HTTP requests**: CDX đầu tiên timeout, retry một lần, tải một snapshot, tải ZIP. Không crawl thêm user/submission, không đọc cột handle ẩn danh. Báo cáo: `artifacts/runs/p02-temporal-evidence-02/report.md`, `drift-report.json`, `verification.json`; ZIP 135 MB ở `data/external/denk-a0f63ccd/` với SHA-256 khớp LFS SHA của run trước.
+- Snapshot Wayback 2024-11-16 (46 ngày trước cutoff minh họa) có 9.939 bài với rating và tags. Rating của Denk (khoảng cuối 11/2024) khớp Wayback trên 9.925 bài chung, **0 bài khác giá trị**. Từ snapshot tới catalog 2026-10-24: **0/9.920 bài đổi giá trị rating**; 6 bài từ chưa có thành có rating, đều thuộc contest kết thúc dưới 30 ngày trước snapshot. Tags đổi ở 75 bài (0,76%), trong đó 69 lần thêm `*special`; bỏ `*special` còn 6 bài đổi tag chủ đề, 4 bài thuộc contest kết thúc một ngày trước snapshot. Cả 20 bài mẫu có metadata Wayback trùng hiện tại.
+- Ý nghĩa: trạng thái tại cutoff là suy ra, không quan sát trực tiếp. Với bài đã có trong snapshot, rating không đổi trong khoảng 23 tháng nên metadata tại cutoff gần như chắc chắn trùng snapshot. 160 bài thuộc 18 contest kết thúc giữa snapshot và cutoff chưa có metadata Wayback: Denk có rating 46 bài (trùng hiện tại), 23 bài chưa có rating, 91 bài vắng; tags đều chưa biết, nên nhóm này phải bị loại hoặc gắn cờ. Rủi ro tập trung ở bài mới chưa có hoặc đang chỉnh metadata. Snapshot cho mẫu số catalog có provenance tại thời điểm chụp. Giới hạn: khoảng 46 ngày giữa snapshot và cutoff không quan sát được; chưa đo cho cutoff trước 2024; archive không giải quyết lịch sử verdict/rejudge (mẫu smoke có 50 `SKIPPED`), participantType/attribution team hoặc Practice Availability.
+- **Trạng thái khi kết thúc vòng đo:** Gate `PENDING`, temporal review `REVIEW_REQUIRED`, hai checkbox mở rộng P02 chưa đạt. Đề xuất cần review: metadata policy dùng snapshot gần nhất trước cutoff (không backdate catalog hiện tại); cách chọn cutoff gắn với snapshot có sẵn là quyết định G2, không dựa trên nhãn Test; verdict/participantType/Practice Availability cần policy riêng có giả định và phân tích độ nhạy.
+
+**Quyết định review temporal — 25/10/2026:**
+
+- Người dùng **duyệt evidence policy v1** (`temporal-evidence-v1`), nội dung đầy đủ tại [Architecture §7.5](ARCHITECTURE.md#evidence-policy-v1): P1 metadata từ snapshot Wayback trước cutoff; P2 Practice Availability = contest thường đã kết thúc trước cutoff **và** bài có trong snapshot catalog; P3 dùng verdict hiện tại kèm phân tích độ nhạy `SKIPPED`; P4 submission team không dùng train, first AC theo team là mơ hồ; P5 cutoff phải có snapshot trước nó và contest chọn cohort kết thúc trước `t_train`.
+- Ý nghĩa: trở ngại chặn protocol giờ có hướng xử lý đã duyệt, nên temporal review không còn chờ quyết định policy. **Chưa** đủ điều kiện mở pilot: checkbox mở rộng P02 yêu cầu chứng minh trên mẫu rằng policy vẫn để lại candidates/nhãn dùng được, việc này thuộc P03/P04 tối thiểu bên dưới. Gate vẫn `PENDING` (chưa có P05, ngưỡng hay G1); cutoffs, ngưỡng và cohort chưa khóa.
+- Chưa thực hiện: review ảnh hưởng lịch theo §4.4.2 (pilot đã dừng qua hai vòng kiểm chứng; các mốc tuần 3–6 chưa cam kết lại).
+
+**Bàn giao — P03/P04 tối thiểu theo policy v1 (người thực hiện: teammate):**
+
+Đọc trước: Architecture §7 (đặc biệt §7.5), §8; AGENTS.md; `artifacts/runs/p02-temporal-evidence-02/report.md` và `p02_drift_analysis.py` (cách đọc snapshot/catalog); `artifacts/runs/p02-smoke-audit-01/README.md` (cơ sở số liệu P2–P4); raw smoke tại `data/raw/p02-smoke-02/`. Dữ liệu và artifacts không nằm trong Git và chứa handle thật; cách chia sẻ bản sao cục bộ do chủ dự án quyết định theo AGENTS §6.
+
+- [ ] **Nạp snapshot metadata:** đọc `artifacts/runs/p02-temporal-evidence-02/wayback-snapshot.gz` (gzip hai lớp: lớp lưu trữ và Content-Encoding gốc). Kiểm tra SHA-256 body đã giải mã = `e2d27a57c070df673c37184f5ac9c9361b30dab84aadbefaed5f2fb1bda7850b`; ghi snapshot ID, timestamp `20241116133254`, digest CDX `L45FXBJKMAZ74GPMG5X2SJV5VZWJ5H4Y` vào provenance. Không tải lại Wayback khi chưa cần snapshot khác.
+- [ ] **Policy file:** thêm khai báo `temporal-evidence-v1` (YAML) để `normalize/build_as_of/build_candidates/build_labels` đọc qua `policy_path` như giao diện P03/P04. Không tự điền cutoffs hay ngưỡng Gate vào `configs/protocol.yaml`; file đó giữ `draft`.
+- [ ] **P03 theo TDD**, ngoài ba test đã có tên ở P03: viết thêm `test_metadata_comes_from_latest_snapshot_before_cutoff` (bài không có trong snapshot không có metadata tại `t`; catalog hiện tại không được đọc cho `t`) và `test_snapshot_after_cutoff_is_rejected`. Xác nhận test thất bại đúng lý do trước khi hiện thực.
+- [ ] **P04 theo TDD**, ngoài sáu test đã có tên ở P04: `test_practice_confirmed_requires_contest_end_and_snapshot_membership`, `test_unfinished_contest_is_excluded_and_gym_is_unknown`, `test_team_ac_blocks_candidate_but_is_not_positive` và `test_skipped_is_not_accepted`. Lý do loại dùng tên cố định: `metadata_unverified_at_cutoff`, `practice_unknown`, `practice_excluded`, `ambiguous_team_first_ac`.
+- [ ] **Chạy trên mẫu smoke** với cutoff minh họa `2025-01-01T00:00:00Z` (cutoff phát triển, không phải `t_train/t_test/t_end`) và cửa sổ phát triển 2025-01-01 → 2025-07-01. Xuất: `N_catalog`, ba nhóm Practice, `N_global_candidates`, Candidate Coverage, số bài loại theo từng lý do, candidates mỗi user, số nhãn Practice và user có nhãn; kèm bản phân tích độ nhạy P3 (loại cặp có `SKIPPED`). Lưu vào run mới `artifacts/runs/p04-smoke-policy-v1/`, không ghi đè run cũ. Kết quả run này chỉ dùng cho phát triển: tại G2, cửa sổ Test phải nằm ngoài cửa sổ trên hoặc loại 10 user smoke khỏi Test (mục P06), và không chọn `t_test` dựa trên số nhãn ở đây.
+- [ ] **Báo cáo để review mở pilot:** nếu còn candidates và nhãn dùng được trên mẫu, đánh dấu được checkbox "Chỉ tăng lên pilot 50–100 user" ở trên kèm bằng chứng; nếu không, ghi nguyên nhân và đưa ra review. Checkbox đó chỉ xác nhận đủ cơ sở; **việc crawl pilot** (checkbox kế tiếp) còn chờ review lịch theo §4.4.2 và chủ dự án duyệt `configs/pilot.yaml`, gồm contest chọn cohort kết thúc trước `t_train` dự kiến (P5). Contest 2000 (2024-08-13) chỉ hợp lệ khi `t_train` sau mốc đó.
+
 **Nội dung kiểm tra temporal sơ bộ trên mẫu Smoke Test:**
 
 | Nhóm bằng chứng | Điều cần đối chiếu trước khi tăng quy mô |
 | --- | --- |
 | Catalog và metadata | Có cơ sở xác định bài đã thuộc catalog, rating/tags cần thiết đã khả dụng tại cutoff hay chưa; lưu nguồn, event/observed/available time. Không gán metadata ngày crawl cho quá khứ |
 | Verdict và lịch sử Accepted | Kiểm tra độ đầy đủ lịch sử, first AC trên mọi participant type và khả năng biết verdict tại cutoff; ghi trường hợp rejudge/attribution không xác minh được, không tự lùi verdict hiện tại về quá khứ |
-| Practice Availability | Tìm bằng chứng Practice trước cutoff trên mẫu theo policy cần kiểm chứng; contest start/end hoặc lượt Practice sau cutoff không đủ để xác nhận |
+| Practice Availability | Áp dụng policy đã duyệt [Architecture §7.5, P2](ARCHITECTURE.md#evidence-policy-v1): contest thường đã kết thúc trước cutoff và bài có trong snapshot catalog; contest start/end đơn lẻ hoặc lượt Practice sau cutoff không đủ để xác nhận |
 | Tác động thiếu bằng chứng | Ghi số bài/sự kiện/user được khảo sát, số có/thiếu evidence và nguyên nhân mất ứng viên/nhãn trên mẫu. Không suy coverage toàn catalog từ mẫu nhỏ; nếu chưa có mẫu số catalog đáng tin thì Candidate Coverage là N/A |
 
 **Đầu ra:** manifest/kết quả Smoke Test, bảng evidence và kết luận temporal sơ bộ có nguồn/cutoff/giới hạn, sau đó mới có pilot raw snapshot nếu đủ cơ sở tăng quy mô. Lưu ghi nhận trong artifacts/run hiện có, không yêu cầu tài liệu thiết kế mới. Bước sơ bộ không đánh giá đủ quy mô mẫu dataset chính, không thay EDA/Candidate Coverage đầy đủ tại P05 hoặc G1/G2, không tự xác nhận Feasibility Gate PASS và không cho phép chạy thực nghiệm chính.
@@ -545,8 +574,8 @@ G1–G4 là mốc review, không phải bốn Feasibility Gate khác nhau. G1 qu
 | --- | --- | --- |
 | Số người/giờ mỗi tuần, deadline/rubric | Thông tin người học/giảng viên | Phase 1/P01; trước khi cam kết lịch |
 | Chạy được BPR CPU/stack trên Windows, version và lockfiles | Smoke test tổng hợp, tài liệu chính thức | Phase 1/P01; frontend xác nhận tiếp tại Phase 7/P12 |
-| Catalog/evidence policy cho metadata/verdict/Practice | Pilot audit, provenance và coverage theo cutoff | Phase 2/G1, xác nhận lại Phase 3/G2 |
-| Participant types ngoài hai loại train ứng viên, đội/ghost, alias/rejudge | Phân bố/độ rõ attribution và ảnh hưởng tới first AC | Phase 2–3/G1–G2; khóa trước Test |
+| Catalog/evidence policy cho metadata/verdict/Practice | **Đã duyệt v1 ngày 25/10/2026** ([Architecture §7.5](ARCHITECTURE.md#evidence-policy-v1)); còn audit lại trên pilot và coverage theo cutoff | Audit tại Phase 2/G1, xác nhận lại Phase 3/G2 |
+| Participant types ngoài hai loại train ứng viên, đội/ghost, alias/rejudge | Team và `SKIPPED` đã có quy tắc trong policy v1; còn mở VIRTUAL/OUT_OF_COMPETITION có dùng train hay không, ghost và alias | Phase 2–3/G1–G2; khóa trước Test |
 | Giá trị/đơn vị/phạm vi dataset và cửa sổ của ngưỡng gate, quy mô/cohort và cutoffs | EDA/coverage/mất nhãn từ phần phát triển; tách tiêu chí pilot và yêu cầu dataset chính khi review | Phase 2–3/G1–G2, không dựa trên Test |
 | q/cửa sổ/ngưỡng bằng chứng, smoothing và rating-history fallback nếu cần | Train/Validation và phân tích độ nhạy/độ phủ Architecture §11.4; giữ estimator Accepted-only | Phase 4–5/P07–P09, khóa G3 |
 | Biên band/tau, CF transform, trọng số/BPR budget, quy tắc trade-off | Validation; cùng reference estimator/band, phân tích tính khả dụng/độ nhạy band Architecture §11.4 | Phase 5/P09/G3 |
@@ -675,4 +704,4 @@ Dependency Python được khóa bằng `uv.lock`, CPython kiểm chứng ghi �
 | Cold-start, không đủ ứng viên, không có mẫu tính độ khó | Không tạo factor/năng lực giả; tối đa k bài duy nhất, N/A có mẫu số rõ | P07–P11 |
 | Response cũ về sau response mới hoặc API/bundle lỗi | React chỉ hiện kết quả cho request hiện tại, thông báo lỗi; không gọi Codeforces hoặc nhận fallback chung là cá nhân hóa | P11/P12 |
 
-PLAN v0.9 ghi nhận P01 hoàn thành kỹ thuật; P02 có collector/Smoke Test, kiểm tra temporal và vòng tìm nguồn lịch sử bổ sung đã được giao. Vòng kiểm chứng hoàn tất nhưng chưa đủ điều kiện mở pilot 50–100 users; cần review bước tiếp và lịch. Phase 2 chưa hoàn thành, Phase 3–8 chưa bắt đầu. Yêu cầu/thiết kế tiếp tục theo PRD v0.5 và Architecture v0.6; nguồn tham khảo theo References v0.12. Đã có raw Smoke Test, chưa có thực nghiệm chính, Gate vẫn PENDING; nguồn lực/rubric/paper còn mở theo P01 và mục 4.3.
+PLAN v0.10 ghi nhận P01 hoàn thành kỹ thuật; P02 có collector/Smoke Test, kiểm tra temporal và hai vòng tìm nguồn lịch sử. Người dùng đã duyệt evidence policy v1; P03/P04 tối thiểu theo policy đã được bàn giao (checklist tại P02) và phải chạy trên mẫu trước khi mở pilot 50–100 users; review lịch còn chờ. Phase 2 chưa hoàn thành, Phase 3–8 chưa bắt đầu. Yêu cầu/thiết kế tiếp tục theo PRD v0.5 và Architecture v0.7; nguồn tham khảo theo References v0.13. Đã có raw Smoke Test, chưa có thực nghiệm chính, Gate vẫn PENDING; nguồn lực/rubric/paper còn mở theo P01 và mục 4.3.

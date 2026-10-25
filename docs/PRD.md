@@ -159,7 +159,7 @@ Pilot phải báo cáo Candidate Coverage với catalog/mẫu số tại từng 
 - Lưu mốc sự kiện và mốc thu thập; tách dữ liệu được phép làm feature khỏi dữ liệu tương lai chỉ dùng tạo nhãn đánh giá.
 - Không mặc định thời điểm tạo submission cũng là thời điểm kết quả đã khả dụng. Quy tắc dùng verdict và xử lý trường hợp kết quả bị cập nhật/rejudge cần được xác minh để tránh đưa kết quả chưa biết tại `t` vào hồ sơ.
 - Rating người dùng dùng cho một mốc quá khứ phải lấy từ rating history đã cập nhật trước mốc đó; không dùng current rating, max rating hoặc thống kê tương lai thay thế.
-- Rating/tags bài tập từ snapshot hiện tại chưa chứng minh được đã khả dụng ở mốc quá khứ. Cách cung cấp metadata hợp lệ theo thời gian là vấn đề mở quan trọng tại mục 12; không dùng metadata biết là thuộc tương lai để huấn luyện hoặc xây hồ sơ.
+- Rating/tags bài tập từ snapshot hiện tại chưa chứng minh được đã khả dụng ở mốc quá khứ. Cách cung cấp metadata hợp lệ theo thời gian là vấn đề quan trọng tại mục 12; policy v1 đã được duyệt ngày 25/10/2026 (dùng snapshot lưu trữ trước cutoff, [Architecture §7.5](ARCHITECTURE.md#evidence-policy-v1)) và còn phải audit trên pilot. Không dùng metadata biết là thuộc tương lai để huấn luyện hoặc xây hồ sơ.
 
 ## 6. Bài toán mô hình hóa
 
@@ -346,7 +346,7 @@ Các vấn đề dưới đây cần quyết định trước khi triển khai p
 2. Hạn nộp cụ thể, rubric và yêu cầu về số thuật toán/thí nghiệm của môn học.
 3. Quy định paper: loại venue được tính điểm, mốc tính submission, tác giả/người hướng dẫn và các ràng buộc chi phí.
 
-Các quyết định nghiên cứu đã chốt được giữ nguyên. Yêu cầu tiếp tục theo PRD v0.5 và Architecture v0.6; tiến độ/bằng chứng theo PLAN v0.9, nguồn tham khảo theo References v0.12. P01 hoàn thành kỹ thuật; P02 có Smoke Test 10 users, kiểm tra temporal và vòng tìm nguồn lịch sử bổ sung được người dùng giao ngày 25/10. Vòng này hoàn tất nhưng chưa đủ metadata/verdict/attribution để mở rộng pilot; cần review bước tiếp và lịch. Phase 2 chưa hoàn thành; chưa có thực nghiệm chính hoặc Feasibility Gate PASS, không thay yêu cầu/protocol để vượt trở ngại dữ liệu.
+Các quyết định nghiên cứu đã chốt được giữ nguyên. Yêu cầu tiếp tục theo PRD v0.5 và Architecture v0.7; tiến độ/bằng chứng theo PLAN v0.10, nguồn tham khảo theo References v0.13. P01 hoàn thành kỹ thuật; P02 có Smoke Test 10 users, kiểm tra temporal và hai vòng tìm nguồn lịch sử được người dùng giao ngày 25/10. Người dùng đã duyệt evidence policy v1 cho metadata/Practice/verdict/team (Architecture §7.5); cần hiện thực P03/P04 tối thiểu và kiểm tra trên mẫu trước khi mở rộng pilot, đồng thời review lịch. Phase 2 chưa hoàn thành; chưa có thực nghiệm chính hoặc Feasibility Gate PASS, không thay yêu cầu/protocol để vượt trở ngại dữ liệu.
 
 ## 13. Tài liệu tham khảo ban đầu
 

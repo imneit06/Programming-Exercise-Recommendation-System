@@ -1,13 +1,18 @@
 # Architecture — Programming Exercise Recommendation System
 
-- Phiên bản: **0.6 — đồng bộ PLAN và làm rõ phạm vi ngưỡng Gate trước triển khai**.
-- Ngày cập nhật: 24/10/2026.
+- Phiên bản: **0.7 — ghi evidence policy v1 cho metadata, Practice Availability, verdict và team đã được duyệt**.
+- Ngày cập nhật: 25/10/2026.
 - Cơ sở yêu cầu: [PRD v0.5](PRD.md), kế thừa các quyết định nghiên cứu và các phần thiết kế đã được người dùng review.
 - Phạm vi tài liệu: kiến trúc MVP và thiết kế thực nghiệm; chưa phải mã nguồn, kết quả pilot hay kế hoạch triển khai chi tiết.
 - Khung nguồn lực: 6 tuần thực hiện, tuần 7 dự phòng; chưa xác nhận số thành viên và số giờ mỗi tuần.
 - PRD là nguồn yêu cầu. Những lựa chọn kỹ thuật dưới đây là đề xuất để duyệt; tham số nghiên cứu chỉ được chọn bằng Train/Validation.
 
-### Ghi chú thay đổi v0.6
+### Ghi chú thay đổi v0.7
+
+- Người dùng duyệt ngày 25/10/2026 **evidence policy v1** (mục 7.5) dựa trên bằng chứng `p02-temporal-evidence-02`: metadata tại cutoff lấy từ snapshot Wayback trước cutoff; Practice Availability theo contest đã kết thúc và có mặt trong snapshot catalog; verdict hiện tại là giới hạn có phân tích độ nhạy; submission team không dùng train và first AC theo team là mơ hồ.
+- Sửa các câu ở mục 7.3 và 8.3 mâu thuẫn với policy đã duyệt. Giữ nguyên Historical Temporal Split, ground truth, mô hình, metrics và MVP. Gate vẫn PENDING; policy được duyệt không phải Gate PASS.
+
+### Ghi chú thay đổi v0.6 (lịch sử)
 
 - Làm rõ đơn vị/phạm vi ngưỡng Gate cho pilot và dataset chính: G1 đề xuất từ bằng chứng pilot, G2 xác nhận điều kiện thực nghiệm chính; pilot không phải đạt quy mô dataset chính.
 - Đồng bộ với [PLAN v0.9](PLAN.md): P09/G3 có đầu ra phân tích mục 11.4–11.5, P10 thực hiện báo cáo warm/fallback theo analysis plan đã khóa. Cập nhật tham chiếu/trạng thái; giữ nguyên công thức, mô hình, metrics, protocol và MVP.
@@ -317,7 +322,7 @@ Thời điểm crawl không thay thế thời điểm thông tin đã khả dụ
 
 Với Historical Temporal Split, pilot có thể kiểm tra bản ghi Practice lịch sử có event time trước `t` như một nguồn bằng chứng tái dựng, kể cả khi bản ghi được crawl sau `t`. Chỉ sử dụng theo policy đã xác minh độ tin cậy của timestamp, loại hoạt động và phạm vi truy cập; giữ nguyên observed time thực tế, không giả lập rằng hệ thống đã crawl ở quá khứ.
 
-Kết hợp bằng chứng này với trạng thái/phạm vi contest và dữ liệu danh mục trước cutoff theo policy cần xác minh trong pilot. Không dùng một lượt Practice xảy ra sau `t` để đưa bài vào ứng viên tại `t`, cũng không chỉ lấy contest start/end để tự gán thời điểm mở Practice. Chỉ bài confirmed và không có bằng chứng hạn chế tại cutoff mới vào strict evaluation; công bố số bài bị mất vì quy tắc bảo thủ.
+Kết hợp bằng chứng này với trạng thái/phạm vi contest và dữ liệu danh mục trước cutoff. Policy đã duyệt cho việc kết hợp nằm ở mục 7.5: contest kết thúc trước `t` **và** bài có mặt trong snapshot catalog trước `t`; contest start/end đơn lẻ, không kèm snapshot catalog, vẫn không đủ. Không dùng một lượt Practice xảy ra sau `t` để đưa bài vào ứng viên tại `t`. Chỉ bài confirmed và không có bằng chứng hạn chế tại cutoff mới vào strict evaluation; công bố số bài bị mất vì quy tắc bảo thủ.
 
 #### Candidate Coverage bắt buộc trong pilot
 
@@ -326,7 +331,7 @@ Tại mỗi cutoff `t` được khảo sát, cố định phạm vi catalog và 
 | Tập/số đếm | Định nghĩa |
 | --- | --- |
 | `Catalog(t)` / `N_catalog(t)` | Tập/số bài thuộc catalog trong phạm vi đã chốt tại `t`, trước lọc Practice Availability, metadata đủ dùng, Accepted của user và bộ lọc UI. Không mặc định danh mục crawl hiện tại chính là catalog quá khứ |
-| `PracticeConfirmed(t)` / `N_practice_confirmed(t)` | Bài trong `Catalog(t)` có bằng chứng đã mở Practice trước cutoff, thỏa policy truy cập; không chỉ dựa vào thời điểm công bố hoặc kết thúc contest |
+| `PracticeConfirmed(t)` / `N_practice_confirmed(t)` | Bài trong `Catalog(t)` có bằng chứng đã mở Practice trước cutoff theo policy mục 7.5; không chỉ dựa vào thời điểm công bố hoặc kết thúc contest |
 | `PracticeUnknown(t)` / `N_practice_unknown(t)` | Bài trong `Catalog(t)` chưa có đủ bằng chứng Practice trước cutoff; không đưa vào strict candidates |
 | `PracticeExcluded(t)` / `N_practice_excluded(t)` | Bài trong `Catalog(t)` có bằng chứng không đáp ứng điều kiện Practice tại cutoff, chẳng hạn chưa mở hoặc có hạn chế truy cập |
 | `GlobalCandidates(t)` / `N_global_candidates(t)` | Phần của `PracticeConfirmed(t)` còn lại sau các điều kiện chung của bộ đánh giá chính, gồm metadata/rating cần thiết có nguồn thời gian hợp lệ; chưa loại bài đã giải theo từng user |
@@ -389,6 +394,22 @@ Ghi trạng thái, bằng chứng và quyết định trong artifacts/manifest h
 
 Thời điểm bắt buộc review ảnh hưởng lịch tại mục 15.1; checklist vận hành tại [PLAN §4.4](PLAN.md#gate-recovery).
 
+<a id="evidence-policy-v1"></a>
+
+### 7.5. Evidence policy v1 đã duyệt (25/10/2026)
+
+Người dùng duyệt policy này sau vòng kiểm chứng `p02-temporal-evidence-02`. Bằng chứng lưu cục bộ (không nằm trong Git): số liệu P1 tại `artifacts/runs/p02-temporal-evidence-02/report.md`; số liệu P2–P4 tại `artifacts/runs/p02-smoke-audit-01/README.md`, kèm script, output và hash. Policy ID: `temporal-evidence-v1`. Policy chỉ quy định cách tái dựng dữ liệu tại cutoff, **không** chốt cutoffs, ngưỡng Gate hay cohort và không làm Gate PASS.
+
+| # | Nội dung | Quy tắc đã duyệt | Cơ sở bằng chứng |
+| --- | --- | --- | --- |
+| P1 | Metadata (rating/tags) tại `t` | Lấy từ snapshot Wayback của `problemset.problems` **chụp trước `t` gần nhất**, ghim bằng timestamp, digest CDX và SHA-256 của body đã giải mã. Bài không có trong snapshot đó không có metadata tại `t`: không vào `GlobalCandidates(t)`, ghi lý do `metadata_unverified_at_cutoff`. Không dùng catalog hiện tại hay rating gắn trong submission cho quá khứ. Dataset Denk chỉ dùng để đối chiếu, không làm nguồn metadata | Snapshot 2024-11-16 so với catalog 2026-10-24: 0/9.920 bài đổi giá trị rating; tags đổi 0,76%, chỉ 6 bài đổi tag chủ đề. Denk khớp Wayback trên 9.925 bài |
+| P2 | Practice Availability tại `t` | `confirmed` khi đồng thời: contest thường (không gym) có trong `contest.list`, `startTimeSeconds + durationSeconds < t`, **và** bài có mặt trong snapshot catalog dùng cho `t` theo P1. `excluded` khi contest chưa kết thúc tại `t`. `unknown` cho các trường hợp còn lại (contest không rõ, gym, không có trong snapshot). Lượt Practice quan sát được trước `t` vẫn được ghi làm bằng chứng hỗ trợ trong audit | 0/1.504 bài có lượt Practice trước khi contest kết thúc (mẫu smoke 10 user) |
+| P3 | Verdict | Dùng verdict quan sát tại thời điểm crawl làm xấp xỉ verdict tại `t`, ghi là giới hạn của nghiên cứu. `SKIPPED` không phải Accepted. Phân tích độ nhạy bắt buộc: loại các cặp user–problem có submission `SKIPPED`, so số candidates/nhãn trước và sau | 50/7.076 submission `SKIPPED` trong mẫu smoke; API không cung cấp thời điểm rejudge |
+| P4 | Team và participantType | `participantType` lấy theo giá trị ghi trên submission. Submission team (`len(members) > 1` hoặc có `teamId`) **không dùng train/profile**, nhưng Accepted của team vẫn vào history index để loại bài đã giải khỏi candidates. Nếu Accepted đầu tiên của cặp user–problem là submission team, cặp đó là `ambiguous_team_first_ac`, không thành nhãn dương | 235 submission team trong mẫu smoke, 18 là CONTESTANT ngoài gym |
+| P5 | Nguyên tắc chọn cutoff | Mọi cutoff có dựng candidates/profile (ít nhất `t_train`, `t_test`, và mốc Validation nếu riêng) phải có snapshot Wayback trước nó; ưu tiên cutoff gần sau một snapshot. Trước khi dùng snapshot khác 2024-11-16, lặp lại phép đo độ lệch snapshot → hiện tại. Contest dùng để chọn cohort phải kết thúc trước `t_train`. Giá trị cutoff cụ thể chốt ở G2 bằng dữ liệu phát triển, không dùng nhãn Test | CDX có snapshot 2024-01-22, 06-09, 07-24, 07-26, 11-16, 2025-04-28, 06-20; độ lệch mới đo cho 2024-11-16 |
+
+**Giới hạn phải công bố:** trạng thái tại `t` là suy ra từ snapshot trước `t`, không quan sát trực tiếp; khoảng giữa snapshot và `t` không quan sát được. Bài thuộc contest kết thúc trong khoảng đó bị loại theo P1, gây mất ứng viên có hệ thống ở các bài mới nhất. Verdict và participantType dựa trên giá trị hiện tại. Quy tắc P2 được kiểm chứng trên mẫu 10 user, phải audit lại trên pilot. Thay đổi policy này cần review mới và tăng version.
+
 ## 8. Ứng viên, Accepted đầu tiên và nhãn Practice
 
 ### 8.1. Candidate policy dùng chung
@@ -418,7 +439,7 @@ Một bài là ground truth nếu thuộc ứng viên tại `t`, Accepted đầu
 
 Raw giữ mọi loại hoạt động. Đề xuất train chính ban đầu dùng tương tác cá nhân `CONTESTANT` và `PRACTICE`; Accepted trên các loại khác vẫn tham gia kiểm tra lịch sử đã giải/Accepted đầu tiên. `VIRTUAL`, `OUT_OF_COMPETITION`, `MANAGER`, ghost và team được giữ, thống kê và chưa tự gán vào Contest hoặc Practice.
 
-Việc mở rộng tập train sang các loại trên cần policy được review sau pilot. Không dùng Accepted theo đội làm bằng chứng chắc chắn về năng lực cá nhân; bằng chứng đã giải gắn với handle/thành viên vẫn được giữ để kiểm tra điều kiện theo PRD. Nhãn dương đánh giá cá nhân cần loại trường hợp đội hoặc attribution không rõ theo policy công bố trước Test.
+Việc mở rộng tập train sang các loại trên cần policy được review sau pilot. Không dùng Accepted theo đội làm bằng chứng chắc chắn về năng lực cá nhân; bằng chứng đã giải gắn với handle/thành viên vẫn được giữ để kiểm tra điều kiện theo PRD. Nhãn dương đánh giá cá nhân cần loại trường hợp đội hoặc attribution không rõ; quy tắc cụ thể đã duyệt tại [mục 7.5, P4](#evidence-policy-v1).
 
 ## 9. User Proficiency, Topic Preferences và Skill Profiles
 
@@ -724,6 +745,6 @@ Ghi quyết định người dùng trong artifacts/manifest hiện có. Các l�
 | A-11 | Practice-only/Contest + Practice là thí nghiệm bổ sung | Chưa cam kết thực hiện; cần chốt việc sử dụng rating history trong nhánh Practice-only |
 | A-12 | MVP gồm offline pipeline, Baseline, Hybrid/ablation, evaluation và React + Vite/API Python dùng PreparedDemoBundle; live sync/hook/coordinator không bắt buộc | Offline nghĩa là không cần Internet/Codeforces API, vẫn dùng HTTP cục bộ; giữ khả năng mở rộng cùng repository, không thêm microservices hoặc hạ tầng không cần thiết |
 
-Các quyết định còn mở cho pilot gồm evidence/catalog policy, mức tái dựng quá khứ, giá trị các ngưỡng gate và tính đủ mẫu sau lọc; không có ngưỡng hoặc trạng thái PASS mặc định. Giữ các lựa chọn tham số estimator/band đã nêu, không thêm attempts/success rate vào mô hình. Tính mới khoa học, venue/điều kiện submit paper, số thành viên và thời gian thực hiện mỗi tuần vẫn chưa xác nhận.
+Evidence/catalog policy đã được duyệt dưới dạng `temporal-evidence-v1` (mục 7.5) và phải được audit lại trên pilot. Các quyết định còn mở cho pilot gồm giá trị cutoffs, giá trị các ngưỡng gate và tính đủ mẫu sau lọc; không có ngưỡng hoặc trạng thái PASS mặc định. Giữ các lựa chọn tham số estimator/band đã nêu, không thêm attempts/success rate vào mô hình. Tính mới khoa học, venue/điều kiện submit paper, số thành viên và thời gian thực hiện mỗi tuần vẫn chưa xác nhận.
 
-Chưa có kết quả pilot 50–100 users/thực nghiệm chính hoặc tuyên bố về hiệu quả mô hình. Architecture v0.6 giữ nguyên thiết kế; tiến độ/bằng chứng theo PLAN v0.9, yêu cầu sản phẩm theo PRD v0.5, nguồn tham khảo theo References v0.12. P01 hoàn thành kỹ thuật; P02 có Smoke Test 10 users, kiểm tra temporal và một vòng tìm nguồn lịch sử bổ sung đã được giao. Đã tìm được đầu mối archive nhưng chưa đủ evidence metadata/verdict/attribution; cần review bước tiếp theo mục 7.4/15.1 trước mở rộng pilot. Phase 2 chưa hoàn thành, Phase 3–8 chưa bắt đầu; Gate nghiên cứu vẫn PENDING.
+Chưa có kết quả pilot 50–100 users/thực nghiệm chính hoặc tuyên bố về hiệu quả mô hình. Architecture v0.7 bổ sung evidence policy v1 đã duyệt, giữ nguyên các phần thiết kế khác; tiến độ/bằng chứng theo PLAN v0.10, yêu cầu sản phẩm theo PRD v0.5, nguồn tham khảo theo References v0.13. P01 hoàn thành kỹ thuật; P02 có Smoke Test 10 users, kiểm tra temporal và hai vòng tìm nguồn lịch sử. Vòng thứ hai tìm được snapshot Wayback trước cutoff và đo được độ lệch metadata; người dùng đã duyệt policy mục 7.5. Bước tiếp theo là hiện thực P03/P04 tối thiểu theo policy và kiểm tra trên mẫu smoke trước mở rộng pilot. Phase 2 chưa hoàn thành, Phase 3–8 chưa bắt đầu; Gate nghiên cứu vẫn PENDING.
