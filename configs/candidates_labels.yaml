@@ -1,0 +1,8 @@
+# P04 development only; this is NOT the research Test window.
+schema_version: "0.1"
+policy_id: temporal-evidence-v1
+as_of_manifest: data/splits/p03-asof-smoke-v1-02/manifest.json
+normalized_manifest: data/processed/p03-smoke-policy-v1-02/manifest.json
+window_end: "2025-07-01T00:00:00Z"
+output_root: artifacts/runs
+run_id: p04-smoke-policy-v1-03

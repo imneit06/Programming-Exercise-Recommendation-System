@@ -8,10 +8,11 @@
 | --- | --- |
 | [PRD](docs/PRD.md) | Mục tiêu sản phẩm, phạm vi MVP, FR/NFR và tiêu chí nghiệm thu |
 | [Architecture](docs/ARCHITECTURE.md) | Thiết kế dữ liệu, temporal protocol, mô hình, evaluation và demo |
-| [PLAN](docs/PLAN.md) | Thứ tự 8 Phase, P01–P13, phụ thuộc, checklist và review G1–G4 |
+| [PLAN](docs/PLAN.md) | Tổng quan 8 Phase, P01–P13, tiến độ, phụ thuộc và review G1–G4 |
+| [Kế hoạch từng Phase](docs/PLAN.md#phase-index) | Checklist, giao diện, kiểm chứng và bàn giao tại `docs/phases/PHASE-01.md`–`PHASE-08.md`; chọn Phase từ PLAN |
 | [References](docs/REFERENCES.md) | Nguồn tham khảo, Related Work, mức kiểm chứng và giới hạn so sánh |
 
-- Trước khi triển khai, đọc PRD/Architecture/PLAN và phần liên quan đến Pxx được giao; đọc References khi dùng phương pháp, thư viện hoặc viết nhận xét khoa học. Kiểm tra phiên bản thực tế trong file, không dựa vào trí nhớ từ phiên làm việc cũ.
+- Trước khi triển khai, đọc PRD/Architecture/PLAN và file Phase chứa Pxx được giao theo liên kết ở PLAN; đọc References khi dùng phương pháp, thư viện hoặc viết nhận xét khoa học. Checklist chính và bằng chứng bàn giao cập nhật tại file Phase; PLAN chỉ đồng bộ trạng thái tổng thể, blocker và review. Kiểm tra phiên bản thực tế trong file, không dựa vào trí nhớ từ phiên làm việc cũ.
 - Yêu cầu và quyết định mới nhất của người dùng xác định phạm vi công việc. PRD là nguồn yêu cầu, Architecture cụ thể hóa thiết kế, PLAN tổ chức thực hiện; References không tự tạo thêm yêu cầu MVP.
 - Nếu tài liệu mâu thuẫn và ảnh hưởng mô hình, protocol, dữ liệu hoặc nghiệm thu, nêu rõ vị trí và đề xuất để review trước khi làm phần phụ thuộc. Vẫn tiếp tục phần độc lập đã được giao.
 - Tài liệu dự án viết bằng tiếng Việt, giữ thuật ngữ chuyên ngành khi cần; định danh trong code dùng tiếng Anh theo cấu trúc hiện có. Chỉnh đúng phần liên quan, tránh sao chép toàn bộ thiết kế vào file hướng dẫn này.

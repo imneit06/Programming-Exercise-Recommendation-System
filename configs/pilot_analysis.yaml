@@ -1,0 +1,8 @@
+# P05 on existing smoke artifacts only; no crawl and no approved Gate thresholds.
+schema_version: "0.1"
+purpose: smoke_development_review
+p04_manifest: artifacts/runs/p04-smoke-policy-v1-03/manifest.json
+protocol_path: configs/protocol.yaml
+output_root: artifacts/runs
+run_id: p05-smoke-analysis-v1-02
+gate_review: null

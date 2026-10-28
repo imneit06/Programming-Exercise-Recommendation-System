@@ -97,3 +97,128 @@ class SnapshotManifest:
             "config_hash": self.config_hash,
             "code_revision": self.code_revision,
         }
+
+
+@dataclass(frozen=True)
+class AsOfDataset:
+    """Only cutoff-bounded views; no label or unfiltered snapshot input."""
+
+    view_id: str
+    snapshot_id: str
+    cutoff: datetime
+    observed_through: datetime
+    policy_versions: Mapping[str, str]
+    views: Mapping[str, Path]
+
+    def __post_init__(self) -> None:
+        require_text(self.view_id, 'view_id')
+        require_text(self.snapshot_id, 'snapshot_id')
+        object.__setattr__(self, 'cutoff', utc_datetime(self.cutoff, 'cutoff'))
+        object.__setattr__(self, 'observed_through', utc_datetime(self.observed_through, 'observed_through'))
+        versions = dict(self.policy_versions)
+        if versions.get('evidence') != 'temporal-evidence-v1':
+            raise ValueError('unsupported as-of evidence policy')
+        for key, value in versions.items():
+            require_text(key, 'policy name')
+            require_text(value, 'policy version')
+        if set(self.views) != {'events', 'problems', 'contests'}:
+            raise ValueError('as-of views must be events/problems/contests only')
+        paths = {key: Path(value) for key, value in self.views.items()}
+        if len({path.parent.resolve() for path in paths.values()}) != 1:
+            raise ValueError('as-of views must share a published directory')
+        object.__setattr__(self, 'policy_versions', MappingProxyType(versions))
+        object.__setattr__(self, 'views', MappingProxyType(paths))
+
+
+@dataclass(frozen=True)
+class TemporalAudit:
+    audit_id: str
+    view_id: str
+    cutoff: datetime
+    report_path: Path
+
+    def __post_init__(self) -> None:
+        require_text(self.audit_id, 'audit_id')
+        require_text(self.view_id, 'view_id')
+        object.__setattr__(self, 'cutoff', utc_datetime(self.cutoff, 'cutoff'))
+        object.__setattr__(self, 'report_path', Path(self.report_path))
+
+
+@dataclass(frozen=True)
+class CandidateSet:
+    candidate_set_id: str
+    user_id: str
+    view_id: str
+    snapshot_id: str
+    cutoff: datetime
+    problem_ids: tuple[str, ...]
+    sensitivity_problem_ids: tuple[str, ...]
+    exclusion_reasons: Mapping[str, str]
+    counts: Mapping[str, int]
+
+    def __post_init__(self) -> None:
+        for name in ('candidate_set_id', 'user_id', 'view_id', 'snapshot_id'):
+            require_text(getattr(self, name), name)
+        object.__setattr__(self, 'cutoff', utc_datetime(self.cutoff, 'cutoff'))
+        ids, sensitivity = tuple(self.problem_ids), tuple(self.sensitivity_problem_ids)
+        if len(ids) != len(set(ids)) or len(sensitivity) != len(set(sensitivity)) or not set(sensitivity) <= set(ids):
+            raise ValueError('invalid candidate IDs')
+        object.__setattr__(self, 'problem_ids', ids)
+        object.__setattr__(self, 'sensitivity_problem_ids', sensitivity)
+        object.__setattr__(self, 'exclusion_reasons', MappingProxyType(dict(self.exclusion_reasons)))
+        object.__setattr__(self, 'counts', MappingProxyType(dict(self.counts)))
+
+
+@dataclass(frozen=True)
+class LabelSet:
+    """Evaluator/audit labels only; never a trainer/scorer input."""
+
+    label_set_id: str
+    candidate_set_id: str
+    user_id: str
+    cutoff: datetime
+    window_end: datetime
+    problem_ids: tuple[str, ...]
+    sensitivity_problem_ids: tuple[str, ...]
+    exclusion_reasons: Mapping[str, str]
+
+    def __post_init__(self) -> None:
+        for name in ('label_set_id', 'candidate_set_id', 'user_id'):
+            require_text(getattr(self, name), name)
+        for name in ('cutoff', 'window_end'):
+            object.__setattr__(self, name, utc_datetime(getattr(self, name), name))
+        if self.window_end <= self.cutoff:
+            raise ValueError('label window must end after cutoff')
+        ids, sensitivity = tuple(self.problem_ids), tuple(self.sensitivity_problem_ids)
+        if len(ids) != len(set(ids)) or not set(sensitivity) <= set(ids):
+            raise ValueError('invalid label IDs')
+        object.__setattr__(self, 'problem_ids', ids)
+        object.__setattr__(self, 'sensitivity_problem_ids', sensitivity)
+        object.__setattr__(self, 'exclusion_reasons', MappingProxyType(dict(self.exclusion_reasons)))
+
+
+@dataclass(frozen=True)
+class PilotReport:
+    report_id: str
+    snapshot_id: str
+    scope: str
+    report_path: Path
+
+    def __post_init__(self) -> None:
+        for name in ('report_id','snapshot_id','scope'):
+            require_text(getattr(self,name),name)
+        object.__setattr__(self,'report_path',Path(self.report_path))
+
+
+@dataclass(frozen=True)
+class GateDecision:
+    status: str
+    reasons: tuple[str,...]
+    main_experiment_allowed: bool = False
+
+    def __post_init__(self) -> None:
+        if self.status not in {'PENDING','REVIEW_REQUIRED','PASS'}:
+            raise ValueError('invalid Gate status')
+        if self.main_experiment_allowed and self.status!='PASS':
+            raise ValueError('main experiment cannot run before Gate PASS')
+        object.__setattr__(self,'reasons',tuple(self.reasons))

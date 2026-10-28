@@ -1,0 +1,9 @@
+# Development as-of audit only. Does not lock Train/Validation/Test or pass Gate.
+schema_version: "0.1"
+policy_id: temporal-evidence-v1
+normalized_manifest: data/processed/p03-smoke-policy-v1-02/manifest.json
+output_root: data/splits
+view_id: p03-asof-smoke-v1-02
+cutoff: "2025-01-01T00:00:00Z"
+# Fixed observation boundary for current-verdict proxy; never use newer crawls.
+observed_through: "2026-10-25T23:59:59Z"

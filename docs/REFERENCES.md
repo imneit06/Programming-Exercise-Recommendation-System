@@ -2,7 +2,7 @@
 
 - **Phiên bản:** 0.13 — ghi Wayback snapshot và archive Denk là nguồn dữ liệu của evidence policy v1.
 - **Cập nhật:** 25/10/2026. Bổ sung ghi chú audit A1/A3 dưới D03; giữ nguyên 28 nguồn được đánh mã và mã R1–R9.
-- **Phạm vi:** [PRD v0.5](PRD.md), [Architecture v0.7](ARCHITECTURE.md), [PLAN v0.10](PLAN.md). Danh mục được đánh mã có **28 nguồn**: 9 Related Work, 3 nền tảng phương pháp, 6 nguồn đánh giá, 3 nguồn dữ liệu, 7 tài liệu kỹ thuật. Liên kết audit bổ trợ dưới D03 không thêm paper hoặc mô hình vào phạm vi.
+- **Phạm vi:** [PRD v0.5](PRD.md), [Architecture v0.7](ARCHITECTURE.md), [PLAN v0.12](PLAN.md) và các file Phase được liên kết trong PLAN. Danh mục được đánh mã có **28 nguồn**: 9 Related Work, 3 nền tảng phương pháp, 6 nguồn đánh giá, 3 nguồn dữ liệu, 7 tài liệu kỹ thuật. Liên kết audit bổ trợ dưới D03 không thêm paper hoặc mô hình vào phạm vi.
 
 **Tra cứu:** [Related Work](#related-work) · [Xếp hạng venue](#venue-ranking) · [Phương pháp](#methods) · [Đánh giá](#evaluation) · [Codeforces API](#data) · [Công nghệ](#technical) · [Lưu ý khi viết paper](#writing-notes).
 
