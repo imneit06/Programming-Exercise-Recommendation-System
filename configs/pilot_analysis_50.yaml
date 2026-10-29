@@ -1,0 +1,8 @@
+# Approved pilot development audit only; not main Train/Validation/Test or Gate PASS.
+schema_version: '0.1'
+purpose: pilot_development_review
+p04_manifest: artifacts/runs/p04-pilot50-policy-v1/manifest.json
+protocol_path: configs/protocol.yaml
+output_root: artifacts/runs
+run_id: p05-pilot50-analysis-v1
+gate_review: null

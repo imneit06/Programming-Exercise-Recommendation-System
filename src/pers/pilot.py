@@ -148,8 +148,8 @@ def summarize_events(events,users,metadata):
 def _config(path):
     config=yaml.safe_load(path.read_text(encoding='utf-8'))
     _exact_keys(config,('schema_version','purpose','p04_manifest','protocol_path','output_root','run_id','gate_review'),'pilot analysis config')
-    if config['schema_version']!='0.1' or config['purpose']!='smoke_development_review' or config['gate_review'] is not None:
-        raise ValueError('P05 smoke has no approved Gate review; cannot declare PASS')
+    if config['schema_version']!='0.1' or config['purpose'] not in ('smoke_development_review','pilot_development_review') or config['gate_review'] is not None:
+        raise ValueError('P05 development analysis cannot declare Gate PASS')
     if not isinstance(config['run_id'],str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*',config['run_id']):
         raise ValueError('invalid pilot analysis run ID')
     root=path.parent.parent if path.parent.name=='configs' else path.parent
@@ -168,8 +168,13 @@ def _validate_coverage(counts):
 
 def _decision(data,protocol):
     _validate_coverage(data['coverage']['counts'])
-    reasons=['smoke_scope_is_not_main_dataset','G1_review_not_recorded','G2_review_not_recorded',
-             'threshold_units_scope_and_values_not_approved_for_smoke','pilot_crawl_schedule_config_not_approved']
+    pilot=data['scope']=='pilot_development_review'
+    reasons=['pilot_scope_is_not_main_dataset' if pilot else 'smoke_scope_is_not_main_dataset',
+             'G1_review_not_recorded','G2_review_not_recorded',
+             'threshold_units_scope_and_values_not_approved_for_pilot' if pilot else
+             'threshold_units_scope_and_values_not_approved_for_smoke']
+    if not pilot:
+        reasons.append('pilot_crawl_schedule_config_not_approved')
     if any(value is None for value in protocol.thresholds.values()):
         reasons.append('Gate_thresholds_unresolved')
     if any(value is None for value in protocol.cutoffs.values()):
@@ -186,6 +191,7 @@ def _decision(data,protocol):
 def analyze_pilot(snapshot: SnapshotManifest, config_path: Path) -> PilotReport:
     path=config_path.resolve()
     config,root=_config(path)
+    pilot=config['purpose']=='pilot_development_review'
     output=_path(root,config['output_root'])/config['run_id']
     if output.exists():
         raise FileExistsError('pilot analysis output already exists')
@@ -235,7 +241,7 @@ def analyze_pilot(snapshot: SnapshotManifest, config_path: Path) -> PilotReport:
         observed_wall_span_seconds=(utc_datetime(raw.get('created_at',raw.get('started_at')),'created_at')-
             utc_datetime(raw.get('started_at',raw.get('created_at')),'started_at')).total_seconds()
             if raw.get('created_at') and raw.get('started_at') else None,
-        request_cost_status='observed smoke costs; not a throughput guarantee for different users/cohorts')
+        request_cost_status='observed collection costs; not a throughput guarantee for different users/cohorts')
     result=dict(report_id=config['run_id'],snapshot_id=snapshot.snapshot_id,scope=config['purpose'],
         cutoff=view.cutoff.isoformat(),window_end=data04['window_end'],observed_through=view.observed_through.isoformat(),
         eda=eda,coverage=dict(counts=counts,numerator=counts['global_candidates'],denominator=counts['catalog'],
@@ -260,9 +266,11 @@ def analyze_pilot(snapshot: SnapshotManifest, config_path: Path) -> PilotReport:
             confirmed_additional_problems=0,
             action='review a named source and bounded collection budget before any new source crawl; no availability relaxation'),
         open_decisions=dict(gate_threshold_values=None,gate_threshold_scope=None,main_cutoffs=None,
-            minimum_proficiency_evidence=None,challenge_band=None,pilot_budget_and_schedule=None,
-            basis='Review distributions and pilot/main scope before choosing thresholds; no values inferred from 10-user smoke'),
-        limitations=['Smoke10 users is not the50–100-user pilot or main dataset.',
+            minimum_proficiency_evidence=None,challenge_band=None,
+            main_collection_budget_and_schedule=None,
+            basis='Review distributions and pilot/main scope before choosing thresholds; no values inferred automatically'),
+        limitations=['Pilot development cohort is not the reviewed main dataset.' if pilot else
+            'Smoke10 users is not the50–100-user pilot or main dataset.',
             'Current-verdict proxy and catalog snapshot gap remain; offline EDA does not validate solvability or learning gains.',
             'Tag groups overlap; ratios and distinct pairs use explicit denominators.',
             'No estimator tuning, challenge band selection, model training, Test access or automatic protocol change.'])
@@ -271,7 +279,8 @@ def analyze_pilot(snapshot: SnapshotManifest, config_path: Path) -> PilotReport:
     output.mkdir(parents=True,exist_ok=False)
     report_path=output/'report.json'
     report_path.write_text(_json(result)+'\n',encoding='utf-8')
-    review=(f"# P05 — Gói review dữ liệu smoke\n\nPhạm vi: {len(users)} users, cutoff {view.cutoff.isoformat()}; chưa phải pilot chính.\n\n"
+    scope_name='pilot' if pilot else 'smoke'
+    review=(f"# P05 — Gói review dữ liệu {scope_name}\n\nPhạm vi: {len(users)} users, cutoff {view.cutoff.isoformat()}; chưa phải dataset chính.\n\n"
         f"- Bài đã thử/AC theo user và submissions/bài: xem `report.json`, mục `eda`.\n"
         f"- Không có lịch sử trước cutoff: {eda['overall']['users_without_attempts']} users.\n"
         f"- Không có AC cá nhân kèm rating dùng cho Proficiency: {eda['proficiency_evidence']['users_without_rated_individual_ac']} users; ngưỡng tối thiểu chưa chọn.\n"
@@ -279,15 +288,16 @@ def analyze_pilot(snapshot: SnapshotManifest, config_path: Path) -> PilotReport:
         f"- Nhãn phát triển: {data04['positive_pairs']} cặp, {data04['users_with_labels']} users; không là kết quả mô hình.\n"
         f"- Gate: **{decision.status}**; thực nghiệm chính chưa được phép.\n\n"
         "## Các quyết định cần review\n\n"
-        "1. Xác nhận giờ/tuần, deadline/rubric và ảnh hưởng lịch trước khi cam kết các Phase sau.\n"
-        "2. Duyệt phạm vi/cohort, run ID mới và ngân sách requests/thời gian cho pilot50–100 users; không sửa run smoke đã complete.\n"
+        "1. Xác nhận giờ/tuần, deadline/rubric và ảnh hưởng lịch trước khi cam kết các Phase sau.\n"+
+        ("2. Review kết quả pilot và phạm vi/ngân sách bước thu tiếp nếu cần; không tự mở rộng crawl.\n" if pilot else
+        "2. Duyệt phạm vi/cohort, run ID mới và ngân sách requests/thời gian cho pilot50–100 users; không sửa run smoke đã complete.\n")+
         "3. Xác nhận còn kiểm chứng gì về metadata/Practice/verdict và nguồn bổ sung nào thực sự cần.\n"
         "4. Sau pilot, review G1; dữ liệu chính/G2 cần ngưỡng có đơn vị, phạm vi và bằng chứng riêng.\n"
-        "5. Giữ Test ngoài cửa sổ phát triển hoặc loại users smoke theo G2; chưa chọn cutoffs/ngưỡng từ Test.\n\n"
+        "5. Giữ Test ngoài cửa sổ phát triển hoặc loại users đã audit theo G2; chưa chọn cutoffs/ngưỡng từ Test.\n\n"
         "Các ngưỡng Gate/Proficiency, challenge band và protocol vẫn chưa được chốt. Báo cáo này không phê duyệt crawl hoặc Gate PASS.\n")
     (output/'review.md').write_text(review,encoding='utf-8')
     revision=subprocess.run(['git','rev-parse','HEAD'],cwd=root,capture_output=True,text=True,check=False)
-    manifest=dict(status='complete',artifact_kind='smoke_pilot_review',report_id=config['run_id'],
+    manifest=dict(status='complete',artifact_kind='pilot_development_review' if pilot else 'smoke_pilot_review',report_id=config['run_id'],
         snapshot_id=snapshot.snapshot_id,scope=config['purpose'],research_gate=decision.status,
         config=config,config_sha256=_sha(path.read_bytes()),
         inputs={str(p):_sha(p.read_bytes()) for p in (p04_path,view_path,normalized_path,raw_path,protocol_path)},
@@ -306,10 +316,11 @@ def check_gate(report: PilotReport, config_path: Path) -> GateDecision:
     path=config_path.resolve()
     config,root=_config(path)
     expected=_path(root,config['output_root'])/config['run_id']/'report.json'
-    if report.scope!='smoke_development_review' or report.report_path.resolve()!=expected.resolve():
+    if report.scope!=config['purpose'] or report.report_path.resolve()!=expected.resolve():
         raise ValueError('report scope/path differs from analysis config')
     manifest=json.loads(expected.with_name('manifest.json').read_text(encoding='utf-8'))
-    if manifest.get('status')!='complete' or manifest.get('artifact_kind')!='smoke_pilot_review':
+    expected_kind='pilot_development_review' if config['purpose']=='pilot_development_review' else 'smoke_pilot_review'
+    if manifest.get('status')!='complete' or manifest.get('artifact_kind')!=expected_kind or manifest.get('scope')!=config['purpose']:
         raise ValueError('completed pilot report required')
     if manifest['config_sha256']!=_sha(path.read_bytes()):
         raise ValueError('analysis config differs from published report')

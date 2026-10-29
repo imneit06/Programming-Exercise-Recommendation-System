@@ -142,3 +142,28 @@ def test_existing_review_required_is_not_downgraded_to_pending(pilot_case):
     protocol.write_text(yaml.safe_dump(config))
     report=analyze_pilot(snapshot,path)
     assert check_gate(report,path).status=='REVIEW_REQUIRED'
+
+
+def test_pilot_scope_produces_review_without_requiring_crawl_again(pilot_case):
+    snapshot,path,protocol,config=pilot_case
+    config['purpose']='pilot_development_review'
+    path.write_text(yaml.safe_dump(config))
+    before=protocol.read_bytes()
+    report=analyze_pilot(snapshot,path)
+    data=json.loads(report.report_path.read_text())
+    decision=check_gate(report,path)
+    assert report.scope==data['scope']=='pilot_development_review'
+    assert data['eda']['overall']['users']==1
+    assert decision.status=='PENDING' and not decision.main_experiment_allowed
+    assert 'pilot_scope_is_not_main_dataset' in decision.reasons
+    assert 'pilot_crawl_schedule_config_not_approved' not in decision.reasons
+    assert protocol.read_bytes()==before
+    assert data['open_decisions']['minimum_proficiency_evidence'] is None
+
+
+def test_pilot_scope_cannot_approve_gate(pilot_case):
+    snapshot,path,_,config=pilot_case
+    config.update(purpose='pilot_development_review',gate_review={'status':'PASS'})
+    path.write_text(yaml.safe_dump(config))
+    with pytest.raises(ValueError):
+        analyze_pilot(snapshot,path)

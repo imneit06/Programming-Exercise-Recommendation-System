@@ -1,0 +1,14 @@
+# Approved pilot development audit only; not main Train/Validation/Test or Gate PASS.
+schema_version: '0.1'
+policy_id: temporal-evidence-v1
+raw_manifest: data/raw/p02-pilot50-v1/manifest-62bb811b463c44d5bf3f66a09225cd9a.json
+output_root: data/processed
+snapshot_id: p03-pilot50-policy-v1
+reference_cutoff: '2025-01-01T00:00:00Z'
+metadata_snapshots:
+- path: artifacts/runs/p02-temporal-evidence-02/wayback-snapshot.gz
+  timestamp: '20241116133254'
+  observed_at: '2026-10-25T12:30:52.135352Z'
+  cdx_digest: L45FXBJKMAZ74GPMG5X2SJV5VZWJ5H4Y
+  stored_sha256: 8d4e31af94e69f9e9229b86425670b4982b2994250eb09d7e9cc324b5c85d2ed
+  body_sha256: e2d27a57c070df673c37184f5ac9c9361b30dab84aadbefaed5f2fb1bda7850b

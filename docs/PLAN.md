@@ -1,6 +1,6 @@
 # PLAN — Tổng quan triển khai Programming Exercise Recommendation System
 
-- Phiên bản: **0.12**; cập nhật 26/10/2026.
+- Phiên bản: **0.12**; cập nhật tiến độ 29/10/2026.
 - Mục tiêu: pipeline offline, ba Baseline, Difficulty-aware Hybrid/ablation, evaluation tái lập và demo React + Vite từ bundle chuẩn bị trước trong khung **6–7 tuần có điều kiện**.
 - Cơ sở: [PRD v0.5](PRD.md), [Architecture v0.7](ARCHITECTURE.md), [References v0.13](REFERENCES.md), [AGENTS.md](../AGENTS.md).
 
@@ -8,9 +8,9 @@
 
 ## 1. Đang ở đâu và tiếp theo làm gì
 
-**Hiện tại:** P01 hoàn thành kỹ thuật. Phase 2 đang làm: P02–P04 tối thiểu và P05 EDA/gói review đã chạy trên smoke 10 users, theo evidence policy v1 đã duyệt. Chưa thu pilot 50–100 users hoặc review G1; cần duyệt lịch/config/ngân sách và nguồn bổ sung nếu cần. Phase 3–8 chưa bắt đầu. **Feasibility Gate PENDING**, `protocol.yaml` vẫn draft, cutoffs/ngưỡng chưa chốt.
+**Hiện tại:** P01 hoàn thành kỹ thuật. Phase 2 đã thu pilot **50/50 users** và kiểm chứng P03–P05 theo evidence policy v1; **G1 chờ review**. Collector dùng 297/500 requests trong một invocation khoảng 10,54 phút theo phạm vi người dùng duyệt ngày 29/10. Phase 3–8 chưa bắt đầu. **Feasibility Gate PENDING**, `protocol.yaml` vẫn draft, cutoffs/ngưỡng chưa chốt.
 
-**Tiếp theo:** review [gói P05 và kế hoạch pilot](phases/PHASE-02.md#p05) trước thu thập tiếp; sau khi được duyệt mới mở pilot và kiểm chứng lại P03–P05/G1. Cơ sở kỹ thuật trên smoke không tự cho phép crawl thêm hoặc chạy thực nghiệm chính; review lịch/config theo [§4.4](#gate-recovery) còn chờ.
+**Tiếp theo:** review [kết quả pilot và gói G1](phases/PHASE-02.md#pilot-50-proposal): giới hạn evidence/coverage, phân bố nhãn, nhu cầu nguồn bổ sung và phạm vi/ngân sách thu tiếp. Thu đủ pilot không đồng nghĩa Gate PASS; dataset chính/G2 và thực nghiệm chính vẫn theo [§4.4](#gate-recovery).
 
 ### 1.1. Cách dùng bộ kế hoạch
 
@@ -27,7 +27,7 @@
 | Phase | Trọng tâm / gói việc | Thời gian mục tiêu | Đầu ra / điều kiện kết thúc | Trạng thái |
 | --- | --- | --- | --- | --- |
 | <a id="phase-1"></a>[1](phases/PHASE-01.md) | Chuẩn bị và kiểm tra stack — P01 | Đầu tuần 1 | Môi trường Python/BPR CPU và hợp đồng tối thiểu đã kiểm chứng | Hoàn thành P01; thông tin tổ chức còn mở |
-| <a id="phase-2"></a>[2](phases/PHASE-02.md) | Pilot và tính khả thi — P02–P05 | Bắt đầu tuần 1, có thể tiếp sang tuần 2 | Smoke Test 10–20 user → kiểm tra temporal trên mẫu nhỏ → pilot 50–100 user, EDA/audit/coverage; G1 review bước thu thập tiếp, không mặc định Gate PASS | Chờ review kế hoạch pilot: P02–P05 kỹ thuật trên smoke đã có; chưa pilot/G1 |
+| <a id="phase-2"></a>[2](phases/PHASE-02.md) | Pilot và tính khả thi — P02–P05 | Bắt đầu tuần 1, có thể tiếp sang tuần 2 | Smoke Test 10–20 user → kiểm tra temporal trên mẫu nhỏ → pilot 50–100 user, EDA/audit/coverage; G1 review bước thu thập tiếp, không mặc định Gate PASS | Pilot 50 users đã thu và audit P03–P05; chờ G1 |
 | <a id="phase-3"></a>[3](phases/PHASE-03.md) | Dataset chính và protocol — P06 | Mục tiêu tuần 2, theo kết quả G1 | Thu thập theo phạm vi được duyệt; G2 review dataset/protocol và Gate PASS trước khi sang thực nghiệm chính | Chưa bắt đầu |
 | <a id="phase-4"></a>[4](phases/PHASE-04.md) | Profiles, evaluator và Baselines — P07–P08 | Tuần 3 | Metrics đúng trên fixture; ba Baseline chạy Validation cùng protocol | Chưa bắt đầu |
 | <a id="phase-5"></a>[5](phases/PHASE-05.md) | Hybrid, ablation và khóa cấu hình — P09 | Tuần 4 | Sáu cấu hình scoring, phân tích Validation Proficiency/band và warm/fallback, trade-off và cấu hình/analysis plan đã khóa; G3 | Chưa bắt đầu |
@@ -54,7 +54,7 @@ Luồng nghiên cứu chính đi từ Phase 1 đến Phase 6. Phase 7 được c
 
 P03/P04/P07 có thể kiểm chứng bằng dữ liệu tổng hợp trước gate. Chạy fixture để xác minh phần mềm không được gọi là thực nghiệm chính trên Codeforces. Phase 8 là mốc hoàn tất; related work, ghi chú phương pháp và báo cáo được cập nhật trong mọi Phase theo Phase 8 §6.1.
 
-Tuần 1–2 linh hoạt theo smoke/temporal audit/pilot; G1/G2 dựa trên bằng chứng, không ép PASS để giữ lịch. Tuần 7 chỉ dự phòng trễ/sửa lỗi/review/submission, không là Phase tính năng mới. Nguồn lực hiện giả định một người; giờ/tuần, deadline/rubric và điều kiện paper chưa xác nhận. Không tự kéo dài crawl hoặc chuyển sang tuần dự phòng để bỏ qua review.
+Tuần 1–2 linh hoạt theo smoke/temporal audit/pilot; G1/G2 dựa trên bằng chứng, không ép PASS để giữ lịch. Tuần 7 chỉ dự phòng trễ/sửa lỗi/review/submission, không là Phase tính năng mới. Cập nhật 28/10: người dùng cho biết còn khoảng **6 tuần**, chưa có ngày nộp/giờ mỗi tuần cụ thể; đây là khung tương đối để review lại phân bổ, không tự đặt deadline hoặc gia hạn. Nguồn lực hiện giả định một người; rubric và điều kiện paper chưa xác nhận. Không tự kéo dài crawl hoặc chuyển sang tuần dự phòng để bỏ qua review.
 
 ## 2. Ràng buộc và phạm vi đã chốt
 

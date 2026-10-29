@@ -1,0 +1,21 @@
+# DRAFT for review — not authorized to collect until scope/budget is approved.
+# A new independent run; never edit/resume the completed smoke with this config.
+run_id: p02-pilot50-v1
+output_root: data/raw
+seed: 42
+sample_size: 50
+# Same convenience population as smoke; not representative of all Codeforces.
+# Main t_train must be after this contest; main cutoffs are NOT selected here.
+sampling_contest_id: 2000
+page_size: 500
+overlap: 50
+min_interval_seconds: 2.1
+max_attempts: 3
+timeout_seconds: 30
+max_pages_per_scan: 100
+max_scans: 3
+# Cumulative requests, including retries, for the whole run.
+max_requests: 500
+# Per invocation, checked between operations; not a hard process timeout.
+# Only ONE invocation is proposed. No automatic resume/time-budget renewal.
+max_elapsed_seconds: 1800

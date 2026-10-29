@@ -1,0 +1,8 @@
+# Approved pilot development audit only; not main Train/Validation/Test or Gate PASS.
+schema_version: '0.1'
+policy_id: temporal-evidence-v1
+normalized_manifest: data/processed/p03-pilot50-policy-v1/manifest.json
+output_root: data/splits
+view_id: p03-asof-pilot50-v1
+cutoff: '2025-01-01T00:00:00Z'
+observed_through: '2026-10-29T02:05:05.964409Z'

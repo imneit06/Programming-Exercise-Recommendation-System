@@ -2,8 +2,8 @@
 
 [← PLAN tổng](../PLAN.md) · [Phase 1](PHASE-01.md) · [Phase 3](PHASE-03.md)
 
-- Phiên bản bộ kế hoạch: **0.12**; cập nhật 26/10/2026.
-- **Trạng thái:** Đang làm. P02–P04 tối thiểu và P05 EDA/gói review đã chạy trên smoke 10 user. Còn kiểm chứng ở pilot 50–100 user và review G1; lịch/config crawl, nguồn bổ sung và ngưỡng Gate chưa duyệt. Gate PENDING.
+- Phiên bản bộ kế hoạch: **0.12**; cập nhật tiến độ 29/10/2026 (pilot đã thu và kiểm chứng).
+- **Trạng thái:** Đang làm. Pilot 50 users đã được duyệt, thu complete và kiểm chứng P03–P05; gói G1 chờ review. Nguồn bổ sung, ngưỡng Gate và dataset chính chưa duyệt. Gate PENDING.
 - **Cơ sở:** [PRD](../PRD.md), [Architecture](../ARCHITECTURE.md), [References](../REFERENCES.md). Đọc cùng [AGENTS.md](../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
 
@@ -32,7 +32,7 @@
 - [x] Thực hiện **Smoke Test thu thập khoảng 10–20 user** trước pilot để kiểm tra phản hồi API, raw manifest, phân trang/biên trang, rate limit, lỗi và checkpoint/resume. Kiểm tra collector đạt chưa đủ để tăng quy mô: phải thực hiện bước temporal ngay sau đây. Smoke Test này khác smoke test BPR bằng ma trận tổng hợp ở P01 và không xác nhận Feasibility Gate PASS.
 - [x] **Ngay sau Smoke Test, kiểm tra temporal feasibility trên mẫu nhỏ trước khi mở rộng crawl:** chọn một số bài/submissions từ dữ liệu đã thu và cutoff quá khứ thuộc phần phát triển, không dùng cửa sổ Test dự kiến. Dùng phần tối thiểu của P03/P04 để đối chiếu nguồn bằng chứng theo bảng dưới; chưa cần hoàn thiện toàn bộ pipeline hoặc train mô hình.
 - [x] Chỉ tăng lên pilot 50–100 user khi collector đạt và kiểm tra temporal sơ bộ có cơ sở để tiếp tục: có nguồn/quy tắc tái dựng trên mẫu cho dữ liệu bắt buộc, trường hợp thiếu bằng chứng được loại bảo thủ và còn dữ liệu/candidates có thể dùng để kiểm chứng tiếp. Loại hết dữ liệu cần thiết không được coi là đã chứng minh khả thi. Nếu còn trở ngại chặn protocol chưa có hướng xử lý có cơ sở, dừng tăng quy mô, ghi nguyên nhân và đề xuất thu bổ sung có mục tiêu để kiểm chứng/review; không crawl rộng hơn chỉ với hy vọng dữ liệu nhiều sẽ giải quyết được thiếu evidence.
-- [ ] Sau bước kiểm tra temporal sơ bộ, thu pilot 50–100 user theo sampling policy/seed; ghi tỷ lệ hoàn tất, thời gian/request/trang, lỗi và độ đầy đủ quan sát được. User của Smoke Test có thể được tính trong pilot nếu cùng sampling/policy và dữ liệu đạt kiểm tra; báo số user duy nhất, không cộng trùng. Không tải source code/toàn văn đề.
+- [x] Sau bước kiểm tra temporal sơ bộ, thu pilot 50–100 user theo sampling policy/seed; ghi tỷ lệ hoàn tất, thời gian/request/trang, lỗi và độ đầy đủ quan sát được. User của Smoke Test có thể được tính trong pilot nếu cùng sampling/policy và dữ liệu đạt kiểm tra; báo số user duy nhất, không cộng trùng. Không tải source code/toàn văn đề. Đợt 29/10: 50/50 complete, kết quả ở §5.
 - [x] Kiểm chứng bằng `python -m pytest tests/test_ingestion.py -q` và `python -m pers.cli collect --config configs/pilot.yaml`; thử gián đoạn/tiếp tục trên cùng crawl để đối chiếu checkpoint và raw manifest.
 
 **Bàn giao P02 và evidence policy — cập nhật 26/10/2026:**
@@ -188,7 +188,7 @@ Ghi riêng quyết định review G1 và trạng thái Feasibility Gate `PENDING
 | `configs/pilot.yaml`, `configs/protocol.yaml`, `configs/profiles.yaml`, `configs/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
 | `src/pers/ingestion.py`, `tests/test_ingestion.py` | Client batch, limiter, retry/checkpoint và phân trang | P02 |
 | `src/pers/datasets.py`, `src/pers/temporal.py`, `tests/test_temporal.py` | Raw → versioned snapshot → views as-of và temporal audit | P03/P06 |
-| `configs/normalization.yaml`, `tests/test_datasets.py` | Config chuẩn hóa/evidence đã có và tests của phần normalization; temporal views/audit chưa hiện thực | P03 |
+| `configs/normalization.yaml`, `configs/temporal.yaml`, `tests/test_datasets.py` | Config chuẩn hóa/evidence và as-of đã hiện thực; configs pilot dùng hậu tố `_pilot50` để không sửa runs smoke | P03 |
 | `src/pers/candidates.py`, `src/pers/labels.py`, `tests/test_candidates_labels.py` | Candidate policy và hai chỉ mục Accepted tách theo mục đích | P04 |
 | `src/pers/pilot.py`, `tests/test_pilot.py` | EDA, coverage và kiểm tra gate theo cấu hình đã review | P05/P06 |
 
@@ -196,7 +196,58 @@ Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa tr
 
 ## 5. Trạng thái bàn giao và bước tiếp theo
 
-Tiếp theo: người dùng review gói P05 smoke và kế hoạch mở pilot (nguồn lực/lịch/config/cohort/ngân sách, nguồn bổ sung nếu cần). Chỉ crawl 50–100 users sau khi phạm vi đó được duyệt, rồi kiểm chứng lại P03–P05 và review G1. Chưa chạy mô hình chính, chưa tự chốt Gate thresholds hoặc Test.
+Tiếp theo: người dùng review gói G1 từ pilot đã thu và kiểm chứng P03–P05. Ngày 29/10, người dùng đã duyệt 50 users/500 requests/một invocation 30 phút; lần chạy hoàn tất trong cap. Chưa duyệt thu thêm, dataset chính hoặc G1/G2; không chạy mô hình chính, tự chốt Gate thresholds hoặc Test.
+
+<a id="pilot-50-proposal"></a>
+
+### Đợt pilot 50 users — đề xuất 28/10, duyệt và chạy 29/10/2026
+
+Người dùng cho biết còn khoảng **6 tuần**; chưa xác nhận ngày nộp cụ thể hoặc giờ/tuần. Đề xuất dưới đây giới hạn một đợt thu thập để sớm đo chất lượng/quy mô dữ liệu, không cam kết toàn bộ lịch khi nguồn lực còn chưa rõ.
+
+| Hạng mục | Đề xuất cụ thể | Cơ sở / giới hạn |
+| --- | --- | --- |
+| Config và run | `configs/pilot_50.yaml`, run mới `p02-pilot50-v1` | **Đã được người dùng duyệt 29/10**; giữ nguyên smoke và các artifacts đã công bố |
+| Quy mô | 50 handles từ pool `contest.ratingChanges` của contest 2000, seed 42 | Cùng sampling policy với smoke, là convenience sample có thiên lệch contest/current visibility; không coi đại diện toàn nền tảng |
+| Cohort và thời gian | Chưa khóa cohort/cutoffs chính; contest lấy mẫu phải kết thúc trước `t_train` khi chốt ở G2 | Không chọn cutoff theo nhãn đã xem; Jan–Jul/2025 và users smoke tiếp tục là dữ liệu phát triển |
+| Ngân sách request | Tối đa **500 requests cho cả run**, tính cả retry | Là cap đã duyệt, không phải ngưỡng Gate hoặc cam kết đủ dữ liệu; không tự tăng khi hết |
+| Ngân sách thời gian | **1 invocation**, `max_elapsed_seconds=1800` (30 phút) | Collector kiểm tra giữa các thao tác; request/backoff đang chạy có thể làm thời gian thực vượt mốc. Không tự resume để cấp lại 30 phút |
+| Giới hạn mỗi user | Page size 500, overlap 50, tối đa 100 pages/scan và 3 scans; cần 2 full scans liên tiếp khớp IDs/biên | Giữ cơ chế đã kiểm chứng; user chưa ổn định được ghi partial, không tự bỏ qua để báo đủ 50 |
+| Rate limit / lỗi | 2,1 giây, 3 attempts/request, timeout 30 giây | Một collector tại một thời điểm, không source code hoặc toàn văn đề |
+| Điểm dừng | Hết cap, API lỗi kéo dài, không đạt stable history hoặc integrity lỗi | Lưu manifest/checkpoint và số user thực sự complete; review trước lần chạy bổ sung hoặc đổi config |
+| Đầu ra phải review | Raw manifest, complete/partial counts, chi phí thực tế và phân tích P03–P05 theo policy v1 | Thu đủ handles không đồng nghĩa G1 đã duyệt hoặc Gate PASS |
+
+**Cơ sở chi phí:** smoke 10 users đã dùng 54 requests và wall span khoảng 253,8 giây, nhưng có chi phí cố định, retry/resume và độ dài lịch sử rất khác nhau. Cap 500/30 phút đã được duyệt cho một invocation, không phải cam kết tốc độ hoặc ngân sách cho đợt thu tiếp.
+
+**Đã thực hiện sau phê duyệt:** kiểm tra [rate limit chính thức](https://codeforces.com/apiHelp) trước request đầu tiên (một request/2 giây) → chạy collector đúng một invocation → kiểm tra raw/complete counts. Không resume hoặc tăng cap. Complete chỉ xác nhận lịch sử API quan sát ổn định.
+
+**Phân tích pilot:** dùng configs/snapshot/view/run IDs mới, metadata Wayback đã ghim và observation boundary `2026-10-29T02:05:05.964409Z` từ manifest pilot; không sửa artifacts cũ. Analyzer đã bổ sung `pilot_development_review` bằng TDD, giữ scope smoke tương thích và Gate fail-closed. Collector/P04 còn chuỗi scope lịch sử `development_smoke_only`/`development_smoke_not_test`. Config/raw đã ghim checksum nên giữ nguyên bytes, kể cả comment DRAFT trước phê duyệt; ghi phê duyệt tại đây và `artifacts/runs/pilot50-verification/approval-and-scope.json`. Run ID/sample size/config xác định đây là pilot 50 users, không phải dataset chính; nhãn chỉ phục vụ audit phát triển.
+
+**Bàn giao đã kiểm chứng — 29/10/2026:**
+
+| Nội dung | Kết quả |
+| --- | --- |
+| P02/raw | `data/raw/p02-pilot50-v1/manifest-62bb811b463c44d5bf3f66a09225cd9a.json`; **50/50 complete**, 297 requests (295 OK, 2 HTTP errors retry thành công), 632,343 giây, 4.250.169 bytes gzip; **42.393 submission IDs duy nhất** |
+| Cohort | Có đủ 10 users smoke; tổng **50 users duy nhất**, gồm 40 users mới. Seed/pool và hai stable scans đã đối chiếu; không suy mẫu đại diện Codeforces |
+| P03 | `data/processed/p03-pilot50-policy-v1/manifest.json`; `data/splits/p03-asof-pilot50-v1/manifest.json`; **29.686 events** trước cutoff phát triển 01/01/2025, toàn bộ dùng current-verdict proxy được ghi rõ |
+| P04/candidates | `artifacts/runs/p04-pilot50-policy-v1/`; catalog 9.939, Practice confirmed/unknown/excluded = 9.939/0/0 theo P2; 246 bài thiếu rating; **9.693/9.939 ≈97,52%** trong catalog snapshot, không là coverage toàn catalog thực tại cutoff. 474.702 user–candidate pairs; 8.165–9.693 candidates/user |
+| P04/nhãn | Cửa sổ phát triển 01/01–01/07/2025: **1.155 nhãn/23 users**, 27 users không có nhãn; sensitivity 474.645 candidate pairs/1.154 nhãn. First AC trên mọi loại submission được đối chiếu từ raw độc lập |
+| P05/EDA | `artifacts/runs/p05-pilot50-analysis-v1/{report.json,review.md,manifest.json}`; 11.858 cặp đã thử, 10.765 cặp AC; problem-level AC micro ≈90,78%, macro theo user ≈82,95%; submissions/cặp ≈2,5035. Đây là mô tả lịch sử gồm lượt sau AC, không phải Predicted Solvability |
+| Bằng chứng năng lực | Cá nhân hợp lệ: 28.083 submissions, 11.213 cặp đã thử, 10.203 cặp AC. 1/50 user không có AC cá nhân kèm rating; 49 users có ít nhất một bằng chứng, chưa kết luận đủ Proficiency. 2.368 events thiếu metadata trong catalog lịch sử; chưa chọn q/minimum evidence/band |
+| Kiểm chứng | **132 tests pass**; verifier độc lập cho raw/stable scans, normalization, as-of, candidates/first AC/sensitivity và SQL EDA đều PASS tại `artifacts/runs/pilot50-verification/`. Review code độc lập không có Critical/Important |
+
+**Gói G1:** Có cơ sở kỹ thuật để đưa pilot ra review, chưa phải Gate PASS. Cần review khoảng trống snapshot 46 ngày, verdict proxy, selection bias, nhãn phân bố lệch/27 users không có nhãn, mức bằng chứng Proficiency, nhu cầu nguồn chính thức bổ sung và phạm vi/ngân sách dataset chính. Không tự lấy tỷ lệ 23/50 làm ngưỡng hoặc coi 49 users đủ Proficiency. Follow-up nguồn mới ở P05 chưa thực hiện; không nới Practice Availability. G1/G2/ngưỡng/cutoffs vẫn chưa chốt.
+
+Phân tích bổ trợ cho review tại `artifacts/runs/pilot50-verification/g1-review-inputs.json`: trung vị số nhãn/user = 0, tối đa 165; 5 users có nhiều nhãn nhất chiếm 688/1.155 ≈59,57%. Số AC cá nhân có rating có trung vị 94,5; lần lượt 49/46/43/36 users đạt ít nhất 1/5/10/20 bài. Đây chỉ là các mức chẩn đoán, **không phải minimum evidence được chọn**. Độ lệch này cần được cân nhắc khi dự kiến số user đánh giá hữu ích, bootstrap theo user và quy mô dataset chính; không lọc cohort theo nhãn tương lai.
+
+**Bảo vệ Test:** Cả 50 users và cửa sổ 01/01–01/07/2025 đã được audit phát triển. G2 phải giữ Test ngoài cửa sổ đã xem hoặc loại users đã audit khỏi Test tương ứng; không chỉ loại 10 users smoke, không chọn cutoffs/cohort theo số nhãn này. Test chính chưa được xác lập/mở.
+
+**Lịch trong 6 tuần còn lại:** ưu tiên hoàn thành đợt pilot và review G1 trong tuần tiếp theo nếu dữ liệu đạt; tuần sau cho dataset/protocol/G2; các tuần Baselines/Hybrid/Test/demo/báo cáo theo PLAN. Nếu thu thập/audit không đủ điều kiện, review lại lịch ngay, không bỏ Gate để giữ mốc. Chưa tự đặt ngày nộp hoặc đổi cutoffs/ngưỡng/Proficiency.
+
+Lệnh đã chạy **một lần sau phê duyệt**:
+
+```powershell
+.\.venv\Scripts\python.exe -m pers.cli collect --config configs/pilot_50.yaml
+```
 
 Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.
 
