@@ -18,7 +18,7 @@ import uuid
 import duckdb
 import yaml
 
-from pers.core.paths import config_root
+from pers.core.paths import config_root, record_path
 from pers.core.contracts import AsOfDataset, SnapshotManifest, TemporalAudit, utc_datetime
 from pers.data.datasets import SCHEMAS, _RowsOnDisk, _exact_keys, _json, _path, _sha
 
@@ -293,7 +293,7 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
     result = {'status': 'complete', 'artifact_kind': 'as_of_development_views', 'view_id': view_id,
         'snapshot_id': snapshot.snapshot_id, 'cutoff': cutoff.isoformat(), 'observed_through': boundary.isoformat(),
         'policy_versions': {'evidence': config['policy_id'], 'temporal': 'p03-asof-v1'},
-        'input_manifest': str(manifest_path), 'input_manifest_sha256': _sha(publication_bytes),
+        'input_manifest': record_path(manifest_path, root), 'input_manifest_sha256': _sha(publication_bytes),
         'config': config, 'config_sha256': _sha(policy_path.read_bytes()), 'source_checksums': sources,
         'code_revision': revision.stdout.strip() if revision.returncode == 0 else 'unversioned-fixture',
         'runtime': {'python': platform.python_version(), 'duckdb': duckdb.__version__},

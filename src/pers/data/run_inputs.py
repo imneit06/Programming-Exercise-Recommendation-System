@@ -8,7 +8,7 @@ import yaml
 
 from pers.core.config import ProtocolConfig
 from pers.core.contracts import SnapshotManifest, ValidationFeatures, require_text, utc_datetime
-from pers.core.paths import config_root, is_archived_config
+from pers.core.paths import config_root, is_archived_config, rebase_recorded
 from pers.data.datasets import _exact_keys, _json, _path
 from pers.data.freeze import _digest, _inputs, _reference, _review
 from pers.recommendation.candidates import load_as_of
@@ -57,16 +57,18 @@ def _verified_validation(config_path):
         raise ValueError('frozen protocol/version/cutoffs mismatch')
     source = frozen['source_context']
     _exact_keys(source, ('protocol_path', 'inputs_path', 'reference_root'), 'frozen source context')
-    if Path(source['protocol_path']).resolve() != protocol_path:
+    # The freeze may come from another checkout; compare repository-relative paths.
+    recorded_root = require_text(source['reference_root'], 'frozen reference root')
+    if rebase_recorded(source['protocol_path'], recorded_root, root) != protocol_path:
         raise ValueError('live protocol path does not match reviewed freeze')
-    inputs_path = Path(source['inputs_path']).resolve()
+    inputs_path = rebase_recorded(source['inputs_path'], recorded_root, root)
     inputs_hash = _digest(directory/'freeze-inputs.yaml')
     if _digest(inputs_path) != inputs_hash:
         raise ValueError('original freeze recipe checksum changed')
     recipe, recipe_root = _inputs(inputs_path)
     if contract.manifest_id != recipe['freeze_id']:
         raise ValueError('frozen manifest ID differs from reviewed recipe')
-    if recipe_root != Path(source['reference_root']).resolve():
+    if recipe_root != rebase_recorded(recorded_root, recorded_root, root):
         raise ValueError('frozen reference root mismatch')
     for kind, decision, ref, copy in (
             ('gate_review', 'PASS', protocol.gate_review_reference, 'gate-review.json'),

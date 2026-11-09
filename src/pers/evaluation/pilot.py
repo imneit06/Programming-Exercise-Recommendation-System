@@ -13,7 +13,7 @@ import subprocess
 
 import yaml
 
-from pers.core.paths import config_root
+from pers.core.paths import config_root, record_path
 from pers.recommendation.candidates import _read_view, build_candidates, load_as_of
 from pers.core.config import ProtocolConfig
 from pers.core.contracts import GateDecision, PilotReport, SnapshotManifest, utc_datetime
@@ -210,7 +210,7 @@ def analyze_pilot(snapshot: SnapshotManifest, config_path: Path) -> PilotReport:
         if not file.is_relative_to(p04_path.parent.resolve()) or _sha(file.read_bytes())!=digest:
             raise ValueError('P04 output integrity mismatch')
     for filename,digest in p04['inputs'].items():
-        if _sha(Path(filename).read_bytes())!=digest:
+        if _sha(_path(root,filename).read_bytes())!=digest:
             raise ValueError('P04 input integrity mismatch')
     data04=json.loads((p04_path.parent/'report.json').read_text(encoding='utf-8'))
     normalized_path=_path(root,p04['config']['normalized_manifest'])
@@ -223,7 +223,7 @@ def analyze_pilot(snapshot: SnapshotManifest, config_path: Path) -> PilotReport:
     if view_publication['input_manifest_sha256']!=_sha(normalized_path.read_bytes()) or view.snapshot_id!=snapshot.snapshot_id:
         raise ValueError('view/normalized provenance mismatch')
     raw_source=normalized['raw_sources'][0]
-    raw_path=Path(raw_source['path'])
+    raw_path=_path(root,raw_source['path'])
     if _sha(raw_path.read_bytes())!=raw_source['sha256']:
         raise ValueError('raw manifest integrity mismatch')
     raw=json.loads(raw_path.read_text(encoding='utf-8'))
@@ -309,7 +309,7 @@ def analyze_pilot(snapshot: SnapshotManifest, config_path: Path) -> PilotReport:
     manifest=dict(status='complete',artifact_kind='dataset_development_review' if dataset else 'pilot_development_review' if pilot else 'smoke_pilot_review',report_id=config['run_id'],
         snapshot_id=snapshot.snapshot_id,scope=config['purpose'],research_gate=decision.status,
         config=config,config_sha256=_sha(path.read_bytes()),
-        inputs={str(p):_sha(p.read_bytes()) for p in (p04_path,view_path,normalized_path,raw_path,protocol_path)},
+        inputs={record_path(p,root):_sha(p.read_bytes()) for p in (p04_path,view_path,normalized_path,raw_path,protocol_path)},
         outputs={name:_sha((output/name).read_bytes()) for name in ('report.json','review.md')},
         code_revision=revision.stdout.strip() if revision.returncode==0 else 'unversioned-fixture',
         source_checksums={str(p.relative_to(root)):_sha(p.read_bytes()) for folder,pattern in
@@ -337,7 +337,7 @@ def check_gate(report: PilotReport, config_path: Path) -> GateDecision:
         if _sha((expected.parent/name).read_bytes())!=digest:
             raise ValueError('pilot report integrity mismatch')
     for name,digest in manifest['inputs'].items():
-        if _sha(Path(name).read_bytes())!=digest:
+        if _sha(_path(root,name).read_bytes())!=digest:
             raise ValueError('pilot input changed after publication')
     data=json.loads(expected.read_text(encoding='utf-8'))
     return _decision(data,ProtocolConfig.from_path(_path(root,config['protocol_path'])))

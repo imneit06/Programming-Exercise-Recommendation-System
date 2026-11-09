@@ -19,7 +19,7 @@ import uuid
 import duckdb
 import yaml
 
-from pers.core.paths import config_root
+from pers.core.paths import config_root, record_path
 from pers.core.contracts import RawManifest, SnapshotManifest, utc_datetime
 
 
@@ -175,7 +175,7 @@ def _normalize(raw: RawManifest, policy_path: Path, working: Path, stack) -> Sna
             or any(u['status'] != 'complete' for u in report['users'].values())):
         raise ValueError('complete matching raw manifest required')
     tables = {name: _RowsOnDisk(working/(name+'.jsonl'),stack) for name in SCHEMAS}
-    sources = [{'path': str(manifest_path), 'sha256': _sha(manifest_bytes)}]
+    sources = [{'path': record_path(manifest_path, root), 'sha256': _sha(manifest_bytes)}]
     submission_ids = set()
     user_submission_ids = {handle: set() for handle in report['users']}
     quality = Counter(submission_rows_read=0, duplicate_observations=0, unsuccessful_requests=0,
@@ -207,7 +207,7 @@ def _normalize(raw: RawManifest, policy_path: Path, working: Path, stack) -> Sna
         body = gzip.decompress(compressed)
         if _sha(body) != request['body_sha256']:
             raise ValueError('raw body checksum mismatch')
-        sources.append({'path': str(source), 'sha256': _sha(compressed), 'body_sha256': _sha(body),
+        sources.append({'path': record_path(source, root), 'sha256': _sha(compressed), 'body_sha256': _sha(body),
                         'request_id': request['request_id']})
         if request['outcome'] != 'ok':
             quality['unsuccessful_requests'] += 1
@@ -217,7 +217,7 @@ def _normalize(raw: RawManifest, policy_path: Path, working: Path, stack) -> Sna
             raise ValueError('successful request has non-OK envelope')
         observed = utc_datetime(request['received_at'], 'received_at').isoformat()
         result, method = payload['result'], request['method']
-        reference = str(source)
+        reference = record_path(source, root)
         if method in {'user.status', 'user.rating'}:
             handle = request['params']['handle']
             if handle not in report['users']:
@@ -294,10 +294,10 @@ def _normalize(raw: RawManifest, policy_path: Path, working: Path, stack) -> Sna
         payload = json.loads(body)
         if payload.get('status') != 'OK':
             raise ValueError('archive must be an OK API envelope')
-        sources.append(dict(path=str(source), sha256=_sha(compressed), body_sha256=_sha(body),
+        sources.append(dict(path=record_path(source, root), sha256=_sha(compressed), body_sha256=_sha(body),
                             timestamp=snapshot['timestamp'], cdx_digest=snapshot['cdx_digest']))
         for problem in payload['result']['problems']:
-            add_problem(problem, observed.isoformat(), str(source), 'wayback', timestamp.isoformat(),
+            add_problem(problem, observed.isoformat(), record_path(source, root), 'wayback', timestamp.isoformat(),
                         snapshot['timestamp'], snapshot['cdx_digest'])
 
     revision = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=root, capture_output=True, text=True, check=False)
@@ -346,7 +346,7 @@ def _normalize(raw: RawManifest, policy_path: Path, working: Path, stack) -> Sna
     publication = {'status': 'complete', 'artifact_kind': 'normalized_observations_not_as_of',
         'contract': contract.to_dict(), 'created_at': datetime.now(timezone.utc).isoformat(),
         'raw_manifest_id': raw.manifest_id, 'raw_sources': sources,
-        'policy_path': str(policy_path), 'policy': config, 'source_checksums': provenance,
+        'policy_path': record_path(policy_path, root), 'policy': config, 'source_checksums': provenance,
         'lockfile_sha256': _sha((root / 'uv.lock').read_bytes()) if (root / 'uv.lock').exists() else None,
         'duckdb_version': duckdb.__version__, 'outputs': outputs, 'research_gate': 'PENDING',
         'limitations': ['Contains ALL event times; not safe as profile/trainer/scorer input.',

@@ -19,7 +19,7 @@ from uuid import uuid4
 import httpx
 import yaml
 
-from pers.core.paths import config_root
+from pers.core.paths import config_root, record_path
 from pers.core.contracts import RawManifest
 
 
@@ -86,12 +86,17 @@ class PilotConfig:
             raise ValueError(f"missing/unknown config keys: {sorted(expected ^ data.keys())}")
         if not isinstance(data["output_root"], str) or not data["output_root"].strip():
             raise ValueError("output_root must be a nonempty path")
-        data["output_root"] = config_root(path, fallback_levels=1) / data["output_root"]
-        return cls(**data)
+        root = config_root(path, fallback_levels=1)
+        data["output_root"] = root / data["output_root"]
+        config = cls(**data)
+        # Not a dataclass field: lets publications record output_root relative to the checkout.
+        object.__setattr__(config, "_record_root", root)
+        return config
 
     def to_dict(self) -> dict:
         result = asdict(self)
-        result["output_root"] = str(self.output_root)
+        root = getattr(self, "_record_root", None)
+        result["output_root"] = record_path(self.output_root, root) if root is not None else str(self.output_root)
         return result
 
 

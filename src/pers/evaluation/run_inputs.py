@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from pers.core.contracts import LabelSet, utc_datetime
+from pers.core.paths import rebase_recorded
 from pers.data.datasets import _exact_keys, _path
 from pers.data.freeze import _publication, _reference
 from pers.data.run_inputs import _verified_validation
@@ -32,9 +33,12 @@ def load_validation_labels(config_path: Path, *, expected_context_id: str | None
             or report['view_id'] != features.as_of.view_id or report['snapshot_id'] != features.as_of.snapshot_id
             or set(report['candidate_counts_per_user']) != set(features.user_ids)):
         raise ValueError('Validation cutoff/source/cohort mismatch')
+    # Publication input keys are absolute paths from the checkout that built them.
+    recorded_root = frozen['source_context']['reference_root']
+    inputs = {rebase_recorded(name, recorded_root, root): digest for name, digest in publication['inputs'].items()}
     for role, key in [('train_as_of_manifest', 'as_of_manifest'), ('normalized_manifest', 'normalized_manifest')]:
         parent = _path(root, recipe[role]['path'])
-        if (publication['inputs'].get(str(parent)) != recipe[role]['sha256']
+        if (inputs.get(parent) != recipe[role]['sha256']
                 or _path(root, publication['config'][key]) != parent):
             raise ValueError('Validation parent mismatch')
     labels = []

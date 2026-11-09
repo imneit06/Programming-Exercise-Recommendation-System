@@ -163,3 +163,47 @@ def test_lazy_rank_config_mutation_is_checked_before_evaluation(validation_run):
         raise AssertionError('lazy config mutation reached evaluator')
     with pytest.raises(ValueError,match='changed'):
         execute_validation(path,rank,forbidden)
+
+
+def _record_freeze_on_other_machine(validation_run, foreign_root, relative=None):
+    """Simulate a freeze made in another checkout: only absolute source paths differ."""
+    import hashlib
+    path,config,fixture,directory=validation_run
+    manifest=directory/'manifest.json'
+    data=json.loads(manifest.read_text())
+    local_root=Path(data['source_context']['reference_root'])
+    def foreign(value):
+        rel=Path(value).relative_to(local_root)
+        return foreign_root+''.join('\\'+part for part in rel.parts)
+    data['source_context']={k:foreign(v) for k,v in data['source_context'].items()}
+    if relative is not None:
+        data['source_context']['protocol_path']=foreign_root+'\\'+relative
+    manifest.write_text(json.dumps(data))
+    config['frozen_manifest']['sha256']=hashlib.sha256(manifest.read_bytes()).hexdigest()
+    path.write_text(yaml.safe_dump(config))
+
+
+FOREIGN_ROOT=r'C:\Users\teammate\CODE\Programming-Exercise-Recommendation-System'
+
+
+def test_freeze_recorded_in_another_checkout_runs_in_this_checkout(validation_run):
+    from pers.core.execution import execute_validation
+    from pers.data.run_inputs import load_validation_features
+    path,*_=validation_run
+    expected=load_validation_features(path)
+    _record_freeze_on_other_machine(validation_run,FOREIGN_ROOT)
+    assert load_validation_features(path).context_id==expected.context_id
+    def evaluate(rankings,labels):
+        assert labels.labels[0].problem_ids==('10/B',)
+        return 'evaluated'
+    assert execute_validation(path,lambda features:['synthetic-ranking'],evaluate)=='evaluated'
+
+
+def test_foreign_checkout_still_requires_same_relative_protocol(validation_run):
+    from pers.core.execution import execute_validation
+    path,*_=validation_run
+    _record_freeze_on_other_machine(validation_run,FOREIGN_ROOT,relative='other-protocol.yaml')
+    def forbidden(*args):
+        raise AssertionError('mismatched protocol path reached ranker/evaluator')
+    with pytest.raises(ValueError,match='protocol path'):
+        execute_validation(path,forbidden,forbidden)

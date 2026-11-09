@@ -15,7 +15,7 @@ import tempfile
 import duckdb
 import yaml
 
-from pers.core.paths import config_root
+from pers.core.paths import config_root, record_path
 from pers.recommendation.candidates import build_candidates, build_candidate_sets, load_as_of
 from pers.core.contracts import CandidateSet, LabelSet, SnapshotManifest, utc_datetime
 from pers.data.datasets import SCHEMAS, _exact_keys, _json, _path, _sha, _user
@@ -35,7 +35,7 @@ def _config(path):
     return config,root
 
 
-def _label_input(snapshot,path,boundary, *, load_rows=True):
+def _label_input(snapshot,path,boundary, *, root, load_rows=True):
     publication=json.loads(path.read_text(encoding='utf-8'))
     if (publication.get('status')!='complete' or publication.get('artifact_kind')!='normalized_observations_not_as_of'
             or publication['contract']!=snapshot.to_dict()):
@@ -46,7 +46,7 @@ def _label_input(snapshot,path,boundary, *, load_rows=True):
         if _sha((path.parent/name).read_bytes())!=digest:
             raise ValueError('normalized checksum mismatch')
     raw_source=publication['raw_sources'][0]
-    raw_path=Path(raw_source['path'])
+    raw_path=_path(root,raw_source['path'])
     if _sha(raw_path.read_bytes())!=raw_source['sha256']:
         raise ValueError('raw manifest checksum mismatch')
     raw=json.loads(raw_path.read_text(encoding='utf-8'))
@@ -94,7 +94,7 @@ def _label_reader(snapshot,cutoff,window_end,policy_path):
     view_manifest=json.loads(_path(root,config['as_of_manifest']).read_text(encoding='utf-8'))
     if _sha(normalized_path.read_bytes())!=view_manifest['input_manifest_sha256']:
         raise ValueError('label snapshot provenance differs from as-of source')
-    complete,observed_until=_label_input(snapshot,normalized_path,view.observed_through,load_rows=False)
+    complete,observed_until=_label_input(snapshot,normalized_path,view.observed_through,root=root,load_rows=False)
     with tempfile.TemporaryDirectory(prefix='pers-labels-') as working,duckdb.connect(str(Path(working)/'labels.duckdb')) as db:
         db.execute("SET memory_limit='512MB'")
         db.execute('SET threads=2')
@@ -256,7 +256,7 @@ def run_development(policy_path: Path) -> dict:
     revision=subprocess.run(['git','rev-parse','HEAD'],cwd=root,capture_output=True,text=True,check=False)
     manifest={'status':'complete','artifact_kind':'development_candidates_labels_audit','run_id':config['run_id'],
         'research_gate':'PENDING','config':config,'config_sha256':_sha(path.read_bytes()),
-        'inputs':{str(p):_sha(p.read_bytes()) for p in (view_path,normalized_path)},
+        'inputs':{record_path(p,root):_sha(p.read_bytes()) for p in (view_path,normalized_path)},
         'code_revision':revision.stdout.strip() if revision.returncode==0 else 'unversioned-fixture',
         'source_checksums':{str(p.relative_to(root)):_sha(p.read_bytes()) for folder,pattern in
             [('src','*.py'),('tests','*.py'),('configs','*.yaml')] for p in sorted((root/folder).rglob(pattern))},

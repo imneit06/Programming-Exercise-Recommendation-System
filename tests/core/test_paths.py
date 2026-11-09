@@ -38,3 +38,45 @@ def test_cli_does_not_execute_archived_run_config(project_root,monkeypatch,capsy
         main(['collect','--config',str(project_root/'configs/archive/smoke/pilot.yaml')])
     assert error.value.code==2
     assert 'archived' in capsys.readouterr().err
+
+
+FOREIGN_ROOT=r'C:\Users\teammate\CODE\Programming-Exercise-Recommendation-System'
+
+
+@pytest.mark.parametrize('relative',['configs/protocol.yaml','data/splits/view/manifest.json'])
+def test_recorded_path_under_foreign_root_maps_to_current_checkout(tmp_path,relative):
+    from pers.core.paths import rebase_recorded
+    recorded=FOREIGN_ROOT+'\\'+relative.replace('/','\\')
+    assert rebase_recorded(recorded,FOREIGN_ROOT,tmp_path)==(tmp_path/relative).resolve()
+
+
+def test_recorded_root_itself_maps_to_current_root(tmp_path):
+    from pers.core.paths import rebase_recorded
+    assert rebase_recorded(FOREIGN_ROOT,FOREIGN_ROOT,tmp_path)==tmp_path.resolve()
+
+
+@pytest.mark.parametrize('recorded',[FOREIGN_ROOT+r'-copy\configs\protocol.yaml',
+                                     FOREIGN_ROOT+r'\..\outside\protocol.yaml',
+                                     r'D:\elsewhere\configs\protocol.yaml'])
+def test_recorded_path_outside_foreign_root_is_not_rebased(tmp_path,recorded):
+    from pers.core.paths import rebase_recorded
+    assert not rebase_recorded(recorded,FOREIGN_ROOT,tmp_path).is_relative_to(tmp_path.resolve())
+
+
+def test_recorded_path_under_current_root_is_unchanged(tmp_path):
+    from pers.core.paths import rebase_recorded
+    assert rebase_recorded(str(tmp_path/'configs/protocol.yaml'),str(tmp_path),tmp_path)==(tmp_path/'configs/protocol.yaml').resolve()
+
+
+def test_new_publications_record_posix_repository_relative_paths(tmp_path):
+    from pers.core.paths import record_path
+    assert record_path(tmp_path/'data'/'frozen'/'manifest.json',tmp_path)=='data/frozen/manifest.json'
+    assert record_path(tmp_path,tmp_path)=='.'
+    outside=tmp_path.parent/'elsewhere.yaml'
+    assert record_path(outside,tmp_path)==str(outside.resolve())
+
+
+def test_relative_recorded_path_resolves_in_current_checkout(tmp_path):
+    from pers.core.paths import rebase_recorded
+    assert rebase_recorded('configs/protocol.yaml','.',tmp_path)==(tmp_path/'configs/protocol.yaml').resolve()
+    assert rebase_recorded('.','.',tmp_path)==tmp_path.resolve()

@@ -307,3 +307,14 @@ def test_config_path_resolves_output_against_project_and_rejects_unknown_keys(tm
     path.write_text(yaml.safe_dump(data), encoding="utf-8")
     with pytest.raises(ValueError, match="unknown"):
         PilotConfig.from_path(path)
+
+
+def test_collection_config_records_repository_relative_output(tmp_path):
+    path = tmp_path / "configs" / "pilot.yaml"
+    path.parent.mkdir()
+    valid, _ = setup_collector(tmp_path, lambda request: ok([]))
+    data = valid.config.to_dict()
+    data["output_root"] = "data/raw"
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    config = PilotConfig.from_path(path)
+    assert config.to_dict()["output_root"] == "data/raw"

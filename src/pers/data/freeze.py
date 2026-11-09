@@ -12,7 +12,7 @@ import subprocess
 
 import yaml
 
-from pers.core.paths import config_root
+from pers.core.paths import config_root, record_path
 from pers.core.config import ProtocolConfig
 from pers.core.contracts import GateDecision, SnapshotManifest, require_text, utc_datetime
 from pers.data.datasets import SCHEMAS, _exact_keys, _json, _path, _user
@@ -179,9 +179,10 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
         raise ValueError('Validation source/view mismatch')
     if set(report['candidate_counts_per_user']) != set(cohort['user_ids']):
         raise ValueError('Validation cohort mismatch')
+    validation_inputs = {_path(root, name): digest for name, digest in validation['inputs'].items()}
     for role in ('normalized_manifest', 'train_as_of_manifest'):
         parent = refs[role][0]
-        if validation['inputs'].get(str(parent)) != data[role]['sha256']:
+        if validation_inputs.get(parent) != data[role]['sha256']:
             raise ValueError('Validation parent checksum mismatch')
         config_key = 'as_of_manifest' if role == 'train_as_of_manifest' else role
         if _path(root, validation['config'][config_key]) != parent:
@@ -205,7 +206,8 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
             stream.write(body)
     publication = dict(status='complete', artifact_kind='frozen_dataset_protocol',
         contract=contract.to_dict(), created_at=datetime.now(timezone.utc).isoformat(),
-        source_context=dict(protocol_path=str(config_path), inputs_path=str(inputs_path), reference_root=str(root)),
+        source_context=dict(protocol_path=record_path(config_path, root), inputs_path=record_path(inputs_path, root),
+                            reference_root=record_path(root, root)),
         protocol_version=protocol.protocol_version, policy_versions=versions,
         cutoffs={k: v.isoformat().replace('+00:00', 'Z') for k, v in protocol.cutoffs.items()},
         gate_thresholds=dict(protocol.thresholds), research_gate='PASS',
@@ -218,7 +220,7 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
         sealed_test_scope=dict(cutoff=protocol.cutoffs['t_test'].isoformat().replace('+00:00', 'Z'),
             window_end=protocol.cutoffs['t_end'].isoformat().replace('+00:00', 'Z'),
             labels_loaded=False, label_audit_stage='P10 after G3; no Test label path at freeze'),
-        inputs=files, outputs={name: _digest(output / name) for name in copies},
+        inputs={record_path(Path(name), root): digest for name, digest in files.items()}, outputs={name: _digest(output / name) for name in copies},
         code_revision=contract.code_revision,
         source_checksums={p.relative_to(code_root).as_posix(): _digest(p)
             for folder, pattern in [('src', '*.py'), ('tests', '*.py'), ('configs', '*.yaml')]
