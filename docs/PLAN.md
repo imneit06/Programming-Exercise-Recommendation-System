@@ -1,6 +1,6 @@
 # PLAN — Tổng quan triển khai Programming Exercise Recommendation System
 
-- Phiên bản: **0.12**; cập nhật tiến độ 29/10/2026.
+- Phiên bản: **0.12**; cập nhật tiến độ 09/11/2026.
 - Mục tiêu: pipeline offline, ba Baseline, Difficulty-aware Hybrid/ablation, evaluation tái lập và demo React + Vite từ bundle chuẩn bị trước trong khung **6–7 tuần có điều kiện**.
 - Cơ sở: [PRD v0.5](PRD.md), [Architecture v0.7](ARCHITECTURE.md), [References v0.13](REFERENCES.md), [AGENTS.md](../AGENTS.md).
 
@@ -8,14 +8,17 @@
 
 ## 1. Đang ở đâu và tiếp theo làm gì
 
-**Hiện tại:** P01 hoàn thành kỹ thuật. Phase 2 đã thu pilot **50/50 users** và kiểm chứng P03–P05 theo evidence policy v1; **G1 chờ review**. Collector dùng 297/500 requests trong một invocation khoảng 10,54 phút theo phạm vi người dùng duyệt ngày 29/10. Phase 3–8 chưa bắt đầu. **Feasibility Gate PENDING**, `protocol.yaml` vẫn draft, cutoffs/ngưỡng chưa chốt.
+**Hiện tại:** P01 và pilot 50 users đã có bằng chứng kỹ thuật; G1 cho phép thu tiếp có điều kiện. Bộ **1.000 users/685.948 submission IDs** đã kiểm tra/normalize và audit phát triển. Ngày 08/11, người dùng đồng ý [phương án kiểm chứng G2](phases/PHASE-03.md#g2-verification): cutoffs 01/05–01/07–01/09/2025, ngưỡng 0,95/100/200/1.000. As-of/candidates tại hai cutoff và nhãn Validation tháng 5–6 đã có: **4.239 nhãn/255 users**, coverage ≈97,23%/97,45%, tối thiểu 7.317/7.346 candidates/user; đạt các ngưỡng định lượng đề xuất. Ngày 09/11 đã nhóm source/tests/configs/data và triển khai `freeze-data` cùng consumer guards/Validation runner bằng fixtures: **183 tests pass**. Dữ liệu hiện hành giữ nguyên; dữ liệu lịch sử lưu lossless và export/code trùng đã gỡ khỏi materialization có ZIP gốc. Dataset thật chưa freeze, chưa mở nhãn Test hoặc crawl/resume 300. Phase 4–8 chưa bắt đầu; **Gate PENDING**, protocol chính/G2 chưa khóa.
 
-**Tiếp theo:** review [kết quả pilot và gói G1](phases/PHASE-02.md#pilot-50-proposal): giới hạn evidence/coverage, phân bố nhãn, nhu cầu nguồn bổ sung và phạm vi/ngân sách thu tiếp. Thu đủ pilot không đồng nghĩa Gate PASS; dataset chính/G2 và thực nghiệm chính vẫn theo [§4.4](#gate-recovery).
+**Tiếp theo:** review [gói G2 cuối](phases/PHASE-03.md#final-g2-review) với cohort/policy/protocol/recipe cụ thể và các giới hạn. Consumer guards đã kiểm chứng bằng fixtures; sau phê duyệt G2 mới khóa protocol/dataset thật và kiểm tra run inputs. P07/P08 phải tích hợp consumer thật vào runner trước thực nghiệm chính. Bước 1 `freeze-data` hoàn thành về kỹ thuật không thay G2 đầy đủ hoặc Gate PASS; tiếp tục theo [§4.4](#gate-recovery).
 
 ### 1.1. Cách dùng bộ kế hoạch
 
 - Xem bảng dưới để chọn Phase, rồi đọc checklist tại file Phase tương ứng. Mỗi Pxx chỉ có một checklist chính.
 - PRD là nguồn yêu cầu; Architecture là nguồn thiết kế/policy; Phase mô tả cách thực hiện và kiểm chứng. Nếu có mâu thuẫn ảnh hưởng dữ liệu/mô hình/protocol, đưa ra review trước phần phụ thuộc.
+- Bố trí `src`/`tests` đã được nhóm lại ngày 09/11/2026 theo [Architecture §4](ARCHITECTURE.md#source-layout). Đường dẫn code/test trong file Phase theo checkout hiện hành; lệnh/hash trong bằng chứng lịch sử theo layout tại thời điểm chạy, được bảo toàn ở `artifacts/maintenance/source-layout-before-v1/` khi cần đối chiếu G2.
+- `configs/` đã chia nhóm hiện hành/lịch sử; dữ liệu cũ lưu lossless trong `data/archive/`. Khi tái lập run cũ cần khôi phục đường dẫn theo [config index](../configs/README.md) và [data index](../data/README.md); không sửa manifests cũ hoặc tự chạy config trong archive.
+- Artifacts hiện chia `runs/reviews/maintenance/archive`; tra [artifact index](../artifacts/README.md) và mapping cục bộ trước khi replay các đường dẫn lịch sử. Kết quả/metadata đang được pipeline dùng giữ tại chỗ, không suy tiến độ nghiên cứu hoặc Gate từ thao tác tổ chức này.
 - Trạng thái Phase: **Chưa bắt đầu → Đang làm → Chờ review → Hoàn thành**. Chỉ đổi checkbox khi có bằng chứng; không suy hoàn thành từ tuần dự kiến.
 - Khi triển khai dùng TDD cho logic domain theo AGENTS; kiểm chứng phù hợp cho tài liệu/cấu hình. Dùng skill `superpowers:executing-plans` cho gói đã được giao; duyệt tài liệu không tự cho phép code/crawl/thực nghiệm hay commit/push.
 - File Phase giữ checklist, kết luận bàn giao và run IDs/đường dẫn; artifacts giữ log, counts, hashes và báo cáo đầy đủ. Raw, handle mapping và artifacts lớn tiếp tục ngoài Git. Không thêm công cụ tracking hoặc tài liệu nhật ký riêng.
@@ -27,8 +30,8 @@
 | Phase | Trọng tâm / gói việc | Thời gian mục tiêu | Đầu ra / điều kiện kết thúc | Trạng thái |
 | --- | --- | --- | --- | --- |
 | <a id="phase-1"></a>[1](phases/PHASE-01.md) | Chuẩn bị và kiểm tra stack — P01 | Đầu tuần 1 | Môi trường Python/BPR CPU và hợp đồng tối thiểu đã kiểm chứng | Hoàn thành P01; thông tin tổ chức còn mở |
-| <a id="phase-2"></a>[2](phases/PHASE-02.md) | Pilot và tính khả thi — P02–P05 | Bắt đầu tuần 1, có thể tiếp sang tuần 2 | Smoke Test 10–20 user → kiểm tra temporal trên mẫu nhỏ → pilot 50–100 user, EDA/audit/coverage; G1 review bước thu thập tiếp, không mặc định Gate PASS | Pilot 50 users đã thu và audit P03–P05; chờ G1 |
-| <a id="phase-3"></a>[3](phases/PHASE-03.md) | Dataset chính và protocol — P06 | Mục tiêu tuần 2, theo kết quả G1 | Thu thập theo phạm vi được duyệt; G2 review dataset/protocol và Gate PASS trước khi sang thực nghiệm chính | Chưa bắt đầu |
+| <a id="phase-2"></a>[2](phases/PHASE-02.md) | Pilot và tính khả thi — P02–P05 | Bắt đầu tuần 1, có thể tiếp sang tuần 2 | Smoke Test 10–20 user → kiểm tra temporal trên mẫu nhỏ → pilot 50–100 user, EDA/audit/coverage; G1 review bước thu thập tiếp, không mặc định Gate PASS | G1 đã review/duyệt thu tiếp có điều kiện; follow-up nguồn cùng cutoff còn theo dõi |
+| <a id="phase-3"></a>[3](phases/PHASE-03.md) | Dataset chính và protocol — P06 | Mục tiêu tuần 2, theo kết quả G1 | Thu thập theo phạm vi được duyệt; G2 review dataset/protocol và Gate PASS trước khi sang thực nghiệm chính | Chờ review: dữ liệu/guards và gói đề xuất G2 đã có; chưa khóa protocol/freeze thật |
 | <a id="phase-4"></a>[4](phases/PHASE-04.md) | Profiles, evaluator và Baselines — P07–P08 | Tuần 3 | Metrics đúng trên fixture; ba Baseline chạy Validation cùng protocol | Chưa bắt đầu |
 | <a id="phase-5"></a>[5](phases/PHASE-05.md) | Hybrid, ablation và khóa cấu hình — P09 | Tuần 4 | Sáu cấu hình scoring, phân tích Validation Proficiency/band và warm/fallback, trade-off và cấu hình/analysis plan đã khóa; G3 | Chưa bắt đầu |
 | <a id="phase-6"></a>[6](phases/PHASE-06.md) | Test và phân tích kết quả — P10 | Tuần 5 | Kết quả Test theo plan đã khóa, phân tích warm/fallback, seed/bootstrap, giới hạn và artifacts tái lập | Chưa bắt đầu |
@@ -126,8 +129,8 @@ G1–G4 là mốc review, không phải bốn Feasibility Gate khác nhau. G1 qu
 | Số người/giờ mỗi tuần, deadline/rubric | Thông tin người học/giảng viên | Phase 1/P01; trước khi cam kết lịch |
 | Frontend Node/React/Vite trên Windows | Python/BPR CPU và lockfile đã kiểm chứng ở P01; frontend chưa scaffold/kiểm chứng | Phase 7/P12 |
 | Catalog/evidence policy cho metadata/verdict/Practice | **Đã duyệt v1 ngày 25/10/2026** ([Architecture §7.5](ARCHITECTURE.md#evidence-policy-v1)); còn audit lại trên pilot và coverage theo cutoff | Audit tại Phase 2/G1, xác nhận lại Phase 3/G2 |
-| Participant types ngoài hai loại train ứng viên, đội/ghost, alias/rejudge | Team và `SKIPPED` đã có quy tắc trong policy v1; còn mở VIRTUAL/OUT_OF_COMPETITION có dùng train hay không, ghost và alias | Phase 2–3/G1–G2; khóa trước Test |
-| Giá trị/đơn vị/phạm vi dataset và cửa sổ của ngưỡng gate, quy mô/cohort và cutoffs | EDA/coverage/mất nhãn từ phần phát triển; tách tiêu chí pilot và yêu cầu dataset chính khi review | Phase 2–3/G1–G2, không dựa trên Test |
+| Participant types ngoài hai loại train ứng viên, đội/ghost, alias/rejudge | Team và `SKIPPED` đã có quy tắc trong policy v1; đề xuất cuối giữ train cá nhân CONTESTANT/PRACTICE, loại explicit ghost; các loại khác giữ cho solved/first-AC, không đoán alias. Cần duyệt tại [G2 cuối](phases/PHASE-03.md#final-g2-review) | Phase 2–3/G1–G2; khóa trước Test |
+| Giá trị/đơn vị/phạm vi dataset và cửa sổ của ngưỡng gate, quy mô/cohort và cutoffs | 08/11: đồng ý phương án kiểm chứng 1.000 users, cutoffs 01/05–01/07–01/09/2025, ngưỡng 0,95/100/200/1.000; cần review bằng chứng/giới hạn và khóa chính thức, xem [Phase 3](phases/PHASE-03.md#g2-verification) | Phase 3/G2; không dùng nhãn Test |
 | q/cửa sổ/ngưỡng bằng chứng, smoothing và rating-history fallback nếu cần | Train/Validation và phân tích độ nhạy/độ phủ Architecture §11.4; giữ estimator Accepted-only | Phase 4–5/P07–P09, khóa G3 |
 | Biên band/tau, CF transform, trọng số/BPR budget, quy tắc trade-off | Validation; cùng reference estimator/band, phân tích tính khả dụng/độ nhạy band Architecture §11.4 | Phase 5/P09/G3 |
 | Nhóm user/warm-user/warm-item, policy và mẫu số fallback, kế hoạch seed/bootstrap và tổng hợp missing values | Train/Validation, bằng chứng artifact tại cutoff và metric contract; Architecture §11.5 | Phase 5/P09/G3 |

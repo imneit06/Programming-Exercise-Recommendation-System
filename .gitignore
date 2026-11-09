@@ -10,8 +10,10 @@ build/
 dist/
 
 # Local data, mappings, models and run evidence
-data/
-artifacts/
+/data/*
+!/data/README.md
+/artifacts/*
+!/artifacts/README.md
 .env
 .env.*
 !.env.example

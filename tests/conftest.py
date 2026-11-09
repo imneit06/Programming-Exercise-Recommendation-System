@@ -1,0 +1,198 @@
+"""Shared synthetic fixtures; never real research data or experimental results."""
+from datetime import datetime
+import gzip
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from pers.data.datasets import prepare
+from pers.data.temporal import prepare_as_of
+
+
+def sha(body):
+    return hashlib.sha256(body).hexdigest()
+
+
+@pytest.fixture
+def project_root():
+    return Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def inputs(tmp_path):
+    raw = tmp_path / 'raw'
+    (raw / 'responses').mkdir(parents=True)
+    problem = {'contestId': 10, 'index': 'A', 'name': 'Fixture', 'rating': 1200, 'tags': ['dp']}
+    submission = {'id': 1, 'creationTimeSeconds': 1700000000, 'problem': problem,
+                  'verdict': 'OK', 'author': {'participantType': 'PRACTICE', 'members': [{'handle': 'Alice'}]}}
+    requests = []
+
+    def add(method, result, observed='2026-01-01T00:00:00Z', params=None):
+        body = json.dumps({'status': 'OK', 'result': result}).encode()
+        compressed = gzip.compress(body)
+        index = str(len(requests))
+        (raw / 'responses' / (index + '.gz')).write_bytes(compressed)
+        requests.append({'request_id': index, 'method': method, 'params': params or {},
+                         'outcome': 'ok', 'http_status': 200, 'raw_path': 'responses/' + index + '.gz',
+                         'received_at': observed, 'sha256': sha(compressed), 'body_sha256': sha(body)})
+
+    add('user.status', [submission, submission], params={'handle': 'Alice'})
+    add('user.status', [dict(submission, verdict='WRONG_ANSWER')], '2026-01-02T00:00:00Z', {'handle': 'Alice'})
+    add('contest.list', [{'id': 10, 'startTimeSeconds': 1690000000, 'durationSeconds': 7200}])
+    add('problemset.problems', {'problems': [dict(problem, rating=3000)]})
+    manifest = {'manifest_id': 'raw-fixture', 'run_id': 'fixture', 'status': 'complete',
+                'config_hash': 'a' * 64, 'requests': requests,
+                'users': {'Alice': {'status': 'complete', 'observed_ids': [1]}}}
+    manifest_path = raw / 'manifest.json'
+    manifest_path.write_text(json.dumps(manifest))
+    archive_body = json.dumps({'status': 'OK', 'result': {'problems': [problem]}}).encode()
+    archive = tmp_path / 'snapshot.gz'
+    archive.write_bytes(gzip.compress(gzip.compress(archive_body)))
+    config = {'schema_version': '0.1', 'policy_id': 'temporal-evidence-v1',
+              'raw_manifest': str(manifest_path), 'output_root': str(tmp_path / 'processed'),
+              'snapshot_id': 'fixture', 'reference_cutoff': '2025-01-01T00:00:00Z',
+              'metadata_snapshots': [{'path': str(archive), 'timestamp': '20241116133254',
+                                      'observed_at': '2026-01-03T00:00:00Z', 'cdx_digest': 'FIXTURE',
+                                      'stored_sha256': sha(archive.read_bytes()), 'body_sha256': sha(archive_body)}]}
+    path = tmp_path / 'normalization.yaml'
+
+    def save():
+        manifest_path.write_text(json.dumps(manifest))
+        path.write_text(yaml.safe_dump(config))
+        return path
+
+    save()
+    return config, manifest, save
+
+
+
+@pytest.fixture
+def case(inputs, tmp_path):
+    config, raw, raw_save = inputs
+    raw_root = Path(config['raw_manifest']).parent
+    counter = 0
+
+    def replace(record, result):
+        body = json.dumps({'status':'OK','result':result}).encode()
+        path = raw_root/record['raw_path']
+        path.write_bytes(gzip.compress(body))
+        record.update(sha256=sha(path.read_bytes()),body_sha256=sha(body))
+
+    for record in raw['requests']:
+        if record['method']=='user.status':
+            replace(record, [])
+
+    archive = config['metadata_snapshots'][0]
+    problems = [dict(contestId=10,index=index,name='fixture',rating=1200,tags=['dp']) for index in 'ABCDE']
+
+    def event(sid=1, problem='10/A', when='2025-02-01T00:00:00Z', verdict='OK', ptype='PRACTICE', team=False):
+        cid, index = problem.split('/')
+        sub = dict(id=sid, creationTimeSeconds=int(datetime.fromisoformat(when.replace('Z','+00:00')).timestamp()),
+                   problem={'contestId':int(cid),'index':index}, verdict=verdict,
+                   author={'participantType':ptype,'members':[{'handle':'Alice'}]})
+        if team:
+            sub['author'].update(teamId=42,members=[{'handle':'Bob'},{'handle':'Alice'}])
+        record = raw['requests'][0]
+        payload = json.loads(gzip.decompress((raw_root/record['raw_path']).read_bytes()))
+        replace(record,payload['result']+[sub])
+
+    def make():
+        nonlocal counter
+        counter += 1
+        archive_body = json.dumps({'status':'OK','result':{'problems':problems}}).encode()
+        Path(archive['path']).write_bytes(gzip.compress(gzip.compress(archive_body)))
+        archive.update(stored_sha256=sha(Path(archive['path']).read_bytes()),body_sha256=sha(archive_body))
+        ids = {s['id'] for r in raw['requests'] if r['method']=='user.status'
+               for s in json.loads(gzip.decompress((raw_root/r['raw_path']).read_bytes()))['result']}
+        raw['users']['Alice']['observed_ids'] = sorted(ids)
+        config['snapshot_id'] = f'normalized-{counter}'
+        snapshot = prepare(raw_save())
+        temporal = dict(schema_version='0.1',policy_id='temporal-evidence-v1',
+            normalized_manifest=str(Path(config['output_root'])/config['snapshot_id']/'manifest.json'),
+            output_root=str(tmp_path/'asof'),view_id=f'view-{counter}',cutoff='2025-01-01T00:00:00Z',
+            observed_through='2026-01-04T00:00:00Z')
+        temporal_path = tmp_path/'temporal.yaml'
+        temporal_path.write_text(yaml.safe_dump(temporal))
+        view,_ = prepare_as_of(temporal_path)
+        policy = dict(schema_version='0.1',policy_id='temporal-evidence-v1',
+            as_of_manifest=str(tmp_path/'asof'/temporal['view_id']/'manifest.json'),
+            normalized_manifest=temporal['normalized_manifest'],window_end='2025-07-01T00:00:00Z',
+            output_root=str(tmp_path/'runs'),run_id=f'run-{counter}')
+        policy_path = tmp_path/'p04.yaml'
+        policy_path.write_text(yaml.safe_dump(policy))
+        return snapshot,view,policy_path
+
+    user = 'u_'+sha(b'Alice')[:24]
+    return user,event,make,problems,raw,replace
+
+
+
+def file_sha(path):
+    return sha(path.read_bytes())
+
+
+@pytest.fixture
+def freeze_case(case, tmp_path):
+    from pers.evaluation.labels import run_development
+    user, add, make, *_ = case
+    add(when='2024-12-01T00:00:00Z')
+    add(2, problem='10/B')
+    snapshot, train, p04 = make()
+    audit = run_development(p04)
+    p04config = yaml.safe_load(p04.read_text())
+    normalized = Path(p04config['normalized_manifest'])
+    validation = Path(p04config['output_root'])/audit['run_id']/'manifest.json'
+    temporal = yaml.safe_load((tmp_path/'temporal.yaml').read_text())
+    temporal.update(view_id='fixture-test-cutoff', cutoff='2025-07-01T00:00:00Z')
+    test_config = tmp_path/'test-cutoff.yaml'
+    test_config.write_text(yaml.safe_dump(temporal))
+    test_view, _ = prepare_as_of(test_config)
+    cohort = tmp_path/'cohort.json'
+    cohort.write_text(json.dumps(dict(schema_version='0.1', cohort_id='synthetic',
+                                     user_ids=[user], selection_basis='synthetic pre-cutoff cohort')))
+    policy = tmp_path/'study-policy.json'
+    policy.write_text(json.dumps(dict(schema_version='0.1', policy_id='synthetic-study-v1',
+                                     rules={'scope':'fixture only; not an actual scientific decision'})))
+    protocol = dict(schema_version='0.1', protocol_version='synthetic-v1', state='locked',
+        evaluation_mode='historical_temporal',
+        cutoffs=dict(t_train='2025-01-01T00:00:00Z',t_test='2025-07-01T00:00:00Z',t_end='2025-09-01T00:00:00Z'),
+        gate=dict(status='PASS',review_reference=str(tmp_path/'gate-review.json'),
+                  thresholds=dict(coverage_min=0.5,candidates_per_user_min=1,users_min=1,practice_labels_min=1)),
+        g2_review_reference=str(tmp_path/'g2-review.json'))
+    protocol_path = tmp_path/'protocol.yaml'
+    def ref(path):
+        return dict(path=str(path), sha256=file_sha(path))
+    recipe = dict(schema_version='0.1',freeze_id='synthetic-freeze',output_root=str(tmp_path/'frozen'),
+        normalized_manifest=ref(normalized),train_as_of_manifest=ref(train.views['events'].parent/'manifest.json'),
+        test_as_of_manifest=ref(test_view.views['events'].parent/'manifest.json'),
+        validation_manifest=ref(validation),cohort=ref(cohort),study_policy=ref(policy))
+    recipe_path = tmp_path/'freeze-inputs.yaml'
+    def approve():
+        protocol_path.write_text(yaml.safe_dump(protocol))
+        recipe_path.write_text(yaml.safe_dump(recipe))
+        for kind, decision, path in [('gate_review','PASS',protocol['gate']['review_reference']),
+                                     ('g2_review','APPROVED',protocol['g2_review_reference'])]:
+            Path(path).write_text(json.dumps(dict(schema_version='0.1',kind=kind,decision=decision,
+                reviewed_by='synthetic-reviewer',reviewed_at='2026-01-05T00:00:00Z',
+                protocol_sha256=file_sha(protocol_path),freeze_inputs_sha256=file_sha(recipe_path))))
+    approve()
+    return snapshot,protocol_path,recipe_path,protocol,recipe,approve
+
+
+
+@pytest.fixture
+def validation_run(freeze_case, tmp_path):
+    from pers.core.contracts import GateDecision
+    from pers.data.freeze import freeze_protocol
+    snapshot,protocol_path,inputs_path,_,recipe,_=freeze_case
+    freeze_protocol(snapshot,protocol_path,GateDecision('PASS',(),True),inputs_path=inputs_path)
+    frozen=Path(recipe['output_root'])/recipe['freeze_id']/'manifest.json'
+    config=dict(schema_version='0.1',stage='validation',protocol_path=str(protocol_path),
+        frozen_manifest=dict(path=str(frozen),sha256=file_sha(frozen)))
+    path=tmp_path/'configs/g2/validation-run.yaml'
+    path.parent.mkdir(parents=True)
+    path.write_text(yaml.safe_dump(config))
+    return path,config,freeze_case,frozen.parent

@@ -1,0 +1,24 @@
+# TEMPLATE ONLY. Requires a locked protocol and explicit bound Gate/G2 reviews.
+# Existing protocol.yaml and protocol_g2_review.yaml intentionally remain PENDING.
+# Never fill review decisions automatically or add Test-label paths here.
+schema_version: '0.1'
+freeze_id: REPLACE_WITH_NEW_FREEZE_ID
+output_root: data/frozen
+normalized_manifest:
+  path: data/processed/REPLACE_SNAPSHOT_ID/manifest.json
+  sha256: REPLACE_WITH_SHA256
+train_as_of_manifest:
+  path: data/splits/REPLACE_TRAIN_VIEW_ID/manifest.json
+  sha256: REPLACE_WITH_SHA256
+test_as_of_manifest:
+  path: data/splits/REPLACE_TEST_CUTOFF_VIEW_ID/manifest.json
+  sha256: REPLACE_WITH_SHA256
+validation_manifest:
+  path: artifacts/runs/REPLACE_VALIDATION_RUN_ID/manifest.json
+  sha256: REPLACE_WITH_SHA256
+cohort:
+  path: REPLACE_WITH_REVIEWED_COHORT_JSON
+  sha256: REPLACE_WITH_SHA256
+study_policy:
+  path: REPLACE_WITH_REVIEWED_STUDY_POLICY_JSON
+  sha256: REPLACE_WITH_SHA256

@@ -23,7 +23,7 @@
 
 **Thời điểm/phụ thuộc:** Phase 6, tuần 5; G3 và gate có hiệu lực.
 
-**Files:** hoàn thiện `evaluation.py`, `experiments.py`, test tương ứng; subcommand `test`. Output tại `artifacts/runs/<run_id>/`, không tạo số liệu trong tài liệu kế hoạch.
+**Files:** hoàn thiện `evaluation/metrics.py`, `experiments.py`, test tương ứng; subcommand `test`. Output tại `artifacts/runs/<run_id>/`, không tạo số liệu trong tài liệu kế hoạch.
 
 **Giao diện:** Test runner nhận freeze artifact, refit policy và snapshot/split IDs; từ chối hash/policy không khớp. Đầu ra `EvaluationReport` gồm per-user lists/metrics, aggregates, seed variation, paired-bootstrap intervals, counts và manifests.
 
@@ -46,8 +46,8 @@
 
 | Đường dẫn dự kiến | Trách nhiệm | Gói sở hữu |
 | --- | --- | --- |
-| `src/pers/profiles.py`, `src/pers/evaluation.py`, `tests/test_profiles_evaluation.py` | Estimator/reference band, metrics, per-user outputs và bootstrap | P07/P10 |
-| `src/pers/recommendation.py`, `src/pers/experiments.py`, `tests/test_models_experiments.py` | Shared ranking/fallback, điều phối runs và khóa trước Test | P08–P10 |
+| `src/pers/profiles.py`, `src/pers/evaluation/metrics.py`, `tests/evaluation/test_profiles_evaluation.py` | Estimator/reference band, metrics, per-user outputs và bootstrap | P07/P10 |
+| `src/pers/recommendation/service.py`, `src/pers/experiments.py`, `tests/integration/test_models_experiments.py` | Shared ranking/fallback, điều phối runs và khóa trước Test | P08–P10 |
 
 Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
 

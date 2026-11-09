@@ -1,0 +1,8 @@
+# External1000 development audit only; no main cutoffs, Test labels or Gate PASS.
+schema_version: '0.1'
+purpose: dataset_development_review
+p04_manifest: artifacts/runs/p06-external1000-practice-dev-v1/manifest.json
+protocol_path: configs/protocol.yaml
+output_root: artifacts/runs
+run_id: p06-external1000-eda-dev-v1
+gate_review: null

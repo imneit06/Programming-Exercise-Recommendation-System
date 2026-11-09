@@ -1,0 +1,16 @@
+# Approved bounded expansion after G1 review; not a locked main dataset or Gate PASS.
+# New run, one invocation only. Never resume automatically to renew the time budget.
+run_id: p06-collection300-v1
+output_root: data/raw
+seed: 42
+sample_size: 300
+sampling_contest_id: 2000
+page_size: 500
+overlap: 50
+min_interval_seconds: 2.1
+max_attempts: 3
+timeout_seconds: 30
+max_pages_per_scan: 100
+max_scans: 3
+max_requests: 2500
+max_elapsed_seconds: 5400

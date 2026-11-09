@@ -1,0 +1,8 @@
+# External1000 development audit only; no main cutoffs, Test labels or Gate PASS.
+schema_version: '0.1'
+policy_id: temporal-evidence-v1
+as_of_manifest: data/splits/p06-external1000-asof-dev-v1/manifest.json
+normalized_manifest: data/processed/p06-external1000-normalized-v1/manifest.json
+window_end: '2025-07-01T00:00:00Z'
+output_root: artifacts/runs
+run_id: p06-external1000-practice-dev-v1

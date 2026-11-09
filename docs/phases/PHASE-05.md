@@ -23,7 +23,7 @@
 
 **Thời điểm/phụ thuộc:** Phase 5, tuần 4; P08.
 
-**Files:** `models/hybrid.py`, `experiments.py`, `tests/test_models_experiments.py`; bổ sung đầu ra chẩn đoán trong `profiles.py`/`evaluation.py` và kiểm chứng tương ứng ở `tests/test_profiles_evaluation.py`; hoàn thiện `configs/profiles.yaml`, `configs/experiments.yaml`; subcommand `freeze-experiment`.
+**Files:** `models/hybrid.py`, `experiments.py`, `tests/integration/test_models_experiments.py`; bổ sung đầu ra chẩn đoán trong `profiles.py`/`evaluation/metrics.py` và kiểm chứng tương ứng ở `tests/evaluation/test_profiles_evaluation.py`; hoàn thiện `configs/profiles.yaml`, `configs/experiments.yaml`; subcommand `freeze-experiment`.
 
 **Giao diện:** Hybrid dùng cùng scoring contract P08; cấu hình ghi component toggles, estimator/band/normalizer IDs, `alpha/beta/gamma`, `tau`, budget và seed. Freeze artifact chứa config hash, tham chiếu báo cáo Validation, định nghĩa nhóm/policy fallback và danh sách run/so sánh Test được định trước.
 
@@ -50,9 +50,9 @@
 
 | Đường dẫn dự kiến | Trách nhiệm | Gói sở hữu |
 | --- | --- | --- |
-| `configs/pilot.yaml`, `configs/protocol.yaml`, `configs/profiles.yaml`, `configs/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
+| `configs/archive/smoke/pilot.yaml`, `configs/protocol.yaml`, `configs/profiles.yaml`, `configs/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
 | `src/pers/models/base.py`, `popularity.py`, `content.py`, `bpr.py`, `hybrid.py` trong cùng `src/pers/models/` | Scoring interface, ba Baseline và tổ hợp ablation | P08/P09 |
-| `src/pers/recommendation.py`, `src/pers/experiments.py`, `tests/test_models_experiments.py` | Shared ranking/fallback, điều phối runs và khóa trước Test | P08–P10 |
+| `src/pers/recommendation/service.py`, `src/pers/experiments.py`, `tests/integration/test_models_experiments.py` | Shared ranking/fallback, điều phối runs và khóa trước Test | P08–P10 |
 
 Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
 

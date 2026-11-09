@@ -3,7 +3,7 @@
 [← PLAN tổng](../PLAN.md) · [Phase 1](PHASE-01.md) · [Phase 3](PHASE-03.md)
 
 - Phiên bản bộ kế hoạch: **0.12**; cập nhật tiến độ 29/10/2026 (pilot đã thu và kiểm chứng).
-- **Trạng thái:** Đang làm. Pilot 50 users đã được duyệt, thu complete và kiểm chứng P03–P05; gói G1 chờ review. Nguồn bổ sung, ngưỡng Gate và dataset chính chưa duyệt. Gate PENDING.
+- **Trạng thái:** Pilot 50 users đã thu và kiểm chứng P03–P05. G1 đã review và người dùng duyệt bước kiểm chứng metadata → thu 300 users có giới hạn ngày 29/10; follow-up nguồn tại cùng cutoff còn theo dõi ở P06, chưa đánh dấu toàn bộ Phase hoàn tất. Ngưỡng Gate/dataset chính/G2 chưa duyệt. Gate PENDING.
 - **Cơ sở:** [PRD](../PRD.md), [Architecture](../ARCHITECTURE.md), [References](../REFERENCES.md). Đọc cùng [AGENTS.md](../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
 
@@ -23,7 +23,7 @@
 
 **Thời điểm/phụ thuộc:** Phase 2, bắt đầu tuần 1 và điều chỉnh trong tuần 1–2 theo kết quả Smoke Test/pilot; P01.
 
-**Files:** `ingestion.py`, `tests/test_ingestion.py`, `configs/pilot.yaml`, bổ sung subcommand `collect` trong `cli.py`.
+**Files:** `data/ingestion.py`, `tests/data/test_ingestion.py`, `configs/archive/smoke/pilot.yaml`, bổ sung subcommand `collect` trong `cli.py`.
 
 **Giao diện:** `collect(config_path: Path) -> RawManifest`. Input gồm phạm vi endpoint/handles, seed và checkpoint; output chứa raw paths, request params, received time, checksum, số trang, lỗi và trạng thái `running/complete/partial/failed`.
 
@@ -33,7 +33,7 @@
 - [x] **Ngay sau Smoke Test, kiểm tra temporal feasibility trên mẫu nhỏ trước khi mở rộng crawl:** chọn một số bài/submissions từ dữ liệu đã thu và cutoff quá khứ thuộc phần phát triển, không dùng cửa sổ Test dự kiến. Dùng phần tối thiểu của P03/P04 để đối chiếu nguồn bằng chứng theo bảng dưới; chưa cần hoàn thiện toàn bộ pipeline hoặc train mô hình.
 - [x] Chỉ tăng lên pilot 50–100 user khi collector đạt và kiểm tra temporal sơ bộ có cơ sở để tiếp tục: có nguồn/quy tắc tái dựng trên mẫu cho dữ liệu bắt buộc, trường hợp thiếu bằng chứng được loại bảo thủ và còn dữ liệu/candidates có thể dùng để kiểm chứng tiếp. Loại hết dữ liệu cần thiết không được coi là đã chứng minh khả thi. Nếu còn trở ngại chặn protocol chưa có hướng xử lý có cơ sở, dừng tăng quy mô, ghi nguyên nhân và đề xuất thu bổ sung có mục tiêu để kiểm chứng/review; không crawl rộng hơn chỉ với hy vọng dữ liệu nhiều sẽ giải quyết được thiếu evidence.
 - [x] Sau bước kiểm tra temporal sơ bộ, thu pilot 50–100 user theo sampling policy/seed; ghi tỷ lệ hoàn tất, thời gian/request/trang, lỗi và độ đầy đủ quan sát được. User của Smoke Test có thể được tính trong pilot nếu cùng sampling/policy và dữ liệu đạt kiểm tra; báo số user duy nhất, không cộng trùng. Không tải source code/toàn văn đề. Đợt 29/10: 50/50 complete, kết quả ở §5.
-- [x] Kiểm chứng bằng `python -m pytest tests/test_ingestion.py -q` và `python -m pers.cli collect --config configs/pilot.yaml`; thử gián đoạn/tiếp tục trên cùng crawl để đối chiếu checkpoint và raw manifest.
+- [x] Kiểm chứng bằng `python -m pytest tests/data/test_ingestion.py -q` và `python -m pers.cli collect --config configs/archive/smoke/pilot.yaml`; thử gián đoạn/tiếp tục trên cùng crawl để đối chiếu checkpoint và raw manifest.
 
 **Bàn giao P02 và evidence policy — cập nhật 26/10/2026:**
 
@@ -57,11 +57,11 @@ Collector và 24 ingestion tests đã được kiểm chứng trong suite 62 tes
 - [x] **Nạp snapshot metadata:** đọc `artifacts/runs/p02-temporal-evidence-02/wayback-snapshot.gz` (gzip hai lớp: lớp lưu trữ và Content-Encoding gốc). Kiểm tra SHA-256 body đã giải mã = `e2d27a57c070df673c37184f5ac9c9361b30dab84aadbefaed5f2fb1bda7850b`; ghi snapshot ID, timestamp `20241116133254`, digest CDX `L45FXBJKMAZ74GPMG5X2SJV5VZWJ5H4Y` vào provenance. Không tải lại Wayback khi chưa cần snapshot khác.
 - [x] **Policy file:** thêm khai báo `temporal-evidence-v1` (YAML) để `normalize/build_as_of/build_candidates/build_labels` áp dụng cùng policy; candidates lấy policy đã ghim trong `AsOfDataset`, nhánh labels nhận `policy_path`. Không tự điền cutoffs hay ngưỡng Gate vào `configs/protocol.yaml`; file đó giữ `draft`.
 
-  Config normalize/as-of nằm ở `configs/normalization.yaml`, `configs/temporal.yaml`; audit candidates/labels dùng `configs/candidates_labels.yaml`. Không chạy lại các snapshot đã công bố chỉ để thay đường dẫn.
+  Config normalize/as-of nằm ở `configs/archive/smoke/normalization.yaml`, `configs/archive/smoke/temporal.yaml`; audit candidates/labels dùng `configs/archive/smoke/candidates_labels.yaml`. Không chạy lại các snapshot đã công bố chỉ để thay đường dẫn.
 - [x] **P03 theo TDD**, ngoài ba test đã có tên ở P03: viết thêm `test_metadata_comes_from_latest_snapshot_before_cutoff` (bài không có trong snapshot không có metadata tại `t`; catalog hiện tại không được đọc cho `t`) và `test_snapshot_after_cutoff_is_rejected`. Xác nhận test thất bại đúng lý do trước khi hiện thực.
 - [x] **P04 theo TDD**, ngoài sáu test đã có tên ở P04: `test_practice_confirmed_requires_contest_end_and_snapshot_membership`, `test_unfinished_contest_is_excluded_and_gym_is_unknown`, `test_team_ac_blocks_candidate_but_is_not_positive` và `test_skipped_is_not_accepted`. Lý do loại dùng tên cố định: `metadata_unverified_at_cutoff`, `practice_unknown`, `practice_excluded`, `ambiguous_team_first_ac`.
 - [x] **Chạy trên mẫu smoke** với cutoff minh họa `2025-01-01T00:00:00Z` (cutoff phát triển, không phải `t_train/t_test/t_end`) và cửa sổ phát triển 2025-01-01 → 2025-07-01. Xuất: `N_catalog`, ba nhóm Practice, `N_global_candidates`, Candidate Coverage, số bài loại theo từng lý do, candidates mỗi user, số nhãn Practice và user có nhãn; kèm bản phân tích độ nhạy P3 (loại cặp có `SKIPPED`). Run đầu giữ nguyên ở `artifacts/runs/p04-smoke-policy-v1/`; bản bàn giao sau review ở `artifacts/runs/p04-smoke-policy-v1-03/`. Kết quả chỉ dùng cho phát triển: tại G2, cửa sổ Test phải nằm ngoài cửa sổ trên hoặc loại 10 user smoke khỏi Test (mục P06), và không chọn `t_test` dựa trên số nhãn ở đây.
-- [x] **Báo cáo để review mở pilot:** còn candidates và nhãn dùng được trên mẫu, đã đối chiếu raw độc lập và ghi bằng chứng P04 bên dưới. Checkbox "Chỉ tăng lên pilot 50–100 user" chỉ xác nhận cơ sở kỹ thuật; **việc crawl pilot** vẫn chưa thực hiện, còn chờ review lịch theo Phase 2 §6.2 và chủ dự án duyệt `configs/pilot.yaml`, gồm contest chọn cohort kết thúc trước `t_train` dự kiến (P5). Contest 2000 (2024-08-13) chỉ hợp lệ khi `t_train` sau mốc đó; không suy thành G1/G2 hoặc Gate PASS.
+- [x] **Báo cáo để review mở pilot:** còn candidates và nhãn dùng được trên mẫu, đã đối chiếu raw độc lập và ghi bằng chứng P04 bên dưới. Checkbox "Chỉ tăng lên pilot 50–100 user" chỉ xác nhận cơ sở kỹ thuật; **việc crawl pilot** vẫn chưa thực hiện, còn chờ review lịch theo Phase 2 §6.2 và chủ dự án duyệt `configs/archive/smoke/pilot.yaml`, gồm contest chọn cohort kết thúc trước `t_train` dự kiến (P5). Contest 2000 (2024-08-13) chỉ hợp lệ khi `t_train` sau mốc đó; không suy thành G1/G2 hoặc Gate PASS.
 
 **Nội dung kiểm tra temporal sơ bộ trên mẫu Smoke Test:**
 
@@ -80,30 +80,30 @@ Collector và 24 ingestion tests đã được kiểm chứng trong suite 62 tes
 
 **Thời điểm/phụ thuộc:** Phase 2, tuần 1–2; bắt đầu phần tối thiểu ngay khi P02 có raw Smoke Test để kiểm tra temporal trước khi tăng crawl, rồi hoàn thiện trên pilot. Không yêu cầu P02 đã thu đủ 50–100 user mới bắt đầu P03. Hoàn thiện độ bền pipeline tại P06 trong Phase 3.
 
-**Files:** `datasets.py`, `temporal.py`, `tests/test_temporal.py`; subcommand `prepare`.
+**Files:** `data/datasets.py`, `data/temporal.py`, `tests/data/test_temporal.py`; subcommand `prepare`.
 
 **Giao diện:** `normalize(raw: RawManifest, policy_path: Path) -> SnapshotManifest`; `build_as_of(snapshot: SnapshotManifest, cutoff: datetime, policy_path: Path) -> tuple[AsOfDataset, TemporalAudit]`.
 
 - [x] Viết/chạy `test_future_metadata_is_not_backdated`, `test_rejudged_verdict_does_not_rewrite_history` và `test_appending_future_events_preserves_as_of_view`: metadata hiện tại không backdate; verdict đã quan sát trước cutoff không bị ghi đè bằng rejudge muộn; verdict chỉ có lúc crawl được đánh dấu proxy theo policy v1 và giới hạn observation boundary. Thêm sự kiện tương lai không đổi view tại cutoff.
 - [x] Chuẩn hóa submission ID, `(contestId, index)`, user aliases có bằng chứng, participant/team flags và versioned metadata/verdict; trường thiếu giữ missing flag. Không xóa loại submission ngoài phạm vi train khỏi raw/nhánh kiểm tra Accepted.
 - [x] Tạo view UTC phân biệt event/available/observed time; xuất audit trường được giữ/loại, uncertainty và source references. Việc đọc timestamp lịch sử để tái dựng phải theo evidence policy đã kiểm chứng, không sửa observed time.
-- [x] Kiểm chứng bằng `python -m pytest tests/test_temporal.py -q`, `python -m pers.cli prepare --config configs/normalization.yaml` (chuẩn hóa đã chạy) và `python -m pers.cli prepare --as-of --config configs/temporal.yaml`; đối chiếu raw/processed counts, trùng khóa, missing fields và dữ liệu bị loại theo lý do. Không dùng `pilot.yaml` của collector cho hai bước prepare.
+- [x] Kiểm chứng bằng `python -m pytest tests/data/test_temporal.py -q`, `python -m pers.cli prepare --config configs/archive/smoke/normalization.yaml` (chuẩn hóa đã chạy) và `python -m pers.cli prepare --as-of --config configs/archive/smoke/temporal.yaml`; đối chiếu raw/processed counts, trùng khóa, missing fields và dữ liệu bị loại theo lý do. Không dùng `pilot.yaml` của collector cho hai bước prepare.
 
 **Đầu ra:** processed pilot và as-of views/audit có thể truy vết. Consumer chỉ đọc snapshot đã công bố hoàn tất, một pipeline writer quản lý dữ liệu làm việc.
 
 **Bằng chứng phần chuẩn hóa — 26/10/2026:**
 
-- Phạm vi người dùng giao: chỉ bước chuẩn hóa trước khi xây views/candidates/labels. `src/pers/datasets.py` cung cấp `normalize(raw, policy_path)` và `prepare`; chạy `python -m pers.cli prepare --config configs/normalization.yaml`. Dùng config riêng thay vì mở rộng `pilot.yaml` (cấu hình collector được khóa theo run); không sửa `configs/protocol.yaml`.
+- Phạm vi người dùng giao: chỉ bước chuẩn hóa trước khi xây views/candidates/labels. `src/pers/data/datasets.py` cung cấp `normalize(raw, policy_path)` và `prepare`; chạy `python -m pers.cli prepare --config configs/archive/smoke/normalization.yaml`. Dùng config riêng thay vì mở rộng `pilot.yaml` (cấu hình collector được khóa theo run); không sửa `configs/protocol.yaml`.
 - Snapshot `data/processed/p03-smoke-policy-v1-02/`: 10 user, đủ 7.076 submission IDs; 15.161 phiên bản/lần quan sát submission từ các trang/lượt quét khác nhau. Khử trùng trong cùng quan sát, kiểm tra tập ID theo từng user và toàn run. Không cộng các phiên bản thành số tương tác; consumer temporal sau này phải chọn phiên bản theo policy.
 - Sáu bảng Parquet: `user_aliases`, `submission_versions`, `submission_observations`, `problem_versions`, `contest_versions`, `rating_changes`. Bảng alias có handle thật và chỉ lưu cục bộ; không suy gộp alias đổi tên. Có 11.474 dòng catalog hiện tại và 9.939 dòng Wayback; phân biệt rõ nguồn và available/observed time. Verdict hiện tại giữ uncertainty về availability; team/loại hoạt động ngoài phạm vi vẫn được giữ.
 - Kiểm tra độc lập offline tại `artifacts/runs/p03-normalization-01/verify.py`; kết quả `verification-p03-smoke-policy-v1-02.json`: raw/output checksums và liên kết bảng PASS, 235 team submissions và 50 `SKIPPED` theo ID duy nhất khớp audit P02. Không backdate available time của metadata hiện tại/verdict. Snapshot lần chạy đầu giữ nguyên ở `p03-smoke-policy-v1/`, không ghi đè.
-- `tests/test_datasets.py` kiểm tra version/dedup, nguồn metadata, hai lớp gzip, team attribution theo request user, missing fields, integrity/path containment, completeness từng user, snapshot tương lai, policy chưa hỗ trợ, tính bất biến và CLI. Tại thời điểm bàn giao riêng phần chuẩn hóa chưa có tests temporal/as-of; phần đó đã được bổ sung ở bàn giao tiếp theo bên dưới. Không tạo candidates/labels, tính Candidate Coverage, chọn tham số hay mở Gate.
+- `tests/data/test_datasets.py` kiểm tra version/dedup, nguồn metadata, hai lớp gzip, team attribution theo request user, missing fields, integrity/path containment, completeness từng user, snapshot tương lai, policy chưa hỗ trợ, tính bất biến và CLI. Tại thời điểm bàn giao riêng phần chuẩn hóa chưa có tests temporal/as-of; phần đó đã được bổ sung ở bàn giao tiếp theo bên dưới. Không tạo candidates/labels, tính Candidate Coverage, chọn tham số hay mở Gate.
 - Lần kiểm chứng phần chuẩn hóa: `python -m pytest -q` **77 passed**, gồm 15 tests chuẩn hóa mới và 62 tests trước đó; `git diff --check` đạt. Review độc lập không có lỗi Important/Critical trong phạm vi này. Hai lưu ý để hoàn thiện sau: `train_eligible_type` chỉ là cờ theo loại/team (consumer còn phải kiểm tra attribution); thống kê missing metadata và phân tầng loại hoạt động đầy đủ thuộc phần audit/EDA còn lại.
 
 **Bàn giao P03 as-of/audit — 26/10/2026:**
 
 - `build_as_of(snapshot, cutoff, policy_path)` và CLI `prepare --as-of` đọc snapshot chuẩn hóa đã công bố, kiểm tra contract/checksums, rồi xuất `events.parquet`, `problems.parquet`, `contests.parquet`, `temporal-audit.json` và manifest công bố cuối. `AsOfDataset` chỉ nhận ba viewpaths; không chứa labels hoặc đường dẫn snapshot không lọc.
-- Config phát triển `configs/temporal.yaml` giữ cutoff minh họa 01/01/2025 và observation boundary cố định 25/10/2026 23:59:59 UTC để không tự dùng crawl mới hơn. Metadata chọn **một catalog Wayback gần nhất trước cutoff**, không fallback từng bài sang snapshot cũ hoặc catalog hiện tại. Ngày observed của metadata giữ nguyên.
+- Config phát triển `configs/archive/smoke/temporal.yaml` giữ cutoff minh họa 01/01/2025 và observation boundary cố định 25/10/2026 23:59:59 UTC để không tự dùng crawl mới hơn. Metadata chọn **một catalog Wayback gần nhất trước cutoff**, không fallback từng bài sang snapshot cũ hoặc catalog hiện tại. Ngày observed của metadata giữ nguyên.
 - Verdict có phiên bản đã quan sát trước cutoff dùng phiên bản đó; nếu không có, dùng bản quan sát mới nhất trong boundary làm proxy theo P3 đã duyệt, giữ `available_time` chưa biết và uncertainty. Events được khử trùng theo user–submission; team/mọi participant type vẫn giữ cho nhánh lịch sử. `train_activity_eligible` cần attribution xác minh, cá nhân, không ghost và loại CONTESTANT/PRACTICE; đây không phải nhãn Accepted hoặc bằng chứng đủ metadata.
 - View cuối `data/splits/p03-asof-smoke-v1-02/` giữ **4.747 events**; gộp 5.553 lần quan sát lặp, loại 4.861 observation rows có event tại/sau cutoff, đối chiếu tổng 15.161 rows. Mọi events giữ lại đều dùng verdict proxy. Có 18 team events và 42 `SKIPPED` trước cutoff; không nhầm với 235 team/50 `SKIPPED` của toàn lịch sử smoke. Bản đầu `p03-asof-smoke-v1` giữ nguyên để truy vết, không dùng làm bàn giao sau sửa lỗi biên.
 - Metadata gồm **9.939 bài**, 246 bài thiếu rating và 205 bài tags rỗng; 11.474 dòng catalog hiện tại không được dùng. Calendar giữ 1.801 contest có trong snapshot và bắt đầu trước cutoff, kèm cờ nguồn calendar; **chưa xác nhận Practice Availability hoặc tạo candidates**. User aliases, current rating history và contest name không đưa vào views. Nguồn calendar hiện tại là bằng chứng hỗ trợ P2, không chứng minh biết chính xác lịch sử lịch contest.
@@ -117,22 +117,22 @@ Collector và 24 ingestion tests đã được kiểm chứng trong suite 62 tes
 
 **Thời điểm/phụ thuộc:** Phase 2, tuần 1–2; sau phần tối thiểu của P03, kiểm tra candidate/first AC/Practice trên mẫu Smoke Test trước khi tăng crawl, rồi hoàn thiện trên pilot.
 
-**Files:** `candidates.py`, `labels.py`, `tests/test_candidates_labels.py`; khai báo `CandidateSet`/`LabelSet` trong `contracts.py`.
+**Files:** `recommendation/candidates.py`, `evaluation/labels.py`, `tests/integration/test_candidates_labels.py`; khai báo `CandidateSet`/`LabelSet` trong `core/contracts.py`.
 
 **Giao diện:** `build_candidates(as_of: AsOfDataset, user_id: str, filters: RecommendationRequest | None) -> CandidateSet`; `build_labels(snapshot: SnapshotManifest, cutoff: datetime, window_end: datetime, candidates: CandidateSet, policy_path: Path) -> LabelSet`. Nhánh labels được quyền đọc lịch sử mọi loại đến hết cửa sổ; quyền đó không truyền sang candidate/profile/scorer.
 
 - [x] Viết/chạy `test_contest_ac_before_cutoff_excludes_problem`, `test_future_contest_ac_blocks_practice_label_not_candidate` và `test_first_practice_ac_is_positive`: kiểm tra đúng ba trường hợp đầu bảng Architecture §8.2.
 - [x] Viết/chạy `test_unknown_practice_availability_is_ineligible`, `test_nontraining_type_ac_still_counts` và `test_ambiguous_team_or_first_ac_is_not_assumed_practice`: bài chưa có bằng chứng Practice không vào candidates; first AC mọi loại vẫn được xét dù loại đó không dùng train.
 - [x] Hiện thực history index trước cutoff và label index riêng; lặp AC không tạo nhiều positives. Giữ bài thử thất bại nhưng chưa AC; không loại candidate bằng một AC trong tương lai.
-- [x] Kiểm chứng bằng `python -m pytest tests/test_candidates_labels.py -q`; xuất candidate/label IDs và exclusion reasons cho cửa sổ phát triển smoke, đối chiếu độc lập trực tiếp với raw. Kiểm chứng lại trên pilot sau khi phạm vi thu thập được duyệt.
+- [x] Kiểm chứng bằng `python -m pytest tests/integration/test_candidates_labels.py -q`; xuất candidate/label IDs và exclusion reasons cho cửa sổ phát triển smoke, đối chiếu độc lập trực tiếp với raw. Kiểm chứng lại trên pilot sau khi phạm vi thu thập được duyệt.
 
 **Đầu ra:** candidate/label policy tối thiểu đủ kiểm tra gate; chưa tự quyết định mapping team/loại hoạt động còn mở.
 
 **Bàn giao P04 tối thiểu — 26/10/2026:**
 
-- `candidates.py` chỉ đọc ba views giới hạn theo cutoff, xác minh manifest/checksums, áp Practice policy P2 và yêu cầu rating; tags rỗng vẫn được giữ theo fallback đã thiết kế. Mọi Accepted trước cutoff, kể cả team/VIRTUAL/OUT_OF_COMPETITION/MANAGER, đều loại bài đã giải. Thử thất bại chưa AC vẫn có thể là candidate. Filters tạm nhận mapping tags/rating; adapter `RecommendationRequest` đầy đủ thuộc P11, không thêm giao diện hoặc mô hình.
-- `labels.py` là nhánh riêng đọc normalized history trong window, xét first AC trên mọi loại, giao candidates rồi mới xác nhận Practice; team/ghost hoặc first-time tie mơ hồ không thành nhãn. Cửa sổ `[01/01/2025, 01/07/2025)` chỉ là phát triển. Kiểm tra window end không vượt frozen observation boundary **và** thời điểm user.status thành công của từng user trong boundary; thiếu lịch sử quan sát không được báo là cửa sổ đủ dữ liệu.
-- CLI `python -m pers.cli audit-practice --config configs/candidates_labels.yaml`. Output cuối `artifacts/runs/p04-smoke-policy-v1-03/`: thư mục `candidates/` tách khỏi `labels/`, `report.json` và manifest công bố cuối; từ chối ghi đè run đã tồn tại. Không đưa đường dẫn nhãn cho trainer/profile/scorer/service.
+- `recommendation/candidates.py` chỉ đọc ba views giới hạn theo cutoff, xác minh manifest/checksums, áp Practice policy P2 và yêu cầu rating; tags rỗng vẫn được giữ theo fallback đã thiết kế. Mọi Accepted trước cutoff, kể cả team/VIRTUAL/OUT_OF_COMPETITION/MANAGER, đều loại bài đã giải. Thử thất bại chưa AC vẫn có thể là candidate. Filters tạm nhận mapping tags/rating; adapter `RecommendationRequest` đầy đủ thuộc P11, không thêm giao diện hoặc mô hình.
+- `evaluation/labels.py` là nhánh riêng đọc normalized history trong window, xét first AC trên mọi loại, giao candidates rồi mới xác nhận Practice; team/ghost hoặc first-time tie mơ hồ không thành nhãn. Cửa sổ `[01/01/2025, 01/07/2025)` chỉ là phát triển. Kiểm tra window end không vượt frozen observation boundary **và** thời điểm user.status thành công của từng user trong boundary; thiếu lịch sử quan sát không được báo là cửa sổ đủ dữ liệu.
+- CLI `python -m pers.cli audit-practice --config configs/archive/smoke/candidates_labels.yaml`. Output cuối `artifacts/runs/p04-smoke-policy-v1-03/`: thư mục `candidates/` tách khỏi `labels/`, `report.json` và manifest công bố cuối; từ chối ghi đè run đã tồn tại. Không đưa đường dẫn nhãn cho trainer/profile/scorer/service.
 - Catalog theo P1: `N_catalog=9.939`; Practice confirmed/unknown/excluded = **9.939/0/0** theo rule P2; 246 bài confirmed thiếu rating. `N_global_candidates=9.693`; **Candidate Coverage = 9.693 / 9.939 ≈ 97,52%**. Mẫu số là toàn catalog snapshot trước lọc Practice/rating/user, **không** là catalog thực tế đầy đủ ngày 01/01/2025. Các bài xuất hiện giữa snapshot 16/11/2024 và cutoff không nằm trong mẫu số; phải công bố giới hạn này, không dùng tỷ lệ trên để khẳng định đã bao phủ toàn nền tảng.
 - Tổng 94.955 cặp user–candidate, mỗi user 9.077–9.693 bài; **178 nhãn dương ở 6/10 user**. Nhãn dùng verdict/participantType proxy trong boundary theo policy v1; "first AC" có điều kiện trên phạm vi lịch sử thu được, không chứng minh nền tảng chưa từng xóa hoặc rejudge submission. Label exclusion counts là **cặp user–problem**, không cộng với số bài global: 377 `metadata_unverified_at_cutoff`, 1.978 `not_candidate_at_cutoff`, 262 `no_accepted_in_observed_window`.
 - Sensitivity `SKIPPED`: candidates chỉ loại cặp có SKIPPED **trước cutoff**, còn 94.942 cặp; nhánh evaluator loại nhãn nếu cặp có SKIPPED trước window end, còn 177 positives. Không dùng SKIPPED tương lai để lọc candidates/negative samples ở quá khứ. Đây là sensitivity counts, chưa phải kết quả ranking.
@@ -145,7 +145,7 @@ Collector và 24 ingestion tests đã được kiểm chứng trong suite 62 tes
 
 **Thời điểm/phụ thuộc:** Phase 2, mục tiêu review trong tuần 1–2 sau P02–P04. Kế thừa bảng evidence temporal sơ bộ sau Smoke Test và kiểm tra lại ở quy mô pilot, không coi bước nhỏ đã thay cho audit/gate đầy đủ. Nếu thiếu bằng chứng, đề xuất thu thập bổ sung để kiểm chứng và báo ảnh hưởng tới lịch; không ép kết luận Gate để kịp mốc.
 
-**Files:** `pilot.py`, `tests/test_pilot.py`, các policy/ngưỡng ứng viên trong config; subcommand `pilot`.
+**Files:** `evaluation/pilot.py`, `tests/evaluation/test_pilot.py`, các policy/ngưỡng ứng viên trong config; subcommand `pilot`.
 
 **Giao diện:** `analyze_pilot(snapshot: SnapshotManifest, config_path: Path) -> PilotReport`; `check_gate(report: PilotReport, config_path: Path) -> GateDecision`. Hàm gate kiểm tra bằng chứng/ngưỡng/review record, không tự cấp phê duyệt khoa học.
 
@@ -154,11 +154,11 @@ Collector và 24 ingestion tests đã được kiểm chứng trong suite 62 tes
 - [x] Xuất `N_catalog`, confirmed/unknown/excluded, `N_global_candidates`, membership chưa rõ, nguyên nhân loại và ảnh hưởng lên ứng viên/user/nhãn trong scope snapshot đã ghim. Dùng `CandidateCoverage = N_global_candidates / N_catalog`; mẫu số không đáng tin hoặc bằng 0 thì N/A. Không đổi thành tỷ lệ trên tập Practice đã xác minh; chưa chứng minh catalog thực tế tại cutoff đầy đủ.
 - [ ] Khảo sát thêm nguồn chính thức theo Architecture §7.3 để cải thiện bằng chứng trên cùng cutoff/catalog; ghi số bài xác minh thêm và chi phí. Không nới Practice Availability hoặc dùng sự kiện sau cutoff làm bằng chứng cho trước cutoff.
 - [x] Viết/chạy `test_coverage_partition_and_primary_reasons_reconcile`, `test_gate_missing_review_is_pending` và `test_failed_gate_never_changes_protocol`: ba nhóm Practice phân hoạch catalog xác minh được, nguyên nhân chính không đếm trùng, thiếu ngưỡng/review không PASS, gate lỗi không bật Prospective hay dùng metadata hiện tại. Regression test giữ REVIEW_REQUIRED có sẵn, không tự hạ về PENDING.
-- [x] Kiểm chứng bằng `python -m pytest tests/test_pilot.py -q` và `python -m pers.cli pilot --config configs/pilot_analysis.yaml` (config riêng, không thay `pilot.yaml` của collector). Đã chuẩn bị **gói review sơ bộ từ smoke**, chưa phải G1 đã review hoặc kết luận đủ pilot. Các giá trị/đơn vị/phạm vi ngưỡng còn để mở; không chọn ngưỡng theo trực giác.
+- [x] Kiểm chứng bằng `python -m pytest tests/evaluation/test_pilot.py -q` và `python -m pers.cli pilot --config configs/archive/smoke/pilot_analysis.yaml` (config riêng, không thay `pilot.yaml` của collector). Đã chuẩn bị **gói review sơ bộ từ smoke**, chưa phải G1 đã review hoặc kết luận đủ pilot. Các giá trị/đơn vị/phạm vi ngưỡng còn để mở; không chọn ngưỡng theo trực giác.
 
 **Bàn giao P05 trên smoke — 26/10/2026:**
 
-- `pilot.py`/CLI `pilot` chỉ đọc artifacts đã công bố; đầu ra cuối ở `artifacts/runs/p05-smoke-analysis-v1-02/` gồm `report.json`, `review.md`, manifest; run đầu giữ nguyên, không ghi đè. Đây là scope `smoke_development_review`, không hỗ trợ tự khai Gate PASS hay mở main experiment. `configs/protocol.yaml` giữ nguyên draft, các cutoff/ngưỡng null.
+- `evaluation/pilot.py`/CLI `pilot` chỉ đọc artifacts đã công bố; đầu ra cuối ở `artifacts/runs/p05-smoke-analysis-v1-02/` gồm `report.json`, `review.md`, manifest; run đầu giữ nguyên, không ghi đè. Đây là scope `smoke_development_review`, không hỗ trợ tự khai Gate PASS hay mở main experiment. `configs/protocol.yaml` giữ nguyên draft, các cutoff/ngưỡng null.
 - Cohort kế thừa 10 handles được lấy mẫu có seed từ contest 2000 trong P02, chuyển sang internal IDs; đây là convenience sample tại thời điểm crawl, có selection bias. Giữ cả 10 user trong EDA, không chọn cohort theo nhãn tương lai. Lịch sử EDA chỉ lấy events trước cutoff 01/01/2025 và metadata Wayback như P03; nhãn 01/01–01/07 chỉ là audit phát triển riêng của P04.
 - EDA mọi loại hoạt động: **4.747 submissions**, **2.273 cặp user–problem đã thử**, **2.058 cặp đã Accepted**. Micro problem-level acceptance = 2.058/2.273 ≈ **90,54%**; macro theo user ≈ **78,41%**. Số submissions trung bình theo cặp ≈ **2,0884**, macro trung bình theo user ≈ **2,0129**. Đây là mô tả lịch sử đã chọn, gồm cả lượt nộp sau Accepted; không phải xác suất giải một bài khuyến nghị hoặc số lần cần để giải thành công.
 - Phạm vi cá nhân CONTESTANT + PRACTICE hợp lệ có 4.637 submissions, 2.220 cặp đã thử và 2.022 cặp AC; team/loại khác báo riêng. Một bài xuất hiện ở Contest và Practice chỉ đếm một lần trong union. Rating thiếu, metadata không có trong snapshot, tags null/rỗng được tách; tag nhiều chủ đề dùng full membership nên nhóm tags chồng lặp, không cộng thành tổng cặp duy nhất.
@@ -185,18 +185,18 @@ Ghi riêng quyết định review G1 và trạng thái Feasibility Gate `PENDING
 
 | Đường dẫn dự kiến | Trách nhiệm | Gói sở hữu |
 | --- | --- | --- |
-| `configs/pilot.yaml`, `configs/protocol.yaml`, `configs/profiles.yaml`, `configs/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
-| `src/pers/ingestion.py`, `tests/test_ingestion.py` | Client batch, limiter, retry/checkpoint và phân trang | P02 |
-| `src/pers/datasets.py`, `src/pers/temporal.py`, `tests/test_temporal.py` | Raw → versioned snapshot → views as-of và temporal audit | P03/P06 |
-| `configs/normalization.yaml`, `configs/temporal.yaml`, `tests/test_datasets.py` | Config chuẩn hóa/evidence và as-of đã hiện thực; configs pilot dùng hậu tố `_pilot50` để không sửa runs smoke | P03 |
-| `src/pers/candidates.py`, `src/pers/labels.py`, `tests/test_candidates_labels.py` | Candidate policy và hai chỉ mục Accepted tách theo mục đích | P04 |
-| `src/pers/pilot.py`, `tests/test_pilot.py` | EDA, coverage và kiểm tra gate theo cấu hình đã review | P05/P06 |
+| `configs/archive/smoke/pilot.yaml`, `configs/protocol.yaml`, `configs/profiles.yaml`, `configs/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
+| `src/pers/data/ingestion.py`, `tests/data/test_ingestion.py` | Client batch, limiter, retry/checkpoint và phân trang | P02 |
+| `src/pers/data/datasets.py`, `src/pers/data/temporal.py`, `tests/data/test_temporal.py` | Raw → versioned snapshot → views as-of và temporal audit | P03/P06 |
+| `configs/archive/smoke/normalization.yaml`, `configs/archive/smoke/temporal.yaml`, `tests/data/test_datasets.py` | Config chuẩn hóa/evidence và as-of đã hiện thực; configs pilot dùng hậu tố `_pilot50` để không sửa runs smoke | P03 |
+| `src/pers/recommendation/candidates.py`, `src/pers/evaluation/labels.py`, `tests/integration/test_candidates_labels.py` | Candidate policy và hai chỉ mục Accepted tách theo mục đích | P04 |
+| `src/pers/evaluation/pilot.py`, `tests/evaluation/test_pilot.py` | EDA, coverage và kiểm tra gate theo cấu hình đã review | P05/P06 |
 
 Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
 
 ## 5. Trạng thái bàn giao và bước tiếp theo
 
-Tiếp theo: người dùng review gói G1 từ pilot đã thu và kiểm chứng P03–P05. Ngày 29/10, người dùng đã duyệt 50 users/500 requests/một invocation 30 phút; lần chạy hoàn tất trong cap. Chưa duyệt thu thêm, dataset chính hoặc G1/G2; không chạy mô hình chính, tự chốt Gate thresholds hoặc Test.
+Sau review G1, ngày 29/10 người dùng duyệt metadata audit rồi đợt thu 300 có giới hạn; đợt đó gián đoạn do checkpoint Windows và được giữ nguyên. Cập nhật 05/11: người dùng cung cấp bộ 1.000 users và duyệt tích hợp; đã normalize/audit/EDA phát triển tại [Phase 3/P06](PHASE-03.md#external1000), không resume 300. Đây chưa là phê duyệt dataset chính/G2 hoặc Gate PASS. Các báo cáo smoke/pilot cũ giữ nguyên trạng thái tại thời điểm công bố.
 
 <a id="pilot-50-proposal"></a>
 
@@ -206,7 +206,7 @@ Người dùng cho biết còn khoảng **6 tuần**; chưa xác nhận ngày n�
 
 | Hạng mục | Đề xuất cụ thể | Cơ sở / giới hạn |
 | --- | --- | --- |
-| Config và run | `configs/pilot_50.yaml`, run mới `p02-pilot50-v1` | **Đã được người dùng duyệt 29/10**; giữ nguyên smoke và các artifacts đã công bố |
+| Config và run | `configs/archive/pilot50/pilot_50.yaml`, run mới `p02-pilot50-v1` | **Đã được người dùng duyệt 29/10**; giữ nguyên smoke và các artifacts đã công bố |
 | Quy mô | 50 handles từ pool `contest.ratingChanges` của contest 2000, seed 42 | Cùng sampling policy với smoke, là convenience sample có thiên lệch contest/current visibility; không coi đại diện toàn nền tảng |
 | Cohort và thời gian | Chưa khóa cohort/cutoffs chính; contest lấy mẫu phải kết thúc trước `t_train` khi chốt ở G2 | Không chọn cutoff theo nhãn đã xem; Jan–Jul/2025 và users smoke tiếp tục là dữ liệu phát triển |
 | Ngân sách request | Tối đa **500 requests cho cả run**, tính cả retry | Là cap đã duyệt, không phải ngưỡng Gate hoặc cam kết đủ dữ liệu; không tự tăng khi hết |
@@ -235,7 +235,7 @@ Người dùng cho biết còn khoảng **6 tuần**; chưa xác nhận ngày n�
 | Bằng chứng năng lực | Cá nhân hợp lệ: 28.083 submissions, 11.213 cặp đã thử, 10.203 cặp AC. 1/50 user không có AC cá nhân kèm rating; 49 users có ít nhất một bằng chứng, chưa kết luận đủ Proficiency. 2.368 events thiếu metadata trong catalog lịch sử; chưa chọn q/minimum evidence/band |
 | Kiểm chứng | **132 tests pass**; verifier độc lập cho raw/stable scans, normalization, as-of, candidates/first AC/sensitivity và SQL EDA đều PASS tại `artifacts/runs/pilot50-verification/`. Review code độc lập không có Critical/Important |
 
-**Gói G1:** Có cơ sở kỹ thuật để đưa pilot ra review, chưa phải Gate PASS. Cần review khoảng trống snapshot 46 ngày, verdict proxy, selection bias, nhãn phân bố lệch/27 users không có nhãn, mức bằng chứng Proficiency, nhu cầu nguồn chính thức bổ sung và phạm vi/ngân sách dataset chính. Không tự lấy tỷ lệ 23/50 làm ngưỡng hoặc coi 49 users đủ Proficiency. Follow-up nguồn mới ở P05 chưa thực hiện; không nới Practice Availability. G1/G2/ngưỡng/cutoffs vẫn chưa chốt.
+**Kết luận G1 và giới hạn:** Người dùng đã đồng ý hướng tiếp tục có điều kiện sau review các giới hạn: khoảng trống snapshot 46 ngày, verdict proxy, selection bias, nhãn lệch/27 users không có nhãn và bằng chứng Proficiency. Bước được duyệt là metadata audit rồi đợt thu 300 users theo cap, không phải Gate PASS. Không lấy tỷ lệ 23/50 làm ngưỡng hoặc coi 49 users đủ Proficiency. Evidence mới ở P06 phục vụ các mốc khảo sát khác; chưa chứng minh bổ sung được bài tại chính cutoff 01/01/2025, nên checkbox follow-up cùng cutoff phía trên còn mở. G2/ngưỡng/cutoffs và quy mô cuối vẫn chưa chốt; không nới Practice Availability.
 
 Phân tích bổ trợ cho review tại `artifacts/runs/pilot50-verification/g1-review-inputs.json`: trung vị số nhãn/user = 0, tối đa 165; 5 users có nhiều nhãn nhất chiếm 688/1.155 ≈59,57%. Số AC cá nhân có rating có trung vị 94,5; lần lượt 49/46/43/36 users đạt ít nhất 1/5/10/20 bài. Đây chỉ là các mức chẩn đoán, **không phải minimum evidence được chọn**. Độ lệch này cần được cân nhắc khi dự kiến số user đánh giá hữu ích, bootstrap theo user và quy mô dataset chính; không lọc cohort theo nhãn tương lai.
 
@@ -246,7 +246,7 @@ Phân tích bổ trợ cho review tại `artifacts/runs/pilot50-verification/g1-
 Lệnh đã chạy **một lần sau phê duyệt**:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pers.cli collect --config configs/pilot_50.yaml
+.\.venv\Scripts\python.exe -m pers.cli collect --config configs/archive/pilot50/pilot_50.yaml
 ```
 
 Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.

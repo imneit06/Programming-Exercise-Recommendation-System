@@ -1,0 +1,8 @@
+# G2 verification only; no Gate PASS or Test-label access.
+schema_version: '0.1'
+policy_id: temporal-evidence-v1
+normalized_manifest: data/processed/p06-external1000-normalized-v1/manifest.json
+output_root: data/splits
+view_id: p06-g2-train-asof-v1
+cutoff: '2025-05-01T00:00:00Z'
+observed_through: '2026-11-05T04:19:08.921915Z'

@@ -1,0 +1,21 @@
+"""Exercise grouped public imports without coupling candidates to future labels."""
+import subprocess
+import sys
+
+
+def test_grouped_imports_keep_candidate_branch_independent():
+    code = """
+import sys
+from pers.core.config import ProtocolConfig
+from pers.core.contracts import AsOfDataset, CandidateSet, LabelSet
+from pers.data.ingestion import Collector
+from pers.data.datasets import prepare
+from pers.data.temporal import prepare_as_of
+from pers.recommendation.candidates import build_candidates
+assert 'pers.evaluation.labels' not in sys.modules
+from pers.evaluation.labels import build_labels
+from pers.evaluation.pilot import summarize_events
+assert summarize_events([], ['empty'], {})['per_user']['empty']['attempted_problems'] == 0
+"""
+    result = subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

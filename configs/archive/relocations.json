@@ -1,0 +1,120 @@
+{
+  "schema_version": "0.1",
+  "purpose": "Historical path/checksum lookup only; not a runtime path alias",
+  "moves": [
+    {
+      "old": "configs/normalization_external1000.yaml",
+      "new": "configs/datasets/external1000.yaml",
+      "sha256": "11b411b6b12eeeb15368b09fe7e6d204a146c124415c8161ecbc01151f1ea196"
+    },
+    {
+      "old": "configs/protocol_g2_review.yaml",
+      "new": "configs/g2/protocol.yaml",
+      "sha256": "52ccb4592e103cb3ab357497874022cd5bf0e0a7e630b56a6856fc3660ac923d"
+    },
+    {
+      "old": "configs/temporal_g2_train.yaml",
+      "new": "configs/g2/train_as_of.yaml",
+      "sha256": "c03e90be10798aa2f9a8cebebfc284c47787dcc35a3db2a8ec04f47f353428ad"
+    },
+    {
+      "old": "configs/temporal_g2_test_cutoff.yaml",
+      "new": "configs/g2/test_cutoff_asof.yaml",
+      "sha256": "cf46ea221e3a113fae27cfbc167c6d21c14bab2123f2fe494e5275917abea8ed"
+    },
+    {
+      "old": "configs/candidates_labels_g2_validation.yaml",
+      "new": "configs/g2/validation.yaml",
+      "sha256": "c0e2a4693f2a6605b87b947a052e455ee733ed49c5411fe1c1da5485f317385c"
+    },
+    {
+      "old": "configs/analysis_g2_validation.yaml",
+      "new": "configs/archive/g2/analysis_g2_validation.yaml",
+      "sha256": "a47d4ea7699bd99179d727df4565b4db6a5ef9b9dc9991c254b055af2bdabef7"
+    },
+    {
+      "old": "configs/freeze_data.example.yaml",
+      "new": "configs/templates/freeze_data.yaml",
+      "sha256": "de7871b4b0b9c8dc9fb9b037cb2f894abcf8bbb41e2d2986b1b42db12ae4a6c0"
+    },
+    {
+      "old": "configs/collection_300.yaml",
+      "new": "configs/archive/collection300/collection_300.yaml",
+      "sha256": "b8a2e78c5233b7e6971090a216514c36ae97afc3a1b34f602d5af7d818f2a6f8"
+    },
+    {
+      "old": "configs/pilot.yaml",
+      "new": "configs/archive/smoke/pilot.yaml",
+      "sha256": "d4b6f0dc76e6c46bbe539bf854d8324c2454e8c7c907f7c49544958a6342e39a"
+    },
+    {
+      "old": "configs/normalization.yaml",
+      "new": "configs/archive/smoke/normalization.yaml",
+      "sha256": "fa20b5681d6e8d8dfcaa37e47572a10e9cc2e9c60dd59b34615ec3fe17aadb07"
+    },
+    {
+      "old": "configs/temporal.yaml",
+      "new": "configs/archive/smoke/temporal.yaml",
+      "sha256": "0a3d65dfcf711ac3b9a6374752ffcb227a36f75874c5942dc6a1f79f343d0e74"
+    },
+    {
+      "old": "configs/candidates_labels.yaml",
+      "new": "configs/archive/smoke/candidates_labels.yaml",
+      "sha256": "ba92eaf7706f14e5b9b00923e9b5d7c6b4ed4b06a2c4da8c227e6cbe396e7cd5"
+    },
+    {
+      "old": "configs/pilot_analysis.yaml",
+      "new": "configs/archive/smoke/pilot_analysis.yaml",
+      "sha256": "c233306b0f7262d6dfd9fd481982209b0edb64341c9a7dfe16d97a8df4bc0c82"
+    },
+    {
+      "old": "configs/pilot_50.yaml",
+      "new": "configs/archive/pilot50/pilot_50.yaml",
+      "sha256": "aca7fd2fa65eb0c874530de697830d19fd2629f1a54715f4082d444a9e5bc67a"
+    },
+    {
+      "old": "configs/normalization_pilot50.yaml",
+      "new": "configs/archive/pilot50/normalization_pilot50.yaml",
+      "sha256": "a9dbfd260c2fe6b833ae41ff848b513a3fda53a0a7e367d28415b98a606ca411"
+    },
+    {
+      "old": "configs/temporal_pilot50.yaml",
+      "new": "configs/archive/pilot50/temporal_pilot50.yaml",
+      "sha256": "f422c6f0ec8ecf6c46c1364d9dcbcf7a99b26afa27643820a31f9238d43eb79e"
+    },
+    {
+      "old": "configs/candidates_labels_pilot50.yaml",
+      "new": "configs/archive/pilot50/candidates_labels_pilot50.yaml",
+      "sha256": "1c3dba4595a5ac54949a292031a1b25c2461ce2ca9a10987e787c0f5bcbb6341"
+    },
+    {
+      "old": "configs/pilot_analysis_50.yaml",
+      "new": "configs/archive/pilot50/pilot_analysis_50.yaml",
+      "sha256": "24df228480c19175a349364f5bafbc0b17a7d62da01237f01741e3ca1c3e27c0"
+    },
+    {
+      "old": "configs/temporal_external1000.yaml",
+      "new": "configs/archive/external1000/temporal_external1000.yaml",
+      "sha256": "5e56eb52ffe835df633afc81d7b576704fbac60c672464513290ad194f571b9a"
+    },
+    {
+      "old": "configs/candidates_labels_external1000.yaml",
+      "new": "configs/archive/external1000/candidates_labels_external1000.yaml",
+      "sha256": "e111f3b350354dfe50d260cfe4cce18c202130a10137ec6572bfd404fe1f8e0a"
+    },
+    {
+      "old": "configs/analysis_external1000.yaml",
+      "new": "configs/archive/external1000/analysis_external1000.yaml",
+      "sha256": "0844b5ebc53a99a3bb2a37fa22e10684782e6085a0dc0a0a689f30fa2a3490bf"
+    }
+  ],
+  "unchanged_main_protocol": "configs/protocol.yaml",
+  "derived_active_analysis": {
+    "path": "configs/g2/analysis.yaml",
+    "from_original": "configs/archive/g2/analysis_g2_validation.yaml",
+    "changes": [
+      "protocol path relocation",
+      "new output run ID; not executed"
+    ]
+  }
+}

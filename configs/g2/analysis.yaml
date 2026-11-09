@@ -1,0 +1,8 @@
+# EDA and review packet only; current analyzer intentionally cannot grant PASS.
+schema_version: '0.1'
+purpose: dataset_development_review
+p04_manifest: artifacts/runs/p06-g2-validation-practice-v1/manifest.json
+protocol_path: configs/g2/protocol.yaml
+output_root: artifacts/runs
+run_id: p06-g2-validation-eda-layout-v1
+gate_review: null

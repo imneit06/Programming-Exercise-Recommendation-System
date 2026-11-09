@@ -139,6 +139,28 @@ Các cạnh liền là luồng MVP; cạnh nét đứt chỉ phần mở rộng 
 
 ## 4. Ranh giới module và hợp đồng dữ liệu
 
+<a id="source-layout"></a>
+
+**Bố trí source hiện tại — 09/11/2026:** theo yêu cầu tổ chức lại thư mục, package Python được nhóm theo trách nhiệm; CLI vẫn là `python -m pers.cli`. Đây là thay đổi đường dẫn/import, không thay mô hình, protocol, công thức hoặc dữ liệu.
+
+| Package/file hiện có | Nội dung |
+| --- | --- |
+| `src/pers/core/` | `contracts.py`, `config.py`, `paths.py`, `execution.py`: domain contracts, UTC, protocol readiness, gốc config và guarded Validation dispatch |
+| `src/pers/data/` | `ingestion.py`, `datasets.py`, `temporal.py`, `freeze.py`, `run_inputs.py`: raw collection, normalization, views tại cutoff, khóa metadata và feature-only inputs sau review |
+| `src/pers/recommendation/` | `candidates.py`: candidates dùng chung, không import nhánh nhãn tương lai |
+| `src/pers/evaluation/` | `labels.py`, `pilot.py`, `run_inputs.py`: first-AC labels, sensitivity, EDA/review và nhãn Validation chỉ dành cho evaluator |
+| `src/pers/cli.py`, `src/pers/environment.py` | Điều phối lệnh và kiểm tra môi trường |
+| `tests/core/`, `tests/data/`, `tests/evaluation/`, `tests/integration/` | Kiểm chứng domain theo nhóm; CLI và luồng candidate–label thuộc integration |
+| `tests/conftest.py` | Fixtures tổng hợp dùng chung; test không import fixture từ file test khác |
+
+Các package `__init__.py` không tự import module con; đặc biệt import candidates không tải label builder. Các module chưa triển khai trong bảng thiết kế dưới vẫn là kế hoạch, không tạo file rỗng để lấp cấu trúc. Đường dẫn dự kiến `recommendation/service.py` và `evaluation/metrics.py` tránh xung đột tên file/package; chức năng vẫn theo P07–P13 đã thống nhất.
+
+**Consumer guards P06 đã triển khai:** `load_validation_features` chỉ trả `ValidationFeatures` gồm as-of Train/cohort/versions, không trả đường dẫn nhãn, normalized history hoặc view tại cutoff Test. `execute_validation` kiểm tra protocol/reviews/frozen metadata trước callback, materialize ranking rồi mới nạp nhãn qua `evaluation.run_inputs` và gọi evaluator. CLI `check-run-inputs` chỉ kiểm tra nhánh feature. Config Validation từ chối Test stage/fields; Test phải chờ G3/P10. Đây là ranh giới input/orchestration, không phải filesystem sandbox. P07/P08 phải tích hợp các consumers thật vào hợp đồng này; hiện chưa triển khai mô hình hoặc evaluator metrics. Bằng chứng và gói G2 cuối tại [Phase 3](phases/PHASE-03.md#consumer-guards); dataset thật vẫn chưa freeze, Gate PENDING.
+
+Source/config/tests trước di chuyển được giữ nguyên bytes cùng manifest tại `artifacts/maintenance/source-layout-before-v1/`, khớp source checksums G2 hiện có. Các báo cáo cũ giữ đường dẫn/hash tại thời điểm công bố; không sửa chúng theo layout mới. Khi đối chiếu source cũ, tra bản snapshot này thay vì đòi checkout hiện tại có cùng đường dẫn. Các file Phase tham chiếu vị trí code/test hiện hành; lệnh và source paths trong bằng chứng lịch sử được hiểu theo layout tại thời điểm chạy.
+
+**P06 bước 1 — 09/11:** `freeze-data` khóa metadata/tham chiếu bằng recipe có checksum và review Gate/G2 gắn đúng protocol/inputs. Output mới công bố manifest cuối, tách as-of features, nhãn Validation và phạm vi Test chưa mở; không tự phê duyệt hoặc sửa nguồn. Hợp đồng chi tiết tại [Phase 3 — freeze-data](phases/PHASE-03.md#freeze-data). Triển khai đã kiểm chứng bằng fixtures; dataset thật, consumer guards của bước 2 và G2 cuối vẫn chưa hoàn tất.
+
 | Module | Nhận | Trả về | Trách nhiệm chính |
 | --- | --- | --- | --- |
 | `ingestion` | Endpoint, tham số, checkpoint từ batch run | Raw response, crawl manifest | Rate limit toàn cục, phân trang, retry, giữ bản gốc; không bắt buộc được gọi từ demo |
@@ -188,23 +210,32 @@ React dùng cùng schema trường với API, chỉ hiển thị kết quả c�
 2. **Processed:** Parquet có schema/version, tạo lại được từ raw và policy; gồm lịch sử nhiều phiên bản khi dữ liệu thay đổi.
 3. **Artifacts:** dữ liệu chia thời gian, mô hình, estimator, danh sách xếp hạng và metrics theo từng run; không ghi đè một run đã hoàn tất.
 
-Đề xuất cây thư mục khi triển khai, chưa tạo ở bước hiện tại:
+Sơ đồ thư mục tổng thể; frontend/model/demo vẫn là phần dự kiến chưa triển khai:
 
 ```text
-configs/                 # protocol, profiles, models, experiments
+configs/                 # protocol chính; datasets/g2/templates và archive lịch sử
 src/pers/                # các module Python ở mục 4, gồm demo_api
 frontend/                # React + Vite (TypeScript), cùng repository
 tests/                   # kiểm chứng dữ liệu, scoring, evaluation, demo
 data/raw/                # response gốc + manifest theo crawl
+data/external/           # raw handoff đang dùng; archives/ giữ ZIP nguồn đầy đủ
 data/processed/          # Parquet theo snapshot
 data/splits/             # views/IDs theo cutoff; labels tách riêng
+data/archive/            # bản ZIP lossless và mapping khôi phục layout lịch sử
 artifacts/models/        # bundle bất biến
-artifacts/runs/          # cấu hình, per-user outputs, metrics, audit
+artifacts/runs/          # kết quả hiện hành và nguồn metadata đã ghim đường dẫn
+artifacts/reviews/       # gói review G2 và audit intake dữ liệu
+artifacts/maintenance/   # source snapshots, kiểm chứng triển khai và các đợt tổ chức file
+artifacts/archive/       # bằng chứng lịch sử lưu lossless, có chỉ mục khôi phục
 artifacts/demo/          # gói model/dataset mẫu để demo không cần Internet
 docs/                    # PRD và architecture
 ```
 
 Không đưa raw data, khóa ánh xạ handle hoặc artifact lớn vào Git theo mặc định. Git quản lý mã nguồn/cấu hình; manifest ghi checksum để truy vết dữ liệu bên ngoài Git.
+
+**Bố trí hiện hành 09/11:** raw handoff 1.000 users, snapshot normalize và hai views G2 giữ đường dẫn/bytes cũ. Các run raw/processed/splits lịch sử được lưu lossless trong `data/archive/legacy-pre-g2-v1.zip`, có checksum từng member và chỉ mục khôi phục; manifests cũ không bị viết lại. 22 YAML gốc giữ nguyên bytes tại vị trí mới theo `configs/archive/relocations.json`; riêng recipe EDA thao tác mới đổi đường dẫn protocol và output ID, chưa chạy. `core.paths.config_root` hỗ trợ mọi thư mục con `configs/` tính path từ gốc repository; CLI từ chối chạy config thuộc `configs/archive/` để tránh vô tình tạo lại run cũ. Xem [configs](../configs/README.md) và [data](../data/README.md) trước tái lập; không suy Gate PASS từ việc dọn layout.
+
+Artifacts được tổ chức thành `runs`, `reviews`, `maintenance`, `archive` theo [chỉ mục artifacts](../artifacts/README.md). Năm gói đang cấp dữ liệu/kết quả hiện hành giữ vị trí; review/source snapshots chỉ đổi prefix; 2.354 files lịch sử lưu lossless và bảy Parquet inspection trùng khôi phục được từ ZIP nguồn. `artifacts/relocations.json` ghi mapping, không tự sửa hoặc redirect manifests đã công bố. Kiểm tra sau di chuyển xác nhận toàn bộ 7.173 tham chiếu/checksum dữ liệu hiện hành không đổi; không sửa source/config hoặc mở nhãn Test trong đợt này.
 
 ### 5.2. Các tập dữ liệu logic
 
@@ -349,6 +380,8 @@ Pilot phải đánh giá khả năng cải thiện độ phủ bằng **nguồn 
 ### 7.4. Feasibility Gate cho Historical Temporal Split
 
 Gate là bước đánh giá khả thi của dữ liệu/protocol, bắt đầu trong pilot và xác nhận lại trên dataset chính tại G2, không phải mô hình hoặc dịch vụ mới. Hiện chưa có dữ liệu/kết quả để kết luận gate đã đạt. Dùng giai đoạn thăm dò/Train–Validation và temporal audit để chốt điều kiện; không dùng kết quả mô hình hoặc nhãn Test để điều chỉnh ngưỡng, cutoff hay cách chọn cohort.
+
+**Cập nhật 08/11/2026:** người dùng đồng ý đưa bộ 1.000 users và phương án cutoffs/ngưỡng vào kiểm chứng G2: `coverage_min=0.95`, `candidates_per_user_min=100`, `users_min=200`, `practice_labels_min=1000`. Coverage áp tại cả hai cutoff trên toàn catalog snapshot; số candidates kiểm tra theo user, không âm thầm lọc người không đạt; số users có nhãn và cặp dương kiểm tra trên Validation. Đây là ngưỡng vận hành đề xuất, không là chuẩn khoa học hoặc bảo đảm power thống kê. Giá trị và phạm vi tại `configs/g2/protocol.yaml`, bằng chứng/quyết định tại [Phase 3 — kiểm chứng G2](phases/PHASE-03.md#g2-verification). Chưa phải Gate PASS hoặc protocol chính đã khóa; không dùng nhãn Test để xác nhận/chỉnh ngưỡng trước G3.
 
 #### Bằng chứng và tác động phải báo cáo
 
@@ -530,6 +563,8 @@ Nếu handle ngoài dataset chưa có lịch sử đã giải, `generic_fallback
 ### 11.1. Chronological Split
 
 Protocol chính là **Historical Temporal Split**. Sau pilot, chọn hai mốc chung trong quá khứ `t_train < t_test` và điểm kết thúc `t_end` nằm trong phạm vi lịch sử đã thu thập, với `t_test < t_end`. Train chỉ dùng dữ liệu được tái dựng là khả dụng trước `t_train`; Validation dự đoán tại `t_train`, nhận nhãn trong `[t_train, t_test)`. Sau khi khóa cấu hình, có thể refit trên lịch sử hợp lệ trước `t_test`; Test dự đoán tại `t_test`, nhận nhãn trong `[t_test, t_end)`.
+
+Phương án người dùng đồng ý để kiểm chứng G2 ngày 08/11/2026: `t_train=2025-05-01T00:00:00Z`, `t_test=2025-07-01T00:00:00Z`, `t_end=2025-09-01T00:00:00Z`. Metadata tại hai cutoff lần lượt lấy snapshot 28/04 và 20/06/2025 theo P1. Validation tháng 5–6 thuộc phần phát triển đã audit; Test tháng 7–8 nằm ngoài cửa sổ nhãn đã dùng phát triển. Rà soát phạm vi script/log đã chạy và công bố việc kiểm tra integrity/aggregate của toàn bộ raw, phân biệt với đọc nhãn/metric Test. Chỉ audit lịch sử/candidates trước cutoff Test tại G2; chưa dựng nhãn Test. Hai cửa sổ bằng độ dài không bảo đảm cùng phân bố. Chi tiết và trạng thái khóa tại [Phase 3](phases/PHASE-03.md#g2-verification).
 
 Feasibility Gate ở mục 7.4 phải PASS theo các tiêu chí/ngưỡng được review trước khi thực nghiệm chính bắt đầu. Nếu chưa đạt, chỉ tiếp tục kiểm chứng pilot hoặc chuẩn bị đề xuất để review; không tự chuyển protocol, nới Practice Availability hay dùng metadata hiện tại làm dữ liệu quá khứ.
 
@@ -747,4 +782,6 @@ Ghi quyết định người dùng trong artifacts/manifest hiện có. Các l�
 
 Evidence/catalog policy đã được duyệt dưới dạng `temporal-evidence-v1` (mục 7.5) và phải được audit lại trên pilot. Các quyết định còn mở cho pilot gồm giá trị cutoffs, giá trị các ngưỡng gate và tính đủ mẫu sau lọc; không có ngưỡng hoặc trạng thái PASS mặc định. Giữ các lựa chọn tham số estimator/band đã nêu, không thêm attempts/success rate vào mô hình. Tính mới khoa học, venue/điều kiện submit paper, số thành viên và thời gian thực hiện mỗi tuần vẫn chưa xác nhận.
 
-Architecture v0.7 giữ thiết kế và evidence policy v1 đã duyệt; tiến độ tổng thể theo [PLAN v0.12](PLAN.md), checklist/bằng chứng từng gói theo các file Phase được liên kết trong PLAN. Yêu cầu sản phẩm theo PRD v0.5, nguồn tham khảo theo References v0.13. Cập nhật tiến độ 29/10/2026: P01 hoàn thành kỹ thuật; pilot 50 users đã thu và kiểm chứng P03–P05 sau phê duyệt phạm vi/ngân sách, gói G1 chờ review tại [Phase 2](phases/PHASE-02.md#pilot-50-proposal). Chưa có thực nghiệm chính hoặc tuyên bố về hiệu quả mô hình. Nguồn bổ sung, ngưỡng/cutoffs và dataset chính còn mở; Phase 2 chưa hoàn thành, Phase 3–8 chưa bắt đầu; Gate nghiên cứu vẫn PENDING.
+Architecture v0.7 giữ thiết kế và evidence policy v1 đã duyệt; tiến độ theo [PLAN v0.12](PLAN.md), checklist/bằng chứng theo các file Phase. Yêu cầu theo PRD v0.5, nguồn tham khảo theo References v0.13. Cập nhật 05/11/2026: sau G1 và phê duyệt tích hợp của người dùng, bộ dữ liệu bàn giao 1.000 users đã được kiểm tra, normalize lại từ raw, dựng as-of/candidates/nhãn và EDA trong cửa sổ phát triển 01/01–01/07/2025; kết quả và các cải tiến xử lý theo lô/trên đĩa tại [Phase 3](phases/PHASE-03.md#external1000). Các thay đổi kỹ thuật giữ nguyên temporal policy, mô hình, estimator và metrics. Đợt 300 gián đoạn được giữ nguyên, không resume/crawl thêm. Các mốc khảo sát metadata chưa là cutoffs chính; ngưỡng, quy mô dataset cuối và G2 còn mở. Chưa có thực nghiệm mô hình chính hoặc tuyên bố hiệu quả; Phase 4–8 chưa bắt đầu, Gate PENDING.
+
+Cập nhật tiến độ 08/11/2026: phương án kiểm chứng G2 tại mục 7.4/11.1 đã được người dùng đồng ý; as-of/candidates tại 01/05 và 01/07 cùng nhãn Validation tháng 5–6 đã đối chiếu raw/SQL độc lập. Có 4.239 nhãn/255 users; các ngưỡng định lượng đề xuất đạt. Gói bằng chứng tại [Phase 3 — G2](phases/PHASE-03.md#g2-verification); chưa thay thế việc hoàn thiện freeze/isolation và review G2 cuối cùng. Protocol chính chưa khóa, Gate PENDING; không tạo nhãn Test hoặc chạy mô hình.

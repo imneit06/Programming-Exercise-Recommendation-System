@@ -2,8 +2,8 @@
 
 [← PLAN tổng](../PLAN.md) · [Phase 2](PHASE-02.md) · [Phase 4](PHASE-04.md)
 
-- Phiên bản bộ kế hoạch: **0.12**; cập nhật 26/10/2026.
-- **Trạng thái:** Chưa bắt đầu. Phụ thuộc G1 và review phạm vi thu thập; G2 chưa hoàn tất.
+- Phiên bản bộ kế hoạch: **0.12**; cập nhật tiến độ 09/11/2026.
+- **Trạng thái:** Chờ review G2 cuối. Bộ 1.000 users đã tích hợp/audit; Validation có 4.239 nhãn/255 users, đạt các ngưỡng định lượng đề xuất. `freeze-data` và consumer guards đã có, kiểm chứng bằng fixtures; gói cohort/policy/protocol/recipe cụ thể đã chuẩn bị để review. Chưa phê duyệt G2 hoặc freeze dataset thật; Gate PENDING, không mở nhãn Test hoặc chạy models/crawl thêm.
 - **Cơ sở:** [PRD](../PRD.md), [Architecture](../ARCHITECTURE.md), [References](../REFERENCES.md). Đọc cùng [AGENTS.md](../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
 
@@ -23,16 +23,21 @@
 
 **Thời điểm/phụ thuộc:** Phase 3, mục tiêu tuần 2 và điều chỉnh theo G1; phần thu thập tiếp cần kế hoạch được G1 review. Chỉ hoàn tất khóa dataset/protocol và sang thực nghiệm chính sau khi điều kiện Gate được đáp ứng và G2 review đầy đủ.
 
-**Files:** hoàn thiện `ingestion.py`, `datasets.py`, `temporal.py`, `pilot.py` và `tests/test_pilot.py`; `configs/protocol.yaml`; subcommand `freeze-data`.
+**Files:** `data/freeze.py`, CLI và `tests/data/test_freeze.py`; tiếp tục hoàn thiện `data/ingestion.py`, `data/datasets.py`, `data/temporal.py`, `evaluation/pilot.py` và `tests/evaluation/test_pilot.py` cho các phần P06 còn lại. `configs/protocol.yaml`; subcommand `freeze-data`.
 
-**Giao diện:** `freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDecision) -> SnapshotManifest`. Manifest tham chiếu split IDs, policy versions, evidence/gate review và phạm vi nhãn được niêm phong.
+**Giao diện:** `freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDecision, *, inputs_path: Path | None = None) -> SnapshotManifest`. `config_path` là protocol, `inputs_path` là recipe ghim nguồn; khi protocol đủ điều kiện thì recipe là bắt buộc. Manifest tham chiếu split IDs, policy versions, evidence/gate review và phạm vi nhãn được niêm phong.
+
+Consumer API: `load_validation_features(config_path) -> ValidationFeatures`; `require_main_run_ready(config_path) -> None`; `execute_validation(config_path, train_and_score, evaluator)` tiêu thụ hết iterable ranking trước khi gọi `load_validation_labels` và evaluator. Đây là hợp đồng input, không triển khai thêm mô hình hoặc hệ phân quyền filesystem.
+
+- [x] Triển khai riêng **bước 1 — freeze-data** và kiểm chứng bằng fixtures; có kiểm tra review/nguồn và công bố bất biến. Không đồng nghĩa đã freeze dataset thật, hoàn tất các guards của bước 2 hoặc G2.
+- [x] Triển khai **bước 2 — consumer guards** và runner kiểm chứng bằng callbacks tổng hợp; hai tests bắt buộc `test_unreviewed_gate_blocks_main_run`, `test_validation_inputs_exclude_test_label_paths` đã có. P07/P08 phải gắn consumer thật vào API này trước main experiment; chưa chạy hoặc hiện thực models trong P06.
 
 - [ ] Quyết định quy mô chính từ tốc độ/request/RAM và độ đầy đủ đã đo; lấy mẫu reproducible, thu bổ sung/mở rộng theo kế hoạch được G1 review. Mốc 1.000–3.000 user là mục tiêu có điều kiện, không là dữ liệu sẵn có, quota bắt buộc hoặc ngưỡng áp lên pilot 50–100 user.
 - [ ] Khóa nguồn dữ liệu, scope catalog, mapping participant/team, verdict/rejudge/alias policy, quy tắc loại, cohort theo lịch sử trước cutoff và các mốc `t_train < t_test < t_end`. Ghi thiên lệch chọn mẫu/mất mẫu và review G2 trước main experiment.
-- [ ] Dùng các cửa sổ phát triển thuộc Train/Validation cho EDA/tuning/gate. Phần sẽ là Test không được dùng để chọn cutoff/cohort/ngưỡng; nếu dữ liệu pilot đã được dùng để quyết định, không gọi phần đó là Test giữ lại. Đợt pilot 29/10 đã audit cả 50 users trong cửa sổ 01/01–01/07/2025: giữ Test ngoài cửa sổ đã xem hoặc loại users đã audit khỏi Test tương ứng; không chỉ áp dụng cho 10 users smoke. Không chọn ranh giới từ lượng nhãn đã thấy.
-- [ ] Tách đường dẫn/đối tượng nhãn Test khỏi training/profile/scoring; không log nội dung nhãn hoặc metric Test trong lệnh Validation. Kiểm tra catalog/metadata/Practice tại cutoff không đồng nghĩa được đọc tương tác tương lai để chọn cấu hình.
+- [ ] Dùng các cửa sổ phát triển thuộc Train/Validation cho EDA/tuning/gate. Phần sẽ là Test không được dùng để chọn cutoff/cohort/ngưỡng; nếu dữ liệu phát triển đã được dùng để quyết định, không gọi phần đó là Test giữ lại. Ngày 05/11 đã audit **toàn bộ 1.000 users** trong cửa sổ 01/01–01/07/2025: G2 phải giữ Test ngoài cửa sổ đã xem hoặc loại users đã audit khỏi Test tương ứng; không chỉ áp dụng cho 10/50 users pilot. Không chọn ranh giới từ lượng nhãn đã thấy. Checkbox khóa protocol này còn mở, dù ranh giới phát triển đã được ghi nhận.
+- [x] Tách đầu vào qua `ValidationFeatures` chỉ chứa as-of/cohort/version, adapter evaluator riêng và config Validation strict không có Test labels; Test stage bị chặn tới G3/P10. Feature loader không mở artifacts nhãn Validation, Test-cutoff view hoặc normalized history; CLI không log nhãn/metric. Kiểm tra catalog/metadata không cho phép dùng tương tác tương lai chọn cấu hình. Việc tích hợp models/service thật vẫn thuộc P07/P08/P11.
 - [ ] Chạy lại audit/coverage/gate trên snapshot chính theo policy/ngưỡng đã duyệt, không suy PASS từ pilot sang mọi dữ liệu mới. Kiểm tra quy mô nhãn trên cửa sổ phát triển; audit nhãn Test theo quy tắc cố định chỉ thực hiện sau khóa cấu hình ở P10, không dùng nó điều chỉnh gate/protocol.
-- [ ] Kiểm chứng bằng các test P02–P05 và `python -m pers.cli freeze-data --config configs/protocol.yaml`; `test_unreviewed_gate_blocks_main_run` và `test_validation_inputs_exclude_test_label_paths` trong `tests/test_pilot.py` phải thành công. Kiểm tra hợp đồng input/config của nhánh Validation không nhận đường dẫn nhãn Test; đây là ranh giới pipeline, không phải yêu cầu dựng hệ thống phân quyền mới.
+- [ ] Freeze dataset thật bằng `python -m pers.cli freeze-data --config configs/protocol.yaml --inputs configs/g2/freeze_inputs.yaml` sau phê duyệt G2 và kiểm tra `check-run-inputs`. Các tests P02–P05/consumer guards đã được chạy bằng fixtures; checkbox còn mở vì chưa có quyết định G2 và bản freeze thật. Không suy G2 PASS từ tests hoặc bước chuẩn bị.
 
 **Đầu ra/G2 — Main Dataset/Protocol Review:** review snapshot/split/cohort/cutoffs/policy, lượng mẫu/nhãn hợp lệ và audit/coverage của dataset chính theo các ngưỡng có phạm vi đã duyệt. Chỉ công bố snapshot/split/policy đã khóa và phê duyệt thực nghiệm chính khi điều kiện Feasibility Gate được đáp ứng, trạng thái PASS có bằng chứng và review đầy đủ. Nếu chưa đạt, tiếp tục thu thập/kiểm chứng trong phạm vi được duyệt hoặc đề xuất để review; không âm thầm đổi mốc, hạ ngưỡng hay bỏ user dựa trên Test.
 
@@ -46,14 +51,173 @@
 
 | Đường dẫn dự kiến | Trách nhiệm | Gói sở hữu |
 | --- | --- | --- |
-| `configs/pilot.yaml`, `configs/protocol.yaml`, `configs/profiles.yaml`, `configs/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
-| `src/pers/datasets.py`, `src/pers/temporal.py`, `tests/test_temporal.py` | Raw → versioned snapshot → views as-of và temporal audit | P03/P06 |
-| `src/pers/pilot.py`, `tests/test_pilot.py` | EDA, coverage và kiểm tra gate theo cấu hình đã review | P05/P06 |
+| `configs/archive/smoke/pilot.yaml`, `configs/protocol.yaml`, `configs/profiles.yaml`, `configs/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
+| `src/pers/data/datasets.py`, `src/pers/data/temporal.py`, `tests/data/test_temporal.py` | Raw → versioned snapshot → views as-of và temporal audit | P03/P06 |
+| `src/pers/evaluation/pilot.py`, `tests/evaluation/test_pilot.py` | EDA, coverage và kiểm tra gate theo cấu hình đã review | P05/P06 |
+| `src/pers/data/freeze.py`, `tests/data/test_freeze.py`, `configs/templates/freeze_data.yaml` | Khóa metadata/tham chiếu dataset/protocol sau review, kiểm tra integrity và công bố manifest cuối | P06 bước 1 |
 
 Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
 
 ## 5. Trạng thái bàn giao và bước tiếp theo
 
-Chỉ mở thu thập chính theo phạm vi được review; khóa dataset/protocol và xác minh Gate tại G2 trước Phase 4.
+**Bàn giao hiện tại 09/11:** gói kiểm chứng G2 trên bộ 1.000 users đã đạt các ngưỡng định lượng đề xuất; bước 1 `freeze-data` đã triển khai/kiểm chứng bằng fixtures. Consumer guards bước 2 đã kiểm chứng bằng fixtures; chưa freeze dataset thật hoặc review G2 cuối. Bằng chứng dữ liệu tại [kết quả 05/11](#external1000) và [kiểm chứng G2](#g2-verification); triển khai freeze ở mục cuối. Đợt 300 vẫn giữ nguyên, không mở mô hình chính hoặc nhãn Test.
+
+G1 ngày 29/10: người dùng duyệt đề xuất kiểm chứng metadata trước, sau đó mở đợt 300 users nếu có cơ sở, với cap 2.500 requests và một invocation 90 phút. Quy mô này là một đợt thu mở rộng, không tự thay mục tiêu có điều kiện 1.000–3.000 users hoặc chốt dataset chính. Khóa dataset/protocol và xác minh Gate tại G2 trước Phase 4.
+
+<a id="collection-300"></a>
+
+### Metadata audit và đợt thu 300 users — 29/10/2026
+
+- Evidence run: `artifacts/runs/p06-metadata-evidence-v1/`; `g1-approval.json` ghi phạm vi được duyệt, `fetch-manifest.json` và `metadata-audit.json` ghi nguồn/checksums/kết quả. Dùng 3 requests trong giới hạn kỹ thuật 6 requests cho exact CDX và hai snapshot API, không tìm nguồn mở rộng hoặc thu submissions ở bước evidence.
+- CDX xác nhận các snapshot gần nhất trước **hai mốc khảo sát metadata** 01/05 và 01/07/2025 lần lượt là 28/04 và 20/06/2025. Các mốc dựa trên archive/lịch, **chưa phải `t_train/t_test/t_end` được khóa**; không dùng nhãn Test để chọn. Snapshot đầu có 10.393 bài/10.105 rated, snapshot sau 10.480 bài/10.213 rated; coverage trong catalog ghim ≈97,23%/97,45%, theo Practice policy P2.
+- Đã đo drift snapshot → catalog pilot hiện tại theo P5: không ghi nhận đổi giá trị rating ở bài có rating tại cả hai đầu; 29/8 bài từ thiếu sang có rating; 15/5 bài đổi tags. Metadata tại cutoff tiếp tục lấy snapshot, không lấy giá trị hiện tại. Gap tới hai mốc khảo sát khoảng 2,04/10,39 ngày; 0/13 bài hiện còn thấy từ contest kết thúc trong gap chưa có ở snapshot là ước lượng membership có giới hạn, không chứng minh catalog quá khứ đầy đủ.
+- Kiểm tra P2 trên lịch sử phát triển pilot trước 01/07/2025: 3.315 bài có Practice, 3.249 có lịch contest, **0 bài có Practice trước contest end**. Không đọc verdict để chọn cutoff hoặc tạo nhãn Test. Bằng chứng này hỗ trợ tiếp tục đợt thu có giới hạn dưới policy v1, **không xác nhận Gate PASS**.
+- Config `configs/archive/collection300/collection_300.yaml`, run mới `p06-collection300-v1`: 300 users từ contest 2000/seed 42; tối đa 2.500 requests, `max_elapsed_seconds=5400`, đúng một invocation. Giữ interval 2,1 giây, timeout 30 giây, 3 attempts, page 500/overlap 50, 100 pages/scan, 3 scans và hai stable scans. Khi hết cap/lịch sử không ổn định/lỗi kéo dài: lưu partial và báo review; không tự resume hoặc bỏ user để báo complete.
+- Collector được mở giới hạn kỹ thuật từ 100 lên 300 bằng regression test RED→GREEN; không đổi sampling, paging, evidence policy hoặc mô hình. **133 tests pass** trước request đầu tiên. Trường scope `development_smoke_only` là nhãn lịch sử của collector; run/config/G1 record xác định phạm vi thu mở rộng, không dùng nhãn đó chứng nhận dataset chính.
+
+Lệnh collector đã chạy một invocation: `python -m pers.cli collect --config configs/archive/collection300/collection_300.yaml`. Lần này dừng với `WinError 5` khi thay `checkpoint.tmp` → `checkpoint.json`, trước khi công bố RawManifest. Không normalize/audit nhãn cohort 300 hoặc mở Test; các artifacts pilot 50 users giữ nguyên.
+
+**Bằng chứng gián đoạn:** `artifacts/runs/p06-collection300-interruption-v1/report.json`; 65 raw responses đều HTTP 200/checksum PASS, 13 users có hai stable scans, 8.273 submission IDs duy nhất. `checkpoint.json` ghi 64 requests, `checkpoint.tmp` ghi 65; 64 records đầu khớp và response bổ sung là `user.rating`. Đã lưu nguyên bytes cả hai checkpoints trong artifact, không tự promote hoặc sửa raw; không còn writer/process. Cả 50 users pilot thuộc cohort được chọn 300, tổng cohort duy nhất là 300, không phải 350. Đây là trạng thái gián đoạn, không phải dataset complete; checkpoints gốc còn ghi `running` nên không được coi là manifest công bố.
+
+**Chẩn đoán/sửa:** Tái hiện cùng WinError 5 bằng file scratch khi một reader Windows không cho delete-sharing; thao tác thành công sau khi nhả handle. Chưa xác định tiến trình giữ file trong lần chạy thật. `_save` bổ sung tối đa 5 attempts cho atomic replace khi gặp Windows errors 5/32/33, nghỉ tổng tối đa 1,5 giây; không retry API hoặc invocation. Regression transient/persistent lock RED→GREEN, suite **135 tests pass**. Khi lỗi kéo dài, checkpoint cũ và temp vẫn được giữ, lỗi được trả ra; không ghi giả complete.
+
+**Đề xuất resume, CHƯA DUYỆT:** Sau khi đối chiếu lại checksum/prefix và xác nhận không có writer, phục hồi checkpoint từ bản temp 65 requests đã được bảo toàn; tiếp tục cùng config/cohort/run đúng **một invocation bổ sung tối đa 90 phút**, cap vẫn **2.500 requests cộng dồn cả run**. Không thu lại users đã complete, nhưng resume vẫn phải kiểm chứng raw/cache và các biên lịch sử theo collector policy. Lượt bổ sung có ngân sách thời gian riêng; không giả định 90 phút cũ tự được gia hạn. Nếu tiếp tục lỗi/hết cap thì dừng, lưu bằng chứng và review; không vòng lặp resume tự động. Chưa được chạy đề xuất này trước phê duyệt theo PLAN §4.4.
+
+<a id="external1000"></a>
+
+### Tích hợp bộ dữ liệu bên ngoài 1.000 users — 05/11/2026
+
+Người dùng cung cấp ZIP `data/external/archives/drive-download-20261105T091505Z-1-001.zip` và duyệt tích hợp sau inspection. Đã nhập nguyên gói vào `data/external/cf1000-handoff-v1/`, không sửa ZIP/manifests gốc hoặc chạy/merge code đi kèm. Có 1.000 users complete trong phạm vi API quan sát, 685.948 submission IDs, 5.149 raw responses. Checksum 5.191 files nội bộ, raw/body/Parquet và hai stable scans đã được kiểm tra; SHA của ZIP Drive khác SHA của ZIP gốc được ghi trong gói vì là container khác, nên kiểm chứng nội dung dùng checksums nội bộ. Nguồn có 16 network errors được giữ trong lịch sử run; mọi users cuối cùng đều complete theo collector policy. Cohort này bao gồm cả 50 pilot và toàn bộ cohort chọn 300; không cộng thành 1.350 users.
+
+Processed handoff có kind `observed_snapshot_not_training_ready`, không được đổi nhãn thành SnapshotManifest. Pipeline hiện tại đã normalize lại từ **raw đã xác minh**, xuất một snapshot mới kèm metadata archive/provenance; không dùng bảng observed trực tiếp cho train. Config/reference cutoff chỉ mô tả dữ liệu phát triển, không khóa protocol nghiên cứu.
+
+| Bước / config đã chạy | Đầu ra bất biến / kết quả |
+| --- | --- |
+| `prepare --config configs/datasets/external1000.yaml` | `data/processed/p06-external1000-normalized-v1/manifest.json`; 1.483.383 version/observation rows, 685.948 IDs; current metadata và ba archive 16/11/2024, 28/04/2025, 20/06/2025 được giữ tách nguồn |
+| `prepare --as-of --config configs/archive/external1000/temporal_external1000.yaml` | `data/splits/p06-external1000-asof-dev-v1/manifest.json`; cutoff phát triển 01/01/2025, boundary `2026-11-05T04:19:08.921915Z`; 464.014 user–submission events (463.985 IDs), toàn bộ verdict là proxy; chỉ dùng catalog 16/11/2024 |
+| `audit-practice --config configs/archive/external1000/candidates_labels_external1000.yaml` | `artifacts/runs/p06-external1000-practice-dev-v1/`; 9.513.322 user–candidate pairs, 7.175–9.693 candidates/user; **15.207 nhãn Practice/436 users** trong `[01/01,01/07/2025)`; sensitivity 9.512.418 candidate pairs/15.201 nhãn |
+| `pilot --config configs/archive/external1000/analysis_external1000.yaml` | `artifacts/runs/p06-external1000-eda-dev-v1/{report.json,review.md,manifest.json}`; scope `dataset_development_review`, Gate PENDING, không tự phê duyệt G2 |
+
+Coverage ở cutoff phát triển vẫn **9.693/9.939 ≈97,52% trong catalog snapshot**; 246 bài thiếu rating. Current catalog 11.488 bài và các archive sau cutoff không được dùng để tăng candidates ngày 01/01/2025. Metadata không có trong snapshot gây thiếu metadata ở 43.542 events; không diễn giải toàn bộ là lỗi crawl hoặc tất cả là bài mới trong gap.
+
+EDA trước cutoff: 215.104 cặp đã thử, 196.318 cặp AC; problem-level AC micro ≈91,27%, macro theo user ≈82,85%; submissions/cặp ≈2,1572. Phạm vi cá nhân hợp lệ có 428.880 submissions. Có 10/1.000 users không có AC cá nhân kèm rating lịch sử; 990 có ít nhất một bằng chứng, chưa khẳng định đủ Proficiency. Các mức ≥1/5/10/20 bài lần lượt có 990/944/887/803 users, chỉ phục vụ chẩn đoán, chưa chọn minimum evidence/q/band.
+
+Trong cửa sổ phát triển, **35 users có submission thiếu problem ID**, làm lịch sử first-AC không đủ xác minh; nhánh nhãn loại bảo thủ thay vì tự tạo positives. 564 users không có nhãn không đồng nghĩa tất cả không hoạt động: còn có mất nhãn do lịch sử không rõ, first AC không phải Practice và metadata/candidates. Nhãn nhiều nhất/user = 525; top 5 users chiếm 1.707/15.207 ≈11,23%, không dùng tỷ lệ này làm ngưỡng hoặc lọc cohort theo tương lai.
+
+**Thay đổi kỹ thuật trong P06:** normalization ghi JSONL trên đĩa và dedup bằng DuckDB; temporal join/sort trong DuckDB rồi xử lý từng nhóm user–submission; candidates đọc as-of theo lô; nhánh labels xác minh nguồn một lần, index trên đĩa rồi đọc từng user. Các bước DuckDB lớn giới hạn 512 MB và 2 threads; không cam kết toàn bộ Python process ≤512 MB (một mẫu quan sát working set của EDA khoảng 3 GB). Không thay công thức, mô hình, metrics hoặc quy tắc temporal/first AC.
+
+**Kiểm chứng:** 141 tests pass; reviewer độc lập chạy thêm suite liên quan 76 tests pass, không có Critical/Important. Sáu bảng normalize của pilot 50 so bằng `EXCEPT ALL` đều khớp; toàn bộ JSON candidates/labels của 50 users và report counts/reasons khớp chính xác bản cũ. Verifier độc lập từ raw từng user kiểm tra toàn bộ 1.000 candidate/label/sensitivity sets và số đếm as-of; SQL EDA, output/input hashes, lockfile chain và Proficiency evidence đều PASS tại `artifacts/reviews/external-cf1000-import-v1/`. Không phát sinh request mạng/crawl trong tích hợp.
+
+**Điểm nhỏ còn mở:** khi nhiều observation có cùng user/submission/version và observed time, SQL chưa cố định tie-break theo request ID cho provenance. Verdict/nội dung không đổi; kiểm tra riêng bộ hiện tại có **0 trường hợp tie** nên không ảnh hưởng các outputs đã công bố. Bổ sung deterministic provenance ở lần hoàn thiện sau, giữ artifacts cũ bất biến.
+
+**Cần review G2:** scope catalog/proxy và participant/identity policy, tác động 35 users không rõ lịch sử, ngưỡng Gate có đơn vị/phạm vi, quy mô cuối, cutoffs/refit và ranh giới Test. Toàn bộ 1.000 users trong cửa sổ phát triển đã được audit; không gọi phần đó là Test giữ lại hoặc chọn protocol theo nhãn Test. G2 chưa duyệt, Gate PENDING, `freeze-data` và test chặn main/Validation–Test isolation của P06 còn phải hoàn thiện sau khi protocol được review. Chưa đánh dấu P06/Phase 3 hoàn thành hoặc mở Baselines/Hybrid/Test.
 
 Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.
+
+<a id="g2-verification"></a>
+
+### Phương án kiểm chứng G2 được duyệt — 08/11/2026
+
+Người dùng đồng ý phương án chuẩn bị G2 trên bộ 1.000 users hiện có, thay vì mở đợt crawl mới. Đây là phê duyệt phương án kiểm chứng, **chưa phải phê duyệt G2 cuối cùng, khóa protocol hoặc Gate PASS**. Giữ nguyên artifacts phát triển cũ; chạy bằng configs/run IDs mới.
+
+| Thành phần | Phạm vi đã đồng ý để kiểm chứng |
+| --- | --- |
+| Dataset | Bộ 1.000 users đã xác minh, giữ Contest + Practice và `temporal-evidence-v1`; không chọn cohort train bằng nhãn tương lai |
+| Train / Validation cutoff | `t_train = 2025-05-01T00:00:00Z`; metadata snapshot 28/04/2025 |
+| Validation | `[2025-05-01, 2025-07-01)`; candidates/profile cố định tại `t_train` |
+| Test cutoff | `t_test = 2025-07-01T00:00:00Z`; metadata snapshot 20/06/2025 |
+| Test dự kiến | `[2025-07-01, 2025-09-01)`; chưa dựng/đọc nhãn hoặc metric Test; refit và analysis plan khóa trước Test theo G3 |
+| `coverage_min` | 0,95 tại **cả hai cutoff**: số bài global candidates / toàn bộ catalog snapshot được chọn, trước lọc user; không là độ phủ toàn nền tảng |
+| `candidates_per_user_min` | 100 bài/user tại cutoff; báo toàn bộ cohort và lịch sử không rõ riêng, không âm thầm loại user không đạt |
+| `users_min` | 200 users có ít nhất một nhãn Practice hợp lệ trong **Validation** |
+| `practice_labels_min` | 1.000 cặp user–problem dương hợp lệ trong **Validation** |
+
+Ngưỡng là tiêu chí vận hành đề xuất cho đồ án được đồng ý đưa vào kiểm chứng, không phải chuẩn từ paper hoặc bảo đảm power thống kê. Nếu không đạt, báo nguyên nhân và review; không tự hạ ngưỡng, đổi mốc hoặc đọc Test để khắc phục.
+
+Config review: `configs/g2/protocol.yaml`, trạng thái `draft/PENDING`, phiên bản khóa và review references còn trống. `configs/protocol.yaml` vẫn là placeholder protocol chính; chỉ đồng bộ/khóa sau review đầy đủ. Cấu hình as-of: `configs/g2/train_as_of.yaml`, `configs/g2/test_cutoff_asof.yaml`; nhánh nhãn duy nhất ở bước này là `configs/g2/validation.yaml`, EDA là `configs/g2/analysis.yaml`. Không có config tạo nhãn Test.
+
+Train/profile chỉ nhận lịch sử cá nhân hợp lệ `CONTESTANT` + `PRACTICE` theo mapping hiện tại; giữ các loại khác và Accepted team cho kiểm tra solved/first-AC. Thiếu lịch sử không tự đồng nghĩa loại khỏi cohort. 35 users có lịch sử problem ID không rõ trong cửa sổ phát triển cũ không tự trở thành danh sách loại toàn bộ train/Test; xử lý theo bằng chứng đúng nhánh/thời điểm.
+
+**Trình tự kiểm chứng:** dựng as-of tại cả hai cutoff → audit candidates bằng input cutoff-only → chỉ dựng nhãn Validation tháng 5–6 → đối chiếu raw/SQL, nguồn và ranh giới Test → review ngưỡng/giới hạn cùng kết quả. Những điều kiện P06 về `freeze-data`, chặn main run và Validation–Test isolation vẫn phải hoàn thiện trước khi công bố hoàn tất G2. Phương án này không cho phép tự bắt đầu Phase 4 hoặc viết code mô hình.
+
+**Kết quả kiểm chứng 08/11:**
+
+| Kiểm tra | Tại 01/05 / Validation | Tại 01/07 — chỉ cutoff |
+| --- | --- | --- |
+| Catalog snapshot | 10.393 bài | 10.480 bài |
+| Practice confirmed / unknown / excluded trong catalog | 10.393 / 0 / 0 | 10.480 / 0 / 0 |
+| Thiếu rating; global candidates | 288; 10.105 bài | 267; 10.213 bài |
+| Candidate Coverage | 10.105 / 10.393 ≈97,23%, đạt ≥95% | 10.213 / 10.480 ≈97,45%, đạt ≥95% |
+| Candidates/user, min–max trên cả 1.000 users | 7.317–10.105, đạt ≥100 | 7.346–10.213, đạt ≥100 |
+| Tổng user–candidate pairs | 9.888.807 | 9.986.381 |
+| Nhãn / users có nhãn | 4.239 cặp / 255 users, đạt ≥1.000 / ≥200 | **Không tạo hoặc đọc nhãn Test** |
+| Sensitivity `SKIPPED` | 4.236 nhãn; 9.887.661 candidate pairs | 9.985.183 candidate pairs; không có nhãn |
+
+Verifier độc lập từ raw đối chiếu toàn bộ 1.000 candidate sets tại hai cutoff (tại 01/07 so cả hash sorted sets), first-AC mọi loại và sensitivity Validation: PASS. Có 537.964/564.429 user–submission events trước hai cutoff; Validation còn 745 users không có nhãn, phải báo mẫu số thay vì suy tất cả không hoạt động. 35 users có problem identity không rõ trước hết Validation, nhãn xử lý bảo thủ; 10 users chưa có AC cá nhân rated tại cutoff Train, không tự chọn ngưỡng Proficiency hoặc loại khỏi train.
+
+Audit metadata đối chiếu lại với catalog hiện tại của gói 1.000 users: 10.374/10.461 bài chung, 0 thay đổi giá trị rating ở các bài rated tại cả hai đầu; 15/5 bài đổi tags. Không dùng giá trị hiện tại thay snapshot. Trên Practice trước cutoff, 0/7.502 và 0/7.683 bài có lịch contest ghi nhận Practice trước contest end; còn bài không có calendar, không tự xác nhận chúng đã mở Practice. Coverage vẫn có điều kiện trên catalog ghim, khoảng trống snapshot và proxy lịch/verdict vẫn phải công bố.
+
+Artifacts mới: `data/splits/p06-g2-train-asof-v1/`, `data/splits/p06-g2-test-cutoff-asof-v1/`, `artifacts/runs/p06-g2-validation-practice-v1/`, `artifacts/runs/p06-g2-test-cutoff-candidates-v1/`; hồ sơ phê duyệt phạm vi, rà soát lịch sử chạy, kiểm tra thời điểm contest chọn cohort, verifier/raw và metadata tại `artifacts/reviews/p06-g2-review-v1/`. Audit cutoff Test chỉ nhận as-of đã lọc, không gọi label reader; nhánh Validation kết thúc loại trừ tại 01/07. Các kiểm tra raw integrity/schema/tổng số sự kiện toàn lịch sử trước đây được công bố riêng, không trình bày như chưa từng đọc bytes raw của Test.
+
+EDA `artifacts/runs/p06-g2-validation-eda-v1/` và verifier SQL độc lập xác nhận trước cutoff Train: 249.361 cặp đã thử, 228.116 cặp AC, problem-level AC micro ≈91,48%, 32.842 events thiếu metadata trong catalog ghim. Đây là mô tả dữ liệu, không là metrics chất lượng mô hình. `artifacts/reviews/p06-g2-review-v1/gate-threshold-checks.json` ghim kết quả so ngưỡng, inputs/checksums và các điều kiện còn thiếu; trạng thái `quantitative_checks_pass_pending_G2`, Gate PENDING, không cho phép main experiments.
+
+Suite kiểm chứng hiện có **141 tests pass (48,54 giây)**. Không sửa production code, cài dependency, chạy mô hình hoặc truy cập mạng trong đợt này. P04/P05 còn một số tên scope/placeholder lịch sử; các `open_decisions` trống trong template không thay thế giá trị/phạm vi đã đồng ý tại config review và báo cáo G2, không cấp quyền main run hoặc tự khóa protocol. Kết quả đạt ngưỡng định lượng cần được review cùng giới hạn, `freeze-data` và các tests isolation còn thiếu trước quyết định G2 cuối cùng.
+
+<a id="freeze-data"></a>
+
+### Bước 1 — triển khai freeze-data, 09/11/2026
+
+Phạm vi người dùng giao chỉ là triển khai lệnh khóa dữ liệu/protocol. `src/pers/data/freeze.py` và `tests/data/test_freeze.py` đã có; chưa triển khai trainer/scorer hoặc mở rộng sang các consumer guards của bước 2. Các kết quả 141 tests ở gói G2 phía trên là bằng chứng lịch sử, không phải số test hiện hành của checkout.
+
+```powershell
+python -m pers.cli freeze-data --config configs/protocol.yaml --inputs <freeze-inputs.yaml>
+```
+
+`configs/templates/freeze_data.yaml` là template chưa có dữ liệu/hash được phê duyệt, không phải config để khóa bộ 1.000 users. Recipe yêu cầu `schema_version`, `freeze_id`, `output_root` và sáu tham chiếu `{path, sha256}`: `normalized_manifest`, `train_as_of_manifest`, `test_as_of_manifest`, `validation_manifest`, `cohort`, `study_policy`. Đường dẫn tương đối theo gốc repository nếu recipe nằm trong `configs/` hoặc các thư mục con; trường hợp khác theo thư mục recipe. Đường dẫn review theo gốc tương ứng của protocol. Không nhận trường nhãn Test.
+
+- **Điều kiện trước khi khóa:** protocol đã `locked`, có version, cutoffs/ngưỡng hợp lệ và trạng thái PASS; `GateDecision` cho phép, hai bản ghi review Gate/G2 hiện hữu và gắn đúng SHA-256 của protocol/recipe. Lệnh không tự điền, duyệt hoặc sửa protocol.
+- **Hợp đồng review JSON:** đúng các trường `schema_version: "0.1"`, `kind` (`gate_review` hoặc `g2_review`), `decision` (`PASS` hoặc `APPROVED` tương ứng), `reviewed_by`, `reviewed_at` UTC, `protocol_sha256`, `freeze_inputs_sha256`. Hai hash tính trên bytes của YAML tương ứng. Bản ghi do quy trình review cung cấp; đây không phải hệ thống xác thực người duyệt.
+- **Cohort JSON:** `schema_version: "0.1"`, `cohort_id`, `user_ids` duy nhất và có raw complete, `selection_basis` đã review. Không tự chọn cohort từ nhãn tương lai. **Study policy JSON:** `schema_version: "0.1"`, `policy_id`, `rules` ghi các quy tắc đã duyệt; freeze không tự quyết định participant/identity hoặc công thức mới.
+- **Kiểm tra dữ liệu:** checksum tất cả outputs và raw sources đã ghim; contract/snapshot/parent, cutoff, observation boundary, policy versions và cohort phải nhất quán. Validation kết thúc tại `t_test`, liên kết đúng as-of Train; không tạo hoặc đọc nhãn Test. Các bytes raw/Parquet có thể được đọc để hash integrity, không dùng kết quả sau cutoff để xây feature.
+- **Output mới:** `<output_root>/<freeze_id>/` gồm bản sao protocol/recipe/reviews/cohort/study policy và `manifest.json` công bố cuối. Manifest khóa cutoffs UTC, split IDs, policy versions, refs/checksums, source/code/lockfile/runtime; tách `feature_inputs`, `evaluation_inputs`, `provenance_inputs` và `sealed_test_scope` chỉ mô tả khoảng Test. Trả `SnapshotManifest` giữ source snapshot ID, dùng freeze ID làm manifest ID.
+- **Bất biến:** từ chối output đã tồn tại, kể cả partial; lỗi không ghi giả complete. Không ghi đè manifests nguồn hoặc đổi trạng thái Gate. Đây là khóa metadata/tham chiếu, không sao chép toàn bộ dataset hoặc tự tạo nhãn Test.
+
+Đã kiểm chứng 16 cases mới bằng dữ liệu tổng hợp: thành công, Gate/protocol chưa duyệt, review thiếu/không khớp, checksum thay đổi, cutoff/Validation parent lệch, output path vượt phạm vi, output đã có và công bố bị gián đoạn. Dataset thật vẫn chưa freeze vì `configs/protocol.yaml` và `configs/g2/protocol.yaml` còn draft/PENDING. Bước 2 và review G2 cuối vẫn còn mở.
+
+Toàn bộ suite **158 tests pass (66,51 giây)**; reviewer độc lập không phát hiện Critical/Important trong phạm vi bước 1. Lệnh với hai config thật đều trả exit code 2/`not ready`, không thay file protocol hoặc output freeze thật. Bằng chứng tại `artifacts/maintenance/p06-freeze-data-implementation-v1/`; không dùng review giả lập trong fixtures làm phê duyệt dataset thật. Không chạy mô hình, crawl, cài dependency hoặc mở nhãn Test.
+
+**Sau tổ chức configs/data ngày 09/11:** đường dẫn thao tác hiện tại theo [config index](../../configs/README.md); lịch sử theo [data index](../../data/README.md). 22 YAML gốc giữ bytes, dữ liệu cũ lưu ZIP lossless và nguồn/raw/normalize/hai views G2 hiện hành giữ nguyên. Recipe `configs/g2/analysis.yaml` là bản dẫn xuất trỏ protocol mới với run ID mới, chưa chạy; báo cáo G2 cũ không bị đổi. Suite hiện tại **165 tests pass (70,28 giây)**. Bằng chứng di chuyển, archive, 7.173 checksums hiện hành và phần trùng đã gỡ ở `artifacts/maintenance/config-data-layout-v1/`. Không hoàn thành thêm consumer guards/G2 hoặc thay Gate PENDING từ việc tổ chức file.
+
+<a id="consumer-guards"></a>
+
+### Bước 2 — main-run guard và ranh giới input, 09/11/2026
+
+| Thành phần | Vai trò và giới hạn |
+| --- | --- |
+| `src/pers/data/run_inputs.py` | Config chỉ có `schema_version`, `stage: validation`, `protocol_path`, `frozen_manifest: {path, sha256}`. Không nhận Test label fields hoặc Test stage. Yêu cầu live protocol locked/PASS **và** frozen bundle/review records thật gắn đúng hashes; khai PASS bằng config đơn lẻ không đủ |
+| `ValidationFeatures` ở `core/contracts.py` | Chỉ trả as-of Train tại `t_train`, cohort đầy đủ và IDs/versions; không trả label paths, normalized history hoặc Test-cutoff view. Fingerprint dựa protocol/Train/cohort/policy, không dựa payload nhãn Validation |
+| `src/pers/core/execution.py` | `execute_validation` kiểm tra Gate/input trước callback, materialize hết iterable ranking, kiểm tra config không đổi rồi mới nạp nhãn và gọi evaluator. Có regression tests cho generator và mutation config khi generator chạy |
+| `src/pers/evaluation/run_inputs.py` | Nhánh riêng nạp/kiểm checksum nhãn Validation, đối chiếu cohort/window/parent/context. Không tạo hoặc đọc Test labels |
+| `check-run-inputs --config ...` | CLI read-only kiểm tra feature context, không train/profile/score, không nạp nhãn hoặc in metrics |
+
+Frozen writer bổ sung `source_context` (protocol/recipe/reference root) để guard đối chiếu đúng nguồn và đường dẫn. Việc này không sửa artifacts đã công bố; chưa có dataset thật được freeze nên không cần nâng cấp bản freeze cũ. Các tests thành công dùng review/dataset **tổng hợp trong pytest temp**, không là bằng chứng G2 đã được duyệt.
+
+Các trường hợp chặn gồm Gate PENDING/REVIEW_REQUIRED, thiếu freeze, hash sai, metadata bị sửa, review bị thu hồi, role Train bị đổi sang cutoff Test, manifest ID không khớp recipe và config đổi giữa ranking/evaluation. Khi payload nhãn Validation bị hỏng, feature context không đổi và evaluator báo integrity error; không dùng nhãn để lọc lại training/candidates. Callback là Python code có quyền filesystem của process; bảo đảm này là hợp đồng orchestration/input, không phải sandbox cho code tùy ý.
+
+P07/P08 phải dùng feature context/runner này cho các run chính; chưa có implementation models/evaluator để tuyên bố toàn bộ consumer tương lai đã tích hợp. Test stage chỉ được thêm theo G3/P10, không bật bằng field trong config Validation.
+
+Kiểm chứng cuối: **183 tests pass (94,60 giây)** bằng `.venv/Scripts/python.exe -B -m pytest -p no:cacheprovider -q`. Review độc lập phát hiện lỗi lazy generator có thể chạy sau khi nạp nhãn; đã sửa bằng materialize ranking trước nhãn, hai regression tests đã xác nhận RED → GREEN. Config thật vẫn bị chặn trước callbacks, không có bản freeze hoặc approval records thật. Bằng chứng tại `artifacts/maintenance/p06-consumer-guards-v1/`.
+
+Ghi chú nhỏ chưa chặn: chuỗi `limitations` cũ do freeze writer phát ra còn mô tả consumer checks như task P06 trong tương lai. Các adapters đã triển khai như mục này; vẫn còn tích hợp models thật ở P07/P08. Đây là wording metadata, không ảnh hưởng Gate/guard; ghi nhận để cập nhật trước freeze thật.
+
+<a id="final-g2-review"></a>
+
+### Gói review G2 cuối — chờ người dùng phê duyệt
+
+Các file cụ thể: `configs/g2/protocol_candidate.yaml`, `configs/g2/freeze_inputs.yaml`, `configs/g2/validation_run.yaml`, `data/protocol-drafts/g2-v1/cohort.json`, `data/protocol-drafts/g2-v1/study-policy.json`. Bản tóm tắt để duyệt tại `artifacts/reviews/g2-final-preparation-v1/review.md`, dữ liệu máy tại `proposal.json`; trạng thái REVIEW_REQUIRED/PENDING, chưa có bản ghi approval.
+
+Đề xuất giữ bộ 1.000 users, cutoffs 01/05–01/07–01/09/2025 và các ngưỡng đã đồng ý kiểm chứng; giữ evidence policy v1. Chốt rõ training activity chỉ cá nhân CONTESTANT/PRACTICE; all-type/team/ghost AC vẫn giữ cho solved history, explicit ghost không train/không là positive first-AC; không đoán rename/fuzzy merge. Missing problem identity xử lý nhãn bảo thủ theo cửa sổ, không loại cohort train theo tín hiệu tương lai. q/band/minimum evidence và các tham số mô hình còn theo Train/Validation/G3, không tự điền tại G2.
+
+EDA bổ sung trước cutoff Train xác nhận 537.964 events đều có ghost=False trong view, 496.602 events eligible theo mapping hiện tại; không suy đó là số AC problems hoặc calibrated solvability. Proposal vẫn công bố giới hạn current-visibility/contest bias, proxy verdict/calendar, catalog gaps, 35 users mất nhãn bảo thủ và 745 users không có Validation labels. Nhãn/metrics Test chưa mở.
+
+Sau phê duyệt G2 thực tế mới ghi quyết định, chuyển candidate đã duyệt vào protocol chính, lập hai review records bound SHA, freeze dataset và điền checksum frozen manifest cho run config; sau đó mới bắt đầu P07/P08. Không tự ghi reviewed/approved chỉ vì đã đạt ngưỡng hoặc tests pass.

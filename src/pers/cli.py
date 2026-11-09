@@ -19,11 +19,38 @@ def main(argv: list[str] | None = None) -> int:
     practice.add_argument("--config", type=Path, required=True, help="P04 development config")
     pilot = commands.add_parser("pilot", help="offline smoke EDA and pending Gate review packet; no collection")
     pilot.add_argument("--config", type=Path, required=True, help="pilot-analysis YAML config")
+    freezing = commands.add_parser("freeze-data", help="pin reviewed dataset/protocol metadata; never grant Gate approval")
+    freezing.add_argument("--config", type=Path, required=True, help="approved locked protocol YAML")
+    freezing.add_argument("--inputs", type=Path, help="versioned freeze inputs YAML with pinned checksums")
+    run_inputs = commands.add_parser("check-run-inputs", help="check reviewed Validation features only; no models or labels")
+    run_inputs.add_argument("--config", type=Path, required=True, help="strict Validation run YAML")
     args = parser.parse_args(argv)
+    from pers.core.paths import is_archived_config
+    for path in (getattr(args, 'config', None), getattr(args, 'inputs', None)):
+        if path is not None and is_archived_config(path):
+            parser.error('archived configs are read-only; restore inputs and prepare a reviewed current config first')
+    if args.command == "check-run-inputs":
+        from pers.data.run_inputs import load_validation_features
+
+        try:
+            context = load_validation_features(args.config)
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as error:
+            parser.error(str(error))
+        print(f"Validation feature context: {context.context_id}; users={len(context.user_ids)}; no models or labels loaded")
+        return 0
+    if args.command == "freeze-data":
+        from pers.data.freeze import freeze_from_config
+
+        try:
+            snapshot = freeze_from_config(args.config, args.inputs)
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as error:
+            parser.error(str(error))
+        print(f"Frozen dataset/protocol: {snapshot.manifest_id}; snapshot: {snapshot.snapshot_id}")
+        return 0
     if args.command == "pilot":
-        from pers.pilot import analyze_pilot, check_gate, _config
-        from pers.datasets import _path
-        from pers.contracts import SnapshotManifest
+        from pers.evaluation.pilot import analyze_pilot, check_gate, _config
+        from pers.data.datasets import _path
+        from pers.core.contracts import SnapshotManifest
 
         try:
             config, root = _config(args.config.resolve())
@@ -36,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Pilot review: {report.report_path}; Gate {decision.status}; main experiments not authorized")
         return 0
     if args.command == "audit-practice":
-        from pers.labels import run_development
+        from pers.evaluation.labels import run_development
 
         try:
             report = run_development(args.config)
@@ -47,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "prepare":
         if args.as_of:
-            from pers.temporal import prepare_as_of
+            from pers.data.temporal import prepare_as_of
 
             try:
                 view, audit = prepare_as_of(args.config)
@@ -55,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error(str(error))
             print(f"As-of view: {view.view_id}; audit: {audit.report_path}; research Gate remains PENDING")
             return 0
-        from pers.datasets import prepare
+        from pers.data.datasets import prepare
 
         try:
             snapshot = prepare(args.config)
@@ -64,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Normalized snapshot: {snapshot.snapshot_id}; research Gate remains PENDING")
         return 0
     if args.command == "collect":
-        from pers.ingestion import collect
+        from pers.data.ingestion import collect
 
         try:
             manifest = collect(args.config)
