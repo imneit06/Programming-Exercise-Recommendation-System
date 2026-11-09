@@ -138,10 +138,10 @@ def test_freeze_manifest_is_last_and_failed_publication_is_not_complete(freeze_c
     assert (output/'protocol.yaml').exists()
 
 
-def test_freeze_cli_and_pending_real_config(freeze_case,project_root,capsys):
+def test_freeze_cli_and_pending_config(freeze_case,pending_protocol,capsys):
     from pers.cli import main
     with pytest.raises(SystemExit) as error:
-        main(['freeze-data','--config',str(project_root/'configs/protocol.yaml')])
+        main(['freeze-data','--config',str(pending_protocol)])
     assert error.value.code==2
     assert 'not ready' in capsys.readouterr().err
     assert main(['freeze-data','--config',str(freeze_case[1]),'--inputs',str(freeze_case[2])])==0

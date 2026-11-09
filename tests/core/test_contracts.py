@@ -91,10 +91,10 @@ def test_manifest_does_not_keep_mutable_policy_aliases():
     assert manifest.to_dict()["policy_versions"] == {"temporal": "synthetic-v1"}
 
 
-def test_initial_protocol_stays_pending_and_blocks_main_experiment(project_root):
+def test_initial_protocol_stays_pending_and_blocks_main_experiment(pending_protocol):
     from pers.core.config import ProtocolConfig
 
-    config = ProtocolConfig.from_path(project_root / "configs" / "protocol.yaml")
+    config = ProtocolConfig.from_path(pending_protocol)
     assert config.gate_status == "PENDING"
     assert config.protocol_version is None
     assert all(value is None for value in config.cutoffs.values())
@@ -103,11 +103,11 @@ def test_initial_protocol_stays_pending_and_blocks_main_experiment(project_root)
         config.require_main_experiment_ready()
 
 
-def test_pass_text_without_review_and_parameters_does_not_unlock_runs(tmp_path, project_root):
+def test_pass_text_without_review_and_parameters_does_not_unlock_runs(tmp_path, pending_protocol):
     import yaml
     from pers.core.config import ProtocolConfig
 
-    source = project_root / "configs" / "protocol.yaml"
+    source = pending_protocol
     data = yaml.safe_load(source.read_text(encoding="utf-8"))
     data["gate"]["status"] = "PASS"
     path = tmp_path / "unreviewed.yaml"
@@ -117,11 +117,11 @@ def test_pass_text_without_review_and_parameters_does_not_unlock_runs(tmp_path, 
 
 
 @pytest.fixture
-def declared_protocol(tmp_path, project_root):
+def declared_protocol(tmp_path, pending_protocol):
     """A synthetic declaration, not evidence of scientific Gate approval."""
     import yaml
 
-    source = project_root / "configs" / "protocol.yaml"
+    source = pending_protocol
     data = yaml.safe_load(source.read_text(encoding="utf-8"))
     data.update(protocol_version="synthetic-v1", state="locked", g2_review_reference="synthetic-review")
     data["cutoffs"] = {"t_train": "2024-01-01T00:00:00Z", "t_test": "2024-02-01T00:00:00Z", "t_end": "2024-03-01T00:00:00Z"}

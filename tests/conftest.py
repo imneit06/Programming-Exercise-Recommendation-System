@@ -196,3 +196,18 @@ def validation_run(freeze_case, tmp_path):
     path.parent.mkdir(parents=True)
     path.write_text(yaml.safe_dump(config))
     return path,config,freeze_case,frozen.parent
+@pytest.fixture
+def pending_protocol(tmp_path):
+    """Synthetic unresolved declaration, independent of the approved live protocol."""
+    import yaml
+
+    path = tmp_path / 'pending-protocol.yaml'
+    data = dict(schema_version='0.1', protocol_version=None, state='draft',
+                evaluation_mode='historical_temporal',
+                cutoffs=dict(t_train=None, t_test=None, t_end=None),
+                gate=dict(status='PENDING', review_reference=None,
+                          thresholds=dict(coverage_min=None, candidates_per_user_min=None,
+                                          users_min=None, practice_labels_min=None)),
+                g2_review_reference=None)
+    path.write_text(yaml.safe_dump(data), encoding='utf-8')
+    return path

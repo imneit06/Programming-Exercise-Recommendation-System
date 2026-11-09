@@ -1,54 +1,49 @@
-# Dữ liệu hiện hành và dữ liệu lưu trữ
+# Dữ liệu của dự án
 
-[← Repository](../README.md) · [Configs](../configs/README.md) · [Bằng chứng](../artifacts/README.md)
+**Dataset chính:** `cf1000-historical-v1` — 1.000 users, G2 đã duyệt, Gate PASS. Dữ liệu nằm cục bộ; Git chỉ theo dõi README này.
 
-Chỉ README này vào Git. ZIP, raw, Parquet, mappings và manifests dữ liệu tiếp tục được giữ cục bộ. Ngày 09/11 đã dọn layout bằng archive lossless; không thay bytes của dữ liệu hiện hành hoặc nội dung manifest đã công bố.
+## Bắt đầu ở đâu?
 
-## 1. Cấu trúc
+| Bạn cần | Mở đường dẫn này |
+| --- | --- |
+| Xem dataset nào đã được khóa và các nguồn liên quan | [frozen/cf1000-historical-v1/manifest.json](frozen/cf1000-historical-v1/manifest.json) |
+| Làm profiles và mô hình cho Validation | [splits/p06-g2-train-asof-v1/](splits/p06-g2-train-asof-v1/) — lịch sử trước 01/05/2025 |
+| Tra dữ liệu đã normalize để audit/xử lý dữ liệu | [processed/p06-external1000-normalized-v1/](processed/p06-external1000-normalized-v1/) — chứa cả lịch sử sau cutoff, không cấp trực tiếp cho trainer |
+
+Các run chính phải dùng feature loader/guarded runner qua [config Validation](../configs/g2/validation_run.yaml), không tự đọc toàn bộ normalized history để tạo feature. Candidates và nhãn Validation nằm ở `artifacts/runs/p06-g2-validation-practice-v1/`.
+
+`frozen/` là **bản ghim metadata và checksum**, không chứa bản sao toàn bộ dataset. Vì vậy vẫn cần các file nguồn mà manifest tham chiếu.
+
+## Vai trò các thư mục
 
 ```text
 data/
-├── external/
-│   ├── archives/                 # ZIP nguồn đầy đủ, nguyên SHA-256
-│   └── cf1000-handoff-v1/         # Raw đã materialize + provenance gốc
-├── processed/
-│   └── p06-external1000-normalized-v1/
-├── splits/
-│   ├── p06-g2-train-asof-v1/
-│   └── p06-g2-test-cutoff-asof-v1/
-└── archive/
-    ├── legacy-pre-g2-v1.zip      # 531 file lịch sử, lossless
-    ├── legacy-pre-g2-v1.manifest.json
-    └── relocations.json          # Mapping và hướng dẫn khôi phục
+├── frozen/             # Bản khóa chính thức; bắt đầu đọc từ đây
+├── splits/             # Views lịch sử trước cutoff cho pipeline
+├── processed/          # Snapshot Parquet đã normalize, phục vụ dựng views/audit
+├── external/           # Raw và ZIP nguồn để kiểm chứng/tái lập
+├── protocol-drafts/    # Cohort/policy nguồn đã được G2 duyệt và ghim checksum
+└── archive/            # Dữ liệu lịch sử đã nén, không dùng train hiện tại
 ```
 
-`raw/<run_id>/` vẫn là output collector cho các đợt thu mới được duyệt; hiện các run raw cũ đã nằm trong archive nên không giữ thư mục raw rỗng. `frozen/<freeze_id>/` chỉ được tạo sau phê duyệt Gate/G2 hợp lệ; dataset thật chưa freeze.
-
-`protocol-drafts/g2-v1/` chứa `cohort.json` và `study-policy.json` đưa ra review G2 cuối. Đây là metadata dự thảo, không phải frozen dataset hoặc quyết định đã duyệt; internal user IDs vẫn giữ cục bộ. Xem [gói review](../docs/phases/PHASE-03.md#final-g2-review).
-
-## 2. Nguồn đang dùng cho G2
-
-| Vai trò | Đường dẫn dưới `data/` |
+| Phần hỗ trợ | Nội dung và lý do giữ |
 | --- | --- |
-| ZIP gốc đầy đủ | `external/archives/drive-download-20261105T091505Z-1-001.zip` |
-| Raw 1.000 users | `external/cf1000-handoff-v1/cf-observed-1000-v1/raw/` |
-| Trạng thái materialize của handoff | `external/cf1000-handoff-v1/materialization.json` |
-| Snapshot normalize | `processed/p06-external1000-normalized-v1/manifest.json` |
-| As-of Train 01/05/2025 | `splits/p06-g2-train-asof-v1/manifest.json` |
-| As-of cutoff Test 01/07/2025 | `splits/p06-g2-test-cutoff-asof-v1/manifest.json`, không có nhãn Test |
+| `splits/p06-g2-test-cutoff-asof-v1/` | Lịch sử trước 01/07/2025; **không phải nhãn Test**. Nhãn Test chỉ được xây/audit sau G3/P10 |
+| `external/cf1000-handoff-v1/` | Raw 1.000 users và provenance; được snapshot/frozen manifest tham chiếu |
+| `external/archives/drive-download-20261105T091505Z-1-001.zip` | ZIP bàn giao gốc; chứa đủ bytes để khôi phục các bản giải nén đã gỡ |
+| `protocol-drafts/g2-v1/` | Hai file cohort/policy đã duyệt. Tên thư mục là lịch sử; nguồn này vẫn được recipe/frozen manifest ghim, nên không xóa dù đã có bản sao trong frozen |
+| `archive/legacy-pre-g2-v1.zip` | Raw/splits/processed cũ của smoke, pilot và đợt thu gián đoạn; giữ để tái lập bằng chứng lịch sử |
 
-Các đường dẫn raw/normalize/hai views G2 đang được pipeline sử dụng được giữ nguyên. 7.173 tham chiếu/checksum đã được đối chiếu trước khi dọn; không có file hiện hành nào thuộc phần bị loại khỏi materialization.
+## Những gì đã dọn
 
-## 3. Phần đã chuyển sang lưu trữ
+- Các bộ dữ liệu smoke/pilot/phát triển cũ đã nén vào archive lossless; không còn các bản giải nén dư.
+- Các export Parquet/code bàn giao trùng, không dùng làm đầu vào hiện hành, đã gỡ sau khi xác minh còn đủ bytes trong ZIP nguồn.
+- Ba file đóng gói/upload dư (`READY_TO_UPLOAD.json`, `README.txt`, `cf-observed-1000-v1.zip.sha256`) đã gỡ khỏi bản giải nén sau khi đối chiếu bản gốc trong ZIP. Chi tiết và mapping khôi phục tại `artifacts/maintenance/data-cleanup-post-g2-v1/`.
 
-- 12 thư mục smoke/pilot/equivalence, as-of phát triển cũ và raw 300 gián đoạn đã đóng gói vào `archive/legacy-pre-g2-v1.zip`: **531 files**, khoảng **65,91 MiB**. SHA-256 từng member và CRC được kiểm tra trước khi xóa các bản giải nén. Manifests/checkpoints giữ nguyên bytes trong ZIP.
-- ZIP nguồn người dùng cung cấp được chuyển từ gốc `data/` vào `external/archives/`, giữ nguyên SHA-256 `3d71d4265a06a7de5ef556ee239eeb6e26e97ed425b67a88ae03411f80e23066`.
-- Đã xóa **38 bản sao giải nén**, tổng khoảng **331,12 MiB**, thuộc `processed/` và `code/` của handoff. Đây là observed export/code gốc không dùng làm đầu vào hiện hành; từng file khớp chính xác member còn giữ trong ZIP nguồn. Raw của handoff được giữ nguyên.
+Raw, processed, hai views tại cutoff, cohort/policy và frozen bundle được giữ nguyên bytes/checksums. Không gộp hoặc chuyển các đường dẫn đã ghim vì sẽ làm mất liên kết của protocol đã khóa.
 
-Handoff hiện là **raw đã materialize, có ZIP đầy đủ để khôi phục**, không phải bản giải nén đầy đủ mọi file ban đầu. Muốn kiểm tra toàn bộ `checksums.sha256` gốc của handoff cần khôi phục các members bị gỡ trước; không tuyên bố checksum đầy đủ vẫn PASS trên materialization thiếu exports/code.
+## Khôi phục và tái lập
 
-## 4. Khôi phục hoặc tái lập lịch sử
+Tra [archive/relocations.json](archive/relocations.json), [mapping config](../configs/archive/relocations.json) và [artifact index](../artifacts/README.md) trước khi khôi phục run cũ. Dùng đúng source/config/layout đã ghim, kiểm tra checksum và không ghi đè file hiện có. Muốn đối chiếu toàn bộ `checksums.sha256` của handoff gốc phải khôi phục các members đã gỡ từ ZIP trước.
 
-Đọc `archive/relocations.json` và manifest ZIP trước. Khôi phục member lịch sử dưới gốc `data/` theo tên `raw/...`, `processed/...`, `splits/...`, kiểm tra SHA-256 và không ghi đè file đã tồn tại. Khôi phục config cũ theo [mapping config](../configs/archive/relocations.json), dùng source/version đã ghim nếu verifier dùng import cũ.
-
-Manifests cũ chứa đường dẫn tại thời điểm công bố, có thể cần khôi phục layout gốc trước khi chạy verifier lịch sử; relocation index không tự sửa hoặc redirect chúng. Bằng chứng đầy đủ của đợt dọn ở `artifacts/maintenance/config-data-layout-v1/`. Không tạo lại nhãn, suy Gate PASS hoặc chạy lại mô hình từ thao tác lưu trữ.
+Bằng chứng tổ chức dữ liệu trước đây ở `artifacts/maintenance/config-data-layout-v1/`; quyết định khóa dataset tại [G2 đã phê duyệt](../docs/phases/PHASE-03.md#g2-approved).

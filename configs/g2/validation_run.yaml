@@ -1,8 +1,6 @@
-# Draft feature-only main-run input config. No model, evaluator or Test-label paths.
-# Remains blocked until G2 approval and an actual reviewed frozen dataset exist.
 schema_version: '0.1'
 stage: validation
 protocol_path: configs/protocol.yaml
 frozen_manifest:
   path: data/frozen/cf1000-historical-v1/manifest.json
-  sha256: REPLACE_AFTER_APPROVED_FREEZE
+  sha256: 238e98f3e85b010cdb282b0b9614a528e41713d45a39aa0cac96c42b78f681d9

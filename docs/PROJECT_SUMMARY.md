@@ -51,7 +51,7 @@ Tại `t_train`, model/profile chỉ dùng lịch sử hợp lệ trước mốc
 
 Candidates phải có bằng chứng Practice Availability trước cutoff và chưa Accepted theo lịch sử đã biết. Rating/tags lấy từ snapshot Wayback của API gần nhất trước cutoff theo `temporal-evidence-v1`; không dùng metadata ngày crawl để mặc định tái dựng quá khứ. Verdict hiện tại được dùng làm proxy theo policy đã duyệt, kèm công bố giới hạn và sensitivity với `SKIPPED`.
 
-Phương án người dùng đồng ý để kiểm chứng G2: Train trước **01/05/2025**, Validation **[01/05,01/07/2025)**, Test **[01/07,01/09/2025)**, các mốc 00:00 UTC. Dùng metadata snapshot 28/04 tại cutoff Train và 20/06 tại cutoff Test. Protocol chính **chưa khóa**, chưa mở nhãn Test. Các cửa sổ đã audit pilot là dữ liệu phát triển; phải bảo vệ ranh giới Test khi khóa protocol. Chia theo thời gian không bảo đảm tỷ lệ tags/độ khó/tương tác giống nhau giữa các tập; cần báo cáo thay đổi phân bố và cold-start.
+Protocol người dùng duyệt tại G2 ngày 09/11/2026: Train trước **01/05/2025**, Validation **[01/05,01/07/2025)**, Test **[01/07,01/09/2025)**, các mốc 00:00 UTC. Dùng metadata snapshot 28/04 tại cutoff Train và 20/06 tại cutoff Test. Protocol chính **đã khóa tại G2 ngày 09/11/2026**, chưa mở nhãn Test. Các cửa sổ đã audit pilot là dữ liệu phát triển; phải bảo vệ ranh giới Test khi khóa protocol. Chia theo thời gian không bảo đảm tỷ lệ tags/độ khó/tương tác giống nhau giữa các tập; cần báo cáo thay đổi phân bố và cold-start.
 
 ## 4. Mô hình và cách đánh giá
 
@@ -99,10 +99,10 @@ Câu hỏi nghiên cứu dự kiến: **bổ sung Topics và Difficulty vào CF 
 | --- | --- |
 | Phase 1/P01 | Nền tảng Python/BPR CPU và môi trường đã kiểm chứng |
 | Phase 2/P02–P05 | Pilot 50 users đã thu, chuẩn hóa, audit candidates/nhãn và EDA; G1 cho phép thu tiếp có điều kiện |
-| Metadata lịch sử | Đã kiểm chứng snapshot 16/11/2024, 28/04/2025 và 20/06/2025; các mốc khảo sát chưa thành cutoffs chính |
+| Metadata lịch sử | Đã kiểm chứng snapshot 16/11/2024, 28/04/2025 và 20/06/2025; cutoffs chính 01/05 và 01/07/2025 đã khóa tại G2 |
 | Phase 3/P06 | Đã kiểm tra ZIP/raw bộ 1.000 users, nhập nguyên gói vào `data/external/cf1000-handoff-v1/`, normalize lại, dựng as-of/candidates/nhãn và EDA phát triển. Đợt 300 gián đoạn giữ nguyên, không resume/crawl thêm |
 | Kiểm chứng | **183 tests pass** sau triển khai `freeze-data` và consumer guards/Validation runner; 7.173 tham chiếu/checksum dữ liệu hiện hành giữ nguyên. Dữ liệu lịch sử được lưu lossless; không thay kết quả G2/raw/SQL đã công bố |
-| Gate và thực nghiệm | Validation tháng 5–6 có **4.239 nhãn/255 users**, đạt các ngưỡng định lượng đề xuất. `freeze-data` đã có và kiểm chứng bằng fixtures; dataset thật chưa freeze, Gate PENDING. Consumer guards bước 2 đã kiểm chứng; gói G2 cuối đã chuẩn bị, chờ review/phê duyệt; chưa train mô hình hoặc mở nhãn Test |
+| Gate và thực nghiệm | Validation tháng 5–6 có **4.239 nhãn/255 users**, đạt các ngưỡng định lượng đề xuất. G2 đã duyệt, Gate PASS; dataset thật freeze `cf1000-historical-v1`, run inputs đã kiểm chứng; chưa train mô hình hoặc mở nhãn Test |
 
 Pilot có **1.155 nhãn Practice trên 23/50 users** trong cửa sổ phát triển; 27 users không có nhãn, 5 users chiếm khoảng 59,57% số nhãn. Đây là mô tả pilot, không phải kết quả mô hình và không bảo đảm tỷ lệ tương tự khi mở rộng. Coverage ≈97,52% chỉ trong catalog snapshot ghim, không đại diện toàn catalog thực tại cutoff.
 
@@ -110,9 +110,10 @@ Bộ 1.000 users đã audit cùng cửa sổ phát triển `[01/01,01/07/2025)`:
 
 Thứ tự tiếp theo:
 
-1. Review [gói G2 cuối](phases/PHASE-03.md#final-g2-review) và quyết định cohort/policy/protocol cụ thể: evidence/proxy, thiếu định danh, catalog coverage, kết quả đúng cửa sổ Validation và ranh giới Test. Coverage tại hai cutoff ≈97,23%/97,45%, chỉ trong catalog snapshot.
-2. Khóa protocol/dataset thật bằng `freeze-data` sau review đầy đủ, điền checksum frozen manifest và kiểm tra run inputs. Consumer guards đã có; tích hợp models thật thuộc P07/P08. **G2 + Gate PASS** mới cho phép thực nghiệm chính; chưa cần crawl thêm chỉ để tăng số handles.
-3. P07–P08: profiles, evaluator và ba Baseline; P09: Hybrid/ablation và phân tích Validation, khóa **G3**.
-4. P10: Test theo analysis plan đã khóa; P11–P12: đóng gói bundle và demo; P13/**G4**: báo cáo, slides, tái lập và trạng thái paper.
+1. P07–P08: profiles, evaluator và ba Baseline trên dataset/protocol đã khóa; dùng guarded Validation inputs/runner.
+2. P09: Hybrid/ablation và phân tích Validation về Proficiency/band/warm/fallback, khóa **G3**.
+3. P10: Test theo analysis plan đã khóa; P11–P12: bundle và demo; P13/**G4**: báo cáo, slides, tái lập và trạng thái paper.
+
+Quyết định và bằng chứng khóa dữ liệu tại [G2 đã phê duyệt](phases/PHASE-03.md#g2-approved). Chưa cần crawl thêm chỉ để tăng số handles; việc chấp thuận G2 không cho phép mở Test trước G3.
 
 Khung ban đầu là 6–7 tuần có điều kiện. Ngày nộp/giờ mỗi tuần chưa xác nhận; cần cập nhật lịch theo tiến độ dữ liệu và G2, không mặc định còn nguyên 6 tuần tính từ ngày viết bản tóm tắt.

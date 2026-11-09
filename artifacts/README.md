@@ -27,11 +27,12 @@ artifacts/
 | `runs/p02-temporal-evidence-02/` | Snapshot Wayback 16/11/2024 cùng bằng chứng; giữ nguyên vì normalization/raw provenance đã ghim đường dẫn |
 | `runs/p06-metadata-evidence-v1/` | Hai snapshot 28/04 và 20/06/2025, CDX/audit; giữ nguyên vì pipeline đang tham chiếu |
 | `reviews/p06-g2-review-v1/` | Review packet, kiểm tra ngưỡng và điều kiện còn thiếu; chưa phải phê duyệt G2 cuối |
+| `reviews/g2-approval-v1/` | Quyết định G2/Gate thật, scope/giới hạn, protocol trước duyệt và bằng chứng freeze/input check |
 | `reviews/g2-final-preparation-v1/` | Đề xuất cohort/policy/cutoffs/ngưỡng cụ thể để duyệt G2 cuối; REVIEW_REQUIRED/PENDING, không phải approval |
 | `reviews/p06-g2-review-v1.final-verification.json` | Kiểm tra bổ sung được công bố riêng, không sửa packet gốc |
 | `reviews/external-cf1000-import-v1/` | Audit intake/raw và đối chiếu pilot của bộ 1.000 users |
 
-Gate vẫn **PENDING**. Việc chuyển vị trí hoặc lưu trữ file không chốt protocol, không freeze dataset thật và không cho phép mở nhãn Test hoặc main experiments.
+Sau phê duyệt người dùng ngày 09/11, G2 đã duyệt và Gate **PASS** cho protocol/dataset được khóa; các packets PENDING cũ giữ nguyên như lịch sử. Việc chuyển vị trí hoặc lưu trữ file không chốt protocol, không freeze dataset thật và không cho phép mở nhãn Test hoặc main experiments.
 
 ## 3. Bằng chứng bảo trì
 
@@ -43,6 +44,7 @@ Gate vẫn **PENDING**. Việc chuyển vị trí hoặc lưu trữ file không 
 | `p06-consumer-guards-v1/` | Fixtures, regression tests, review và kiểm tra main run thật bị chặn; không chứa kết quả mô hình |
 | `config-data-layout-v1/` | Source trước thay đổi, mapping config/data, checksum archive và các bản sao đã gỡ |
 | `artifact-layout-v1/` | Kiểm kê gốc, kế hoạch phân loại, checksum, đối chiếu sau di chuyển và review đợt tổ chức artifacts |
+| `data-cleanup-post-g2-v1/` | Kiểm kê sau freeze, nguồn khôi phục và kiểm chứng gỡ ba file đóng gói/upload trùng; không xóa nguồn dữ liệu đã ghim |
 
 Đây là bằng chứng lịch sử, không mặc định là script có thể chạy lại ngay. Verifier có thể có output ID cố định hoặc import/layout cũ; xem phạm vi và source version trước khi chạy.
 

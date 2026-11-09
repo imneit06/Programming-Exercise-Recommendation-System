@@ -226,7 +226,7 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
         lockfile_sha256=_digest(code_root / 'uv.lock'), runtime={'python': platform.python_version()},
         limitations=['Review records bind declared decisions; this is not an authentication service.',
                     'Unfiltered normalized history is provenance only, not a feature input.',
-                    'Future main-run/consumer isolation checks are a separate P06 task.'])
+                    'Validation input guards are implemented; P07/P08 model consumers must use the guarded runner.'])
     with (output / 'manifest.json').open('x', encoding='utf-8') as stream:
         stream.write(_json(publication) + '\n')
     return contract

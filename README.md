@@ -6,19 +6,19 @@
 
 ## Tiến độ hiện tại
 
-Cập nhật **09/11/2026** — đang ở **Phase 3 / P06**, chờ review G2 cuối.
+Cập nhật **09/11/2026** — **Phase 3 / P06 đã hoàn tất** sau phê duyệt G2 và freeze dữ liệu.
 
 | Hạng mục | Trạng thái |
 | --- | --- |
 | Môi trường và pilot | Đã kiểm chứng stack Python/BPR CPU, hoàn thành pilot 50 users; G1 cho phép thu tiếp có điều kiện |
 | Dataset | Đã tích hợp bộ **1.000 users / 685.948 submission IDs**, normalize, dựng views tại cutoff và audit dữ liệu |
-| Kiểm chứng G2 | Validation có **4.239 nhãn trên 255 users**, đạt các ngưỡng định lượng đề xuất; gói review cuối đã chuẩn bị |
-| Khóa dữ liệu và chống leakage | Đã triển khai `freeze-data`, consumer guards và runner tách nhãn khỏi đầu vào mô hình; kiểm chứng bằng fixtures |
+| Kiểm chứng G2 | Validation có **4.239 nhãn trên 255 users**, đạt các ngưỡng định lượng đề xuất; G2 đã được người dùng phê duyệt ngày 09/11/2026 |
+| Khóa dữ liệu và chống leakage | Đã triển khai `freeze-data`, consumer guards và runner tách nhãn khỏi đầu vào mô hình; kiểm chứng bằng fixtures và đã freeze dataset thật |
 | Mô hình và demo | Chưa train Baselines/Hybrid, chưa mở nhãn Test, chưa triển khai API/demo |
 
-**Gate vẫn `PENDING`; protocol chính chưa khóa và dataset thật chưa freeze.** Đạt ngưỡng định lượng hoặc vượt qua tests không thay thế phê duyệt G2. Kết quả kiểm chứng gần nhất: **183 tests pass**; chi tiết tại [Phase 3 — consumer guards](docs/phases/PHASE-03.md#consumer-guards).
+**G2 đã duyệt, Gate `PASS`, protocol chính đã khóa.** Dataset được ghim tại `data/frozen/cf1000-historical-v1/`; nhãn Test vẫn giữ kín đến G3/P10. Quyết định và bằng chứng tại [G2 đã khóa](docs/phases/PHASE-03.md#g2-approved). Kết quả kiểm chứng gần nhất: **183 tests pass**; chi tiết tại [Phase 3 — consumer guards](docs/phases/PHASE-03.md#consumer-guards).
 
-**Bước tiếp theo:** review [gói G2 cuối](docs/phases/PHASE-03.md#final-g2-review), sau phê duyệt mới khóa protocol/freeze dataset và chuyển sang P07–P08: profiles, evaluator và ba Baseline.
+**Bước tiếp theo:** P07–P08: profiles, evaluator và ba Baseline, dùng feature context/guarded runner đã kiểm chứng. Phase 4 chưa bắt đầu.
 
 ## Hướng nghiên cứu
 
@@ -32,7 +32,7 @@ Cập nhật **09/11/2026** — đang ở **Phase 3 / P06**, chờ review G2 cu�
 | Đánh giá | NDCG@10, Recall@10, Difficulty Gap, Challenge-Band Ratio và Ranking–Challenge Trade-off |
 | Demo dự kiến | React + Vite/TypeScript gọi FastAPI cục bộ, nạp model/dataset chuẩn bị trước; live synchronization là mở rộng |
 
-Phương án đang chờ chốt G2: Train trước **01/05/2025**, Validation **[01/05, 01/07/2025)** và Test **[01/07, 01/09/2025)**, các mốc lúc 00:00 UTC. Nhãn tương lai chỉ đi vào nhánh xây/audit nhãn và evaluator; trainer, profile builder và scorer không nhận chúng.
+Protocol đã duyệt tại G2: Train trước **01/05/2025**, Validation **[01/05, 01/07/2025)** và Test **[01/07, 01/09/2025)**, các mốc lúc 00:00 UTC. Nhãn tương lai chỉ đi vào nhánh xây/audit nhãn và evaluator; trainer, profile builder và scorer không nhận chúng.
 
 Thiết kế chi tiết và giới hạn dữ liệu nằm trong [Architecture](docs/ARCHITECTURE.md). Các chỉ số độ phù hợp về độ khó là **proxy**, không chứng minh xác suất giải đúng đã hiệu chuẩn hoặc Actual Learning Improvement.
 
@@ -66,7 +66,7 @@ Các tests dùng fixtures tổng hợp, không cần crawl Codeforces hoặc có
 | `freeze-data --config <protocol.yaml> --inputs <recipe.yaml>` | Ghim dữ liệu/protocol sau phê duyệt Gate/G2; từ chối khi chưa đủ điều kiện |
 | `check-run-inputs --config <file.yaml>` | Kiểm tra feature context Validation; không nạp nhãn hoặc chạy mô hình |
 
-Chọn config theo [chỉ mục configs](configs/README.md). Các recipes đã công bố ghim output IDs và không ghi đè kết quả cũ; tái chạy cần config/run ID mới. Config trong `configs/archive/` chỉ dùng tra cứu/khôi phục lịch sử, CLI không cho chạy trực tiếp. Config main Validation hiện vẫn bị chặn vì chưa có phê duyệt G2/frozen manifest thật.
+Chọn config theo [chỉ mục configs](configs/README.md). Các recipes đã công bố ghim output IDs và không ghi đè kết quả cũ; tái chạy cần config/run ID mới. Config trong `configs/archive/` chỉ dùng tra cứu/khôi phục lịch sử, CLI không cho chạy trực tiếp. Config Validation đã ghim frozen manifest được duyệt; `check-run-inputs` đã chạy thành công. Thay đổi protocol/review/input không khớp vẫn bị chặn; chưa có lệnh train mô hình hoặc mở Test.
 
 ## Tài liệu nên đọc
 

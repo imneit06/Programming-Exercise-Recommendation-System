@@ -3,7 +3,7 @@
 [← PLAN tổng](../PLAN.md) · [Phase 3](PHASE-03.md) · [Phase 5](PHASE-05.md)
 
 - Phiên bản bộ kế hoạch: **0.12**; cập nhật 26/10/2026.
-- **Trạng thái:** Chưa bắt đầu. Thực nghiệm chính chờ Gate PASS và G2; fixture không thay cho Gate.
+- **Trạng thái:** Chưa bắt đầu. G2 đã duyệt ngày 09/11/2026, Gate PASS và dataset/protocol đã khóa; đủ điều kiện bắt đầu P07/P08. Consumers thật phải tích hợp guarded runner; chưa mở Test.
 - **Cơ sở:** [PRD](../PRD.md), [Architecture](../ARCHITECTURE.md), [References](../REFERENCES.md). Đọc cùng [AGENTS.md](../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
 

@@ -6,7 +6,7 @@
 
 ```text
 configs/
-├── protocol.yaml             # Protocol chính, draft/PENDING
+├── protocol.yaml             # Protocol chính, locked/PASS sau G2
 ├── datasets/
 │   └── external1000.yaml      # Normalize nguồn 1.000 users
 ├── g2/
@@ -30,12 +30,12 @@ configs/
 
 | File | Vai trò |
 | --- | --- |
-| [protocol.yaml](protocol.yaml) | Placeholder protocol chính; vẫn draft/PENDING, chưa khóa dataset thật |
+| [protocol.yaml](protocol.yaml) | Protocol chính đã khóa tại G2 ngày 09/11/2026, Gate PASS; tham chiếu review records thật |
 | [datasets/external1000.yaml](datasets/external1000.yaml) | Ghim raw/metadata và snapshot normalize đã dùng; output đã tồn tại nên không ghi đè khi chạy lại |
 | [g2/protocol.yaml](g2/protocol.yaml) | Cutoffs/ngưỡng đã đồng ý để kiểm chứng; chưa phải phê duyệt G2 cuối |
 | [g2/protocol_candidate.yaml](g2/protocol_candidate.yaml) | Bản cụ thể đưa ra review G2 cuối, version dự kiến và review paths; vẫn draft/PENDING |
-| [g2/freeze_inputs.yaml](g2/freeze_inputs.yaml) | Ghim checksum nguồn/cohort/policy của bộ 1.000 users để review; chưa chạy freeze thật |
-| [g2/validation_run.yaml](g2/validation_run.yaml) | Config feature-only cho consumer guard; checksum frozen manifest chỉ điền sau phê duyệt/freeze, hiện main run bị chặn |
+| [g2/freeze_inputs.yaml](g2/freeze_inputs.yaml) | Recipe đã duyệt, đã dùng freeze bộ 1.000 users; không chạy lại cùng freeze ID |
+| [g2/validation_run.yaml](g2/validation_run.yaml) | Config feature-only đã ghim hash frozen manifest thật; check-run-inputs thành công, chưa chạy models hoặc mở Test |
 | [g2/train_as_of.yaml](g2/train_as_of.yaml), [g2/test_cutoff_asof.yaml](g2/test_cutoff_asof.yaml) | Hai views G2 hiện có; không tạo nhãn Test |
 | [g2/validation.yaml](g2/validation.yaml) | Candidates/labels Validation đã công bố, không mở Test |
 | [g2/analysis.yaml](g2/analysis.yaml) | Bản thao tác theo layout mới: trỏ protocol mới và dùng run ID mới `p06-g2-validation-eda-layout-v1`; **chưa chạy**, không thay báo cáo G2 cũ |
@@ -45,8 +45,10 @@ configs/
 
 ## 3. Config lịch sử và khả năng tái lập
 
-22 YAML gốc được giữ nguyên bytes: `protocol.yaml` ở gốc và các file tại vị trí mới/`archive`. Chỉ bản EDA thao tác mới là file dẫn xuất; bản EDA gốc giữ riêng ở [archive/g2/analysis_g2_validation.yaml](archive/g2/analysis_g2_validation.yaml). [relocations.json](archive/relocations.json) ghi mapping và checksum, không phải cơ chế tự đổi đường dẫn lúc chạy.
+Khi tổ chức thư mục, 22 YAML gốc được giữ nguyên bytes: `protocol.yaml` ở gốc và các file tại vị trí mới/`archive`. Chỉ bản EDA thao tác mới là file dẫn xuất; bản EDA gốc giữ riêng ở [archive/g2/analysis_g2_validation.yaml](archive/g2/analysis_g2_validation.yaml). [relocations.json](archive/relocations.json) ghi mapping và checksum, không phải cơ chế tự đổi đường dẫn lúc chạy.
 
 CLI **từ chối chạy config trong `configs/archive/`** để tránh tạo lại run cũ khi dữ liệu đã được lưu trữ. Các config này vẫn đọc được để review. Nếu cần tái lập lịch sử, khôi phục dữ liệu và đường dẫn gốc từ archive, dùng đúng source/version đã ghim và chuẩn bị config theo phạm vi được duyệt. Không sửa manifest cũ để khớp layout mới.
 
 Các recipes hiện hành đã ghim output IDs. Muốn chạy lại cần ID/output mới và review phù hợp; không hiểu việc tổ chức thư mục là cho phép crawl, mở Test hoặc Gate PASS. Không có config nhãn Test trong nhóm G2.
+
+Sau phê duyệt G2 ngày 09/11, `protocol.yaml` chính được cập nhật có chủ đích thành locked/PASS; bản trước phê duyệt lưu tại `artifacts/reviews/g2-approval-v1/protocol-before.yaml`. Các draft/candidate và manifests lịch sử không bị sửa.
