@@ -6,7 +6,7 @@
 
 ## Tiến độ hiện tại
 
-Cập nhật **09/11/2026** — **Phase 3 / P06 đã hoàn tất** sau phê duyệt G2 và freeze dữ liệu.
+Cập nhật **10/11/2026** — **Phase 3 / P06 đã hoàn tất** sau phê duyệt G2 và freeze dữ liệu; repository đã chạy được ở thư mục bất kỳ sau bàn giao.
 
 | Hạng mục | Trạng thái |
 | --- | --- |
@@ -16,7 +16,7 @@ Cập nhật **09/11/2026** — **Phase 3 / P06 đã hoàn tất** sau phê duy�
 | Khóa dữ liệu và chống leakage | Đã triển khai `freeze-data`, consumer guards và runner tách nhãn khỏi đầu vào mô hình; kiểm chứng bằng fixtures và đã freeze dataset thật |
 | Mô hình và demo | Chưa train Baselines/Hybrid, chưa mở nhãn Test, chưa triển khai API/demo |
 
-**G2 đã duyệt, Gate `PASS`, protocol chính đã khóa.** Dataset được ghim tại `data/frozen/cf1000-historical-v1/`; nhãn Test vẫn giữ kín đến G3/P10. Quyết định và bằng chứng tại [G2 đã khóa](docs/phases/PHASE-03.md#g2-approved). Kết quả kiểm chứng gần nhất: **183 tests pass**; chi tiết tại [Phase 3 — consumer guards](docs/phases/PHASE-03.md#consumer-guards).
+**G2 đã duyệt, Gate `PASS`, protocol chính đã khóa.** Dataset được ghim tại `data/frozen/cf1000-historical-v1/`; nhãn Test vẫn giữ kín đến G3/P10. Quyết định và bằng chứng tại [G2 đã khóa](docs/phases/PHASE-03.md#g2-approved). Kết quả kiểm chứng gần nhất: **198 tests pass** (10/11/2026, sau khi manifest dùng đường dẫn tương đối); chi tiết tại [Phase 3 — bảo trì sau bàn giao](docs/phases/PHASE-03.md#post-handoff-paths).
 
 **Bước tiếp theo:** P07–P08: profiles, evaluator và ba Baseline, dùng feature context/guarded runner đã kiểm chứng. Phase 4 chưa bắt đầu.
 
@@ -53,6 +53,10 @@ uv sync --locked --no-managed-python
 
 Các tests dùng fixtures tổng hợp, không cần crawl Codeforces hoặc có bộ dữ liệu nghiên cứu cục bộ. Hiện chưa có lệnh khởi chạy demo; môi trường frontend và bản cài wheel độc lập chưa được kiểm chứng.
 
+**Dữ liệu nghiên cứu không đi kèm clone.** Nhận gói bàn giao (ví dụ `pers-g2-d98ce36-v1.zip`), chạy `verify_handoff.py` trong gói, rồi chép `data/`, `artifacts/runs/`, `artifacts/reviews/` từ `workspace/` vào gốc repository. Repository có thể nằm ở thư mục bất kỳ: manifest mới ghi đường dẫn tương đối như `data/...`, `configs/...`; manifest cũ ghi đường dẫn tuyệt đối của máy khác được quy về gốc checkout hiện tại khi đọc, checksum vẫn được kiểm như cũ. Mục runtime "exact-root-only" trong `HANDOFF.md` của gói không còn áp dụng từ commit bổ sung tính năng này. Sau khi chép, kiểm tra bằng `.\.venv\Scripts\python.exe -m pers.cli check-run-inputs --config configs/g2/validation_run.yaml` (mong đợi 1.000 users, context `ef434367…`).
+
+Các config YAML được ghim checksum dưới dạng CRLF; `.gitattributes` giữ `eol=crlf` cho `configs/**/*.yaml`. Không lưu lại các file này bằng editor đổi xuống dòng sang LF. File ZIP bàn giao ở gốc repository được `.gitignore` bỏ qua để tránh commit dữ liệu riêng tư.
+
 ## Các lệnh pipeline đã triển khai
 
 | Lệnh sau `python -m pers.cli` | Mục đích |
@@ -76,7 +80,7 @@ Chọn config theo [chỉ mục configs](configs/README.md). Các recipes đã c
 | Hiểu mục tiêu, phạm vi MVP và nghiệm thu | [PRD](docs/PRD.md) |
 | Hiểu dữ liệu, temporal protocol, mô hình và evaluation | [ARCHITECTURE](docs/ARCHITECTURE.md) |
 | Theo dõi tiến độ, phụ thuộc và G1–G4 | [PLAN](docs/PLAN.md), [checklist từng Phase](docs/PLAN.md#phase-index) |
-| Tiếp tục công việc hiện tại | [Phase 3 / P06](docs/phases/PHASE-03.md) |
+| Tiếp tục công việc hiện tại | [Phase 4 / P07–P08](docs/phases/PHASE-04.md) |
 | Đọc Related Work và nguồn tham khảo | [REFERENCES](docs/REFERENCES.md) |
 | Tìm config, dữ liệu hoặc bằng chứng chạy | [configs](configs/README.md), [data](data/README.md), [artifacts](artifacts/README.md) |
 | Làm việc với agent trong repository | [AGENTS.md](AGENTS.md) |

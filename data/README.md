@@ -38,7 +38,7 @@ data/
 
 - Các bộ dữ liệu smoke/pilot/phát triển cũ đã nén vào archive lossless; không còn các bản giải nén dư.
 - Các export Parquet/code bàn giao trùng, không dùng làm đầu vào hiện hành, đã gỡ sau khi xác minh còn đủ bytes trong ZIP nguồn.
-- Ba file đóng gói/upload dư (`READY_TO_UPLOAD.json`, `README.txt`, `cf-observed-1000-v1.zip.sha256`) đã gỡ khỏi bản giải nén sau khi đối chiếu bản gốc trong ZIP. Chi tiết và mapping khôi phục tại `artifacts/maintenance/data-cleanup-post-g2-v1/`.
+- Ba file đóng gói/upload dư (`READY_TO_UPLOAD.json`, `README.txt`, `cf-observed-1000-v1.zip.sha256`) đã gỡ khỏi bản giải nén sau khi đối chiếu bản gốc trong ZIP. Chi tiết và mapping khôi phục tại `artifacts/maintenance/data-cleanup-post-g2-v1/` (chỉ có trên máy công bố gốc, không nằm trong gói bàn giao).
 
 Raw, processed, hai views tại cutoff, cohort/policy và frozen bundle được giữ nguyên bytes/checksums. Không gộp hoặc chuyển các đường dẫn đã ghim vì sẽ làm mất liên kết của protocol đã khóa.
 

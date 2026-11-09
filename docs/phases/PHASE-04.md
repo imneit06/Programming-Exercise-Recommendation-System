@@ -2,8 +2,8 @@
 
 [← PLAN tổng](../PLAN.md) · [Phase 3](PHASE-03.md) · [Phase 5](PHASE-05.md)
 
-- Phiên bản bộ kế hoạch: **0.12**; cập nhật 26/10/2026.
-- **Trạng thái:** Chưa bắt đầu. G2 đã duyệt ngày 09/11/2026, Gate PASS và dataset/protocol đã khóa; đủ điều kiện bắt đầu P07/P08. Consumers thật phải tích hợp guarded runner; chưa mở Test.
+- Phiên bản bộ kế hoạch: **0.12**; cập nhật 26/10/2026; trạng thái và ghi chú tiếp nhận 10/11/2026.
+- **Trạng thái:** Chưa bắt đầu. G2 đã duyệt ngày 09/11/2026, Gate PASS và dataset/protocol đã khóa; đủ điều kiện bắt đầu P07/P08. Consumers thật phải tích hợp guarded runner; chưa mở Test. Từ 10/11 repository chạy được ở thư mục bất kỳ ([Phase 3](PHASE-03.md#post-handoff-paths)); xem [vấn đề cần chốt trước P08](#open-before-p08).
 - **Cơ sở:** [PRD](../PRD.md), [Architecture](../ARCHITECTURE.md), [References](../REFERENCES.md). Đọc cùng [AGENTS.md](../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
 
@@ -12,6 +12,21 @@
 **Mục tiêu:** Có bộ đo đúng và pipeline Validation dùng chung để đánh giá mô hình.
 
 **Điều kiện bắt đầu:** G2 đã khóa dữ liệu/protocol và gate còn hiệu lực. Fixture có thể được viết trước mốc này.
+
+<a id="training-inputs"></a>
+
+**Đầu vào train/profile theo study policy đã khóa** (`data/frozen/cf1000-historical-v1/study-policy.json`, không phải quyết định mới): hoạt động dùng cho profile, Popularity và BPR là các event trong view Train có `train_activity_eligible = true` (CONTESTANT/PRACTICE, cá nhân, không explicit ghost); tín hiệu dương là Accepted (`verdict = OK`). VIRTUAL/OUT_OF_COMPETITION/team vẫn được giữ để loại bài đã giải trước cutoff (`recommendation/candidates.py` đã áp dụng mọi loại), không dùng làm hoạt động train cá nhân.
+
+<a id="open-before-p08"></a>
+
+**Vấn đề cần chốt trước khi chạy Validation thật ở P08** (ghi nhận từ review 10/11/2026; chưa có quyết định, không tự điền giá trị):
+
+1. Giao diện ở §2 chưa khớp guarded runner: `execute_validation(config, train_and_score, evaluator)` truyền `ValidationFeatures` cho nhánh train và `(rankings, ValidationLabels)` cho evaluator, trong khi `build_profile`/`evaluate` dưới đây nhận `AsOfDataset`, một `LabelSet` và `reference_profiles`. Cần thiết kế adapter và đường đưa reference profiles vào evaluator.
+2. `configs/g2/validation_run.yaml` chỉ chấp nhận đúng bốn khóa và là file duy nhất được kiểm hash trong lúc ranking; chưa định nghĩa cách `configs/profiles.yaml`/`configs/experiments.yaml` gắn vào run config đã ghim.
+3. Evaluator nên kiểm tra candidate set của ranking khớp `LabelSet.candidate_set_id`; hiện chưa có kiểm tra này.
+4. Content-based và Gap/Challenge-Band Ratio cần q/cửa sổ/band/tau, nhưng các giá trị này khóa ở P09/G3. Cần quyết định P08 dùng lưới ứng viên khai báo trước hay band tạm (chưa khóa) và cách tính vào ngân sách chọn cấu hình Validation (Architecture §11.3).
+5. Vị trí module mới (`profiles`, `models/`, `experiments`) so với bố trí package ở [Architecture §4](../ARCHITECTURE.md#source-layout).
+6. `UserProfile`, `ModelBundle`, `RecommendationRequest`, `RecommendationResult`, `EvaluationReport` chưa có trong `core/contracts.py`; `build_candidates` đọc lại toàn bộ events mỗi lần gọi, nên service/Validation nên dùng `build_candidate_sets` hoặc CandidateSet đã tính.
 
 **Công việc:** P07 → P08. Chi tiết và đầu ra từng gói ở dưới.
 
@@ -63,7 +78,7 @@
 
 | Đường dẫn dự kiến | Trách nhiệm | Gói sở hữu |
 | --- | --- | --- |
-| `configs/archive/smoke/pilot.yaml`, `configs/protocol.yaml`, `configs/profiles.yaml`, `configs/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
+| `configs/protocol.yaml`, `configs/g2/validation_run.yaml`, `configs/profiles.yaml`, `configs/experiments.yaml` | Protocol/cutoffs/gate đã khóa tại G2, run config Validation đã ghim, estimator và ngân sách thực nghiệm | P06–P09; tham số estimator/band/thực nghiệm chỉ khóa bằng Train/Validation tại G3 |
 | `src/pers/profiles.py`, `src/pers/evaluation/metrics.py`, `tests/evaluation/test_profiles_evaluation.py` | Estimator/reference band, metrics, per-user outputs và bootstrap | P07/P10 |
 | `src/pers/models/base.py`, `popularity.py`, `content.py`, `bpr.py`, `hybrid.py` trong cùng `src/pers/models/` | Scoring interface, ba Baseline và tổ hợp ablation | P08/P09 |
 | `src/pers/recommendation/service.py`, `src/pers/experiments.py`, `tests/integration/test_models_experiments.py` | Shared ranking/fallback, điều phối runs và khóa trước Test | P08–P10 |

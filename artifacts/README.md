@@ -17,6 +17,8 @@ artifacts/
 └── relocations.json            # Đường dẫn cũ → mới/archive; không tự redirect lúc chạy
 ```
 
+**Gói bàn giao `pers-g2-d98ce36-v1`** chỉ chứa `runs/` và `reviews/`; `maintenance/`, `archive/` và `relocations.json` không được chép và chỉ có trên máy công bố gốc. Các đường dẫn tới chúng trong tài liệu là bằng chứng lịch sử, không cần cho luồng Validation hiện hành.
+
 ## 2. Đang dùng
 
 | Đường dẫn dưới `artifacts/` | Vai trò |
@@ -31,6 +33,8 @@ artifacts/
 | `reviews/g2-final-preparation-v1/` | Đề xuất cohort/policy/cutoffs/ngưỡng cụ thể để duyệt G2 cuối; REVIEW_REQUIRED/PENDING, không phải approval |
 | `reviews/p06-g2-review-v1.final-verification.json` | Kiểm tra bổ sung được công bố riêng, không sửa packet gốc |
 | `reviews/external-cf1000-import-v1/` | Audit intake/raw và đối chiếu pilot của bộ 1.000 users |
+
+Một số checkout có thêm `runs/p01-foundation/`, `runs/p02-smoke-02/`, `runs/p02-smoke-audit-01/`, `runs/p02-temporal-evidence-01/`: bằng chứng Phase 1–2 được tham chiếu từ [PHASE-01](../docs/phases/PHASE-01.md) và [PHASE-02](../docs/phases/PHASE-02.md), không cấp dữ liệu cho pipeline hiện hành và không có trong gói bàn giao.
 
 Sau phê duyệt người dùng ngày 09/11, G2 đã duyệt và Gate **PASS** cho protocol/dataset được khóa; các packets PENDING cũ giữ nguyên như lịch sử. Việc chuyển vị trí hoặc lưu trữ file không chốt protocol, không freeze dataset thật và không cho phép mở nhãn Test hoặc main experiments.
 

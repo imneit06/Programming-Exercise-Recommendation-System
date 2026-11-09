@@ -62,6 +62,15 @@ Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa tr
 
 **Bàn giao hiện tại 09/11:** G2 đã được người dùng phê duyệt, Gate PASS; `configs/protocol.yaml` khóa version `cf1000-historical-v1`, dataset thật freeze cùng ID. Raw/metadata/views/Validation giữ nguyên và được kiểm lại integrity khi freeze; consumer inputs đã kiểm chứng. Không có Test labels/models/crawl mới. Xem [bản ghi khóa G2](#g2-approved).
 
+<a id="post-handoff-paths"></a>
+
+**Bảo trì sau bàn giao — 10/11/2026.** Người tiếp nhận nhận gói `pers-g2-d98ce36-v1` (SHA-256 ZIP khớp file `.sha256`; `verify_handoff.py` PASS 7.340 files) và chép `data/`, `artifacts/runs/`, `artifacts/reviews/` vào checkout ở thư mục khác máy công bố. Code tại `d98ce36` chặn `check-run-inputs` với lỗi `live protocol path does not match reviewed freeze` vì frozen manifest và publication Validation ghi đường dẫn tuyệt đối `C:\Users\callm\CODE\...`. Theo yêu cầu người dùng, đã đổi cách ghi/đọc đường dẫn theo [Architecture §5](../ARCHITECTURE.md#portable-paths): publication mới ghi đường dẫn tương đối với gốc repository; manifest cũ giữ nguyên bytes và được quy về gốc checkout hiện tại khi đọc. Không sửa manifest, config, review records hoặc dữ liệu đã khóa; G2/Gate PASS và protocol giữ nguyên.
+
+- Tests: `.venv/Scripts/python.exe -m pytest -q` — **198 passed** (183 trước đó + 15 tests mới về tái định vị checkout và publication không chứa đường dẫn tuyệt đối; các tests mới RED trước khi sửa code).
+- Dữ liệu thật trong checkout mới: `python -m pers.cli check-run-inputs --config configs/g2/validation_run.yaml` → 1.000 users, context `ef434367f80d6dfae8247a7123e7bc85801876249c2e36b7a228e4314a6cb3f8`; nhánh evaluator qua `execute_validation` với ranker rỗng nạp 1.000 label sets, 4.239 nhãn/255 users (chỉ đếm, không phân tích nhãn). Không train mô hình hoặc mở Test.
+- Review độc lập (agent) không thấy guard bị nới về nội dung; giới hạn còn lại: chạy lại freeze/P04/pilot trên manifest cũ ở thư mục khác vẫn có thể bị chặn; chưa có fixture cho khóa `inputs` tuyệt đối của publication Validation từ máy khác (đã kiểm bằng dữ liệu thật).
+- `configs/**/*.yaml` được ghim checksum ở dạng CRLF (ví dụ `configs/protocol.yaml` 516 bytes trên đĩa, 499 bytes trong Git); thêm `.gitattributes` `eol=crlf` để clone khác giữ đúng bytes.
+
 G1 ngày 29/10: người dùng duyệt đề xuất kiểm chứng metadata trước, sau đó mở đợt 300 users nếu có cơ sở, với cap 2.500 requests và một invocation 90 phút. Quy mô này là một đợt thu mở rộng, không tự thay mục tiêu có điều kiện 1.000–3.000 users hoặc chốt dataset chính. Khóa dataset/protocol và xác minh Gate tại G2 trước Phase 4.
 
 <a id="collection-300"></a>
@@ -206,7 +215,7 @@ Các trường hợp chặn gồm Gate PENDING/REVIEW_REQUIRED, thiếu freeze, 
 
 P07/P08 phải dùng feature context/runner này cho các run chính; chưa có implementation models/evaluator để tuyên bố toàn bộ consumer tương lai đã tích hợp. Test stage chỉ được thêm theo G3/P10, không bật bằng field trong config Validation.
 
-Kiểm chứng cuối: **183 tests pass (94,60 giây)** bằng `.venv/Scripts/python.exe -B -m pytest -p no:cacheprovider -q`. Review độc lập phát hiện lỗi lazy generator có thể chạy sau khi nạp nhãn; đã sửa bằng materialize ranking trước nhãn, hai regression tests đã xác nhận RED → GREEN. Config thật vẫn bị chặn trước callbacks, không có bản freeze hoặc approval records thật. Bằng chứng tại `artifacts/maintenance/p06-consumer-guards-v1/`.
+Kiểm chứng cuối: **183 tests pass (94,60 giây)** bằng `.venv/Scripts/python.exe -B -m pytest -p no:cacheprovider -q`. Review độc lập phát hiện lỗi lazy generator có thể chạy sau khi nạp nhãn; đã sửa bằng materialize ranking trước nhãn, hai regression tests đã xác nhận RED → GREEN. Config thật vẫn bị chặn trước callbacks, không có bản freeze hoặc approval records thật. Bằng chứng tại `artifacts/maintenance/p06-consumer-guards-v1/` (không có trong gói bàn giao `pers-g2-d98ce36-v1`; xem máy công bố gốc).
 
 Ghi chú lịch sử trước G2: chuỗi `limitations` cũ do freeze writer phát ra còn mô tả consumer checks như task P06 trong tương lai. Các adapters đã triển khai như mục này; vẫn còn tích hợp models thật ở P07/P08. Wording này đã sửa trước freeze thật; manifest hiện ghi rõ guards đã có và P07/P08 phải tích hợp consumers.
 
@@ -236,7 +245,7 @@ Người dùng xác nhận **“ok vậy mình duyệt”** sau review gói G2 c
 - Audit/coverage/Gate dựa trên snapshot chính đã được kiểm chứng độc lập tại gói G2 trước đó, không lấy PASS pilot. Freeze kiểm lại toàn bộ inputs/output checksums và các quan hệ cohort/cutoffs/Validation; không cần ghi đè các run audit bất biến.
 - Các unit tests về protocol chưa duyệt dùng fixture draft riêng, không mặc định protocol chính phải luôn PENDING. Thay đổi này giữ các kiểm tra fail-closed khi dự án chuyển sang protocol đã duyệt.
 
-Kiểm chứng sau khóa protocol: `.venv/Scripts/python.exe -B -m pytest -p no:cacheprovider -q` — **183 tests pass (106,80 giây)**. CLI feature check trả context `ef434367f80d6dfae8247a7123e7bc85801876249c2e36b7a228e4314a6cb3f8`, 1.000 users, không nạp nhãn hoặc chạy models. Source revision tại lúc freeze là `885e565` cùng source/config/test checksums của working tree; chưa commit các thay đổi G2 này. Hash config run trong source provenance phản ánh trạng thái trước khi điền hash frozen manifest, tránh vòng tự tham chiếu; run config đã hoàn thiện được ghim riêng trong gói nghiệm chứng G2.
+Kiểm chứng sau khóa protocol: `.venv/Scripts/python.exe -B -m pytest -p no:cacheprovider -q` — **183 tests pass (106,80 giây)**. CLI feature check trả context `ef434367f80d6dfae8247a7123e7bc85801876249c2e36b7a228e4314a6cb3f8`, 1.000 users, không nạp nhãn hoặc chạy models. Source revision tại lúc freeze là `885e565` cùng source/config/test checksums của working tree chưa commit; các thay đổi G2 này sau đó được commit tại `d98ce36`. Hash config run trong source provenance phản ánh trạng thái trước khi điền hash frozen manifest, tránh vòng tự tham chiếu; run config đã hoàn thiện được ghim riêng trong gói nghiệm chứng G2.
 
 Giới hạn được chấp nhận: cohort contest/current visibility, proxy verdict/participant/calendar, coverage có điều kiện trên catalog ghim và snapshot gaps, 35 users mất nhãn bảo thủ, 745 users không có Validation labels. Không suy 1.000 users đều tham gia ranking evaluation, không bảo đảm power thống kê hoặc khái quát toàn Codeforces.
 

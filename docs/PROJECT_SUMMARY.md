@@ -1,6 +1,6 @@
 # Tóm tắt hướng làm — Programming Exercise Recommendation System
 
-Cập nhật: **09/11/2026**, theo tài liệu và trạng thái workspace hiện tại. Đây là bản đọc nhanh; yêu cầu theo [PRD](PRD.md), thiết kế theo [Architecture](ARCHITECTURE.md), tiến độ/checklist theo [PLAN](PLAN.md). Bản tóm tắt không chốt thêm tham số, protocol hoặc phạm vi.
+Cập nhật: **10/11/2026**, theo tài liệu và trạng thái workspace hiện tại. Đây là bản đọc nhanh; yêu cầu theo [PRD](PRD.md), thiết kế theo [Architecture](ARCHITECTURE.md), tiến độ/checklist theo [PLAN](PLAN.md). Bản tóm tắt không chốt thêm tham số, protocol hoặc phạm vi.
 
 ## 1. Mình đang làm đồ án gì?
 
@@ -35,7 +35,7 @@ Ví dụ: một bài đã AC trong Contest rồi được AC lại ở Practice 
 
 **Định dạng:** raw là `responses/<request_id>.json.gz`, đi kèm checkpoint và manifest khi công bố. Sau normalization, dữ liệu thành các bảng Parquet như `submission_versions`, `submission_observations`, `problem_versions`, `contest_versions`, `rating_changes`, `user_aliases`. Raw, ánh xạ handle và artifacts cục bộ không đưa vào Git theo mặc định.
 
-**Quy mô:** người dùng đã cung cấp bộ **1.000 users/685.948 submission IDs**, được kiểm tra và tích hợp vào pipeline phát triển. Cohort bao gồm pilot 50 và toàn bộ cohort chọn 300, không cộng trùng. Quy mô dataset nghiên cứu cuối cùng vẫn cần review G2; mục tiêu ban đầu 1.000–3.000 users không phải quota tự động.
+**Quy mô:** người dùng đã cung cấp bộ **1.000 users/685.948 submission IDs**, được kiểm tra và tích hợp vào pipeline phát triển. Cohort bao gồm pilot 50 và toàn bộ cohort chọn 300, không cộng trùng. Quy mô này đã được duyệt làm dataset chính tại G2 ngày 09/11/2026 (`cf1000-historical-v1`); mục tiêu ban đầu 1.000–3.000 users không phải quota tự động và không cần crawl thêm chỉ để tăng số handles.
 
 ## 3. Historical Temporal Split và chống leakage
 
@@ -51,7 +51,7 @@ Tại `t_train`, model/profile chỉ dùng lịch sử hợp lệ trước mốc
 
 Candidates phải có bằng chứng Practice Availability trước cutoff và chưa Accepted theo lịch sử đã biết. Rating/tags lấy từ snapshot Wayback của API gần nhất trước cutoff theo `temporal-evidence-v1`; không dùng metadata ngày crawl để mặc định tái dựng quá khứ. Verdict hiện tại được dùng làm proxy theo policy đã duyệt, kèm công bố giới hạn và sensitivity với `SKIPPED`.
 
-Protocol người dùng duyệt tại G2 ngày 09/11/2026: Train trước **01/05/2025**, Validation **[01/05,01/07/2025)**, Test **[01/07,01/09/2025)**, các mốc 00:00 UTC. Dùng metadata snapshot 28/04 tại cutoff Train và 20/06 tại cutoff Test. Protocol chính **đã khóa tại G2 ngày 09/11/2026**, chưa mở nhãn Test. Các cửa sổ đã audit pilot là dữ liệu phát triển; phải bảo vệ ranh giới Test khi khóa protocol. Chia theo thời gian không bảo đảm tỷ lệ tags/độ khó/tương tác giống nhau giữa các tập; cần báo cáo thay đổi phân bố và cold-start.
+Protocol người dùng duyệt tại G2 ngày 09/11/2026: Train trước **01/05/2025**, Validation **[01/05,01/07/2025)**, Test **[01/07,01/09/2025)**, các mốc 00:00 UTC. Dùng metadata snapshot 28/04 tại cutoff Train và 20/06 tại cutoff Test. Protocol chính **đã khóa tại G2 ngày 09/11/2026**, chưa mở nhãn Test. Các cửa sổ đã audit pilot là dữ liệu phát triển; ranh giới Test đã được bảo vệ khi khóa protocol và vẫn giữ kín đến G3/P10. Chia theo thời gian không bảo đảm tỷ lệ tags/độ khó/tương tác giống nhau giữa các tập; cần báo cáo thay đổi phân bố và cold-start.
 
 ## 4. Mô hình và cách đánh giá
 
@@ -101,7 +101,7 @@ Câu hỏi nghiên cứu dự kiến: **bổ sung Topics và Difficulty vào CF 
 | Phase 2/P02–P05 | Pilot 50 users đã thu, chuẩn hóa, audit candidates/nhãn và EDA; G1 cho phép thu tiếp có điều kiện |
 | Metadata lịch sử | Đã kiểm chứng snapshot 16/11/2024, 28/04/2025 và 20/06/2025; cutoffs chính 01/05 và 01/07/2025 đã khóa tại G2 |
 | Phase 3/P06 | Đã kiểm tra ZIP/raw bộ 1.000 users, nhập nguyên gói vào `data/external/cf1000-handoff-v1/`, normalize lại, dựng as-of/candidates/nhãn và EDA phát triển. Đợt 300 gián đoạn giữ nguyên, không resume/crawl thêm |
-| Kiểm chứng | **183 tests pass** sau triển khai `freeze-data` và consumer guards/Validation runner; 7.173 tham chiếu/checksum dữ liệu hiện hành giữ nguyên. Dữ liệu lịch sử được lưu lossless; không thay kết quả G2/raw/SQL đã công bố |
+| Kiểm chứng | **183 tests pass** sau triển khai `freeze-data` và consumer guards/Validation runner; **198 tests pass** ngày 10/11 sau khi manifest dùng đường dẫn tương đối (repo chạy được ở thư mục bất kỳ); 7.173 tham chiếu/checksum dữ liệu hiện hành giữ nguyên. Dữ liệu lịch sử được lưu lossless; không thay kết quả G2/raw/SQL đã công bố |
 | Gate và thực nghiệm | Validation tháng 5–6 có **4.239 nhãn/255 users**, đạt các ngưỡng định lượng đề xuất. G2 đã duyệt, Gate PASS; dataset thật freeze `cf1000-historical-v1`, run inputs đã kiểm chứng; chưa train mô hình hoặc mở nhãn Test |
 
 Pilot có **1.155 nhãn Practice trên 23/50 users** trong cửa sổ phát triển; 27 users không có nhãn, 5 users chiếm khoảng 59,57% số nhãn. Đây là mô tả pilot, không phải kết quả mô hình và không bảo đảm tỷ lệ tương tự khi mở rộng. Coverage ≈97,52% chỉ trong catalog snapshot ghim, không đại diện toàn catalog thực tại cutoff.
@@ -116,4 +116,4 @@ Thứ tự tiếp theo:
 
 Quyết định và bằng chứng khóa dữ liệu tại [G2 đã phê duyệt](phases/PHASE-03.md#g2-approved). Chưa cần crawl thêm chỉ để tăng số handles; việc chấp thuận G2 không cho phép mở Test trước G3.
 
-Khung ban đầu là 6–7 tuần có điều kiện. Ngày nộp/giờ mỗi tuần chưa xác nhận; cần cập nhật lịch theo tiến độ dữ liệu và G2, không mặc định còn nguyên 6 tuần tính từ ngày viết bản tóm tắt.
+Khung ban đầu là 6–7 tuần có điều kiện. Ngày nộp/giờ mỗi tuần chưa xác nhận. G2 đã xong ngày 09/11; cần cập nhật lịch theo tiến độ thực tế từ Phase 4, không mặc định còn nguyên 6 tuần tính từ ngày viết bản tóm tắt.

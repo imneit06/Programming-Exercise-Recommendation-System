@@ -1,0 +1,4 @@
+# Config bytes are pinned by SHA-256 in frozen manifests and G2 review records
+# as checked out on Windows (CRLF). Keep CRLF on every platform.
+configs/**/*.yaml text eol=crlf
+configs/**/*.json text eol=crlf
