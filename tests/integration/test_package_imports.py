@@ -25,6 +25,7 @@ def test_profiles_do_not_load_labels_or_run_inputs():
     code = """
 import sys
 import pers.profiles
+assert 'pers.evaluation' not in sys.modules
 assert 'pers.evaluation.labels' not in sys.modules
 assert 'pers.evaluation.run_inputs' not in sys.modules
 """

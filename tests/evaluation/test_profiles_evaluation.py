@@ -147,6 +147,42 @@ def test_twelve_month_window_limits_accepted_evidence_but_not_preferences(case, 
     assert everything.evidence_counts['accepted_in_window'] == 4
 
 
+def test_window_is_decided_by_first_accepted_event(case, tmp_path):
+    specs = {'A': (800, ['a']), 'B': (1000, ['b']), 'C': (1200, ['c'])}
+    events = [dict(problem='10/A', when='2023-06-01T00:00:00Z'),
+              dict(problem='10/A', when='2024-06-01T00:00:00Z'),            # repeat AC inside the window
+              dict(problem='10/B', when='2024-06-01T00:00:00Z'),
+              dict(problem='10/C', when='2024-07-01T00:00:00Z')]
+    _, _, _, profile = build(case, tmp_path, events, specs, window='12_months')
+    assert profile.evidence_counts['accepted_problems'] == 3
+    assert profile.evidence_counts['accepted_in_window'] == 2
+    assert profile.global_proficiency == pytest.approx(1100.0)  # B and C only
+    assert 'a' not in profile.skills
+
+
+def test_null_verdict_is_an_interaction_but_not_accepted(case, tmp_path):
+    specs = {'A': (1000, ['a']), 'B': (1200, ['b'])}
+    _, _, _, profile = build(case, tmp_path, [dict(problem='10/A', verdict=None), dict(problem='10/B')], specs,
+                             min_evidence=1)
+    assert profile.evidence_counts['accepted_problems'] == 1
+    assert profile.evidence_counts['interacted_problems'] == 2
+    assert set(profile.topic_preferences) == {'a', 'b'}
+
+
+def test_feb_29_cutoff_fails_closed_for_twelve_month_window():
+    from pers.profiles import _window_start
+    with pytest.raises(ValueError):
+        _window_start(datetime(2024, 2, 29, tzinfo=timezone.utc), '12_months')
+    assert _window_start(datetime(2024, 2, 29, tzinfo=timezone.utc), 'all') == '-infinity'
+
+
+def test_empty_user_ids_return_empty_mapping(case, tmp_path):
+    from pers.profiles import build_profiles
+    _, _, make, *_ = case
+    _, view, _ = make()
+    assert build_profiles(view, [], write_config(tmp_path)) == {}
+
+
 def test_noneligible_and_skipped_events_do_not_count(case, tmp_path):
     specs = {'A': (1000, ['a']), 'B': (1200, ['b']), 'C': (1400, ['c']), 'D': (1600, ['d'])}
     events = [dict(problem='10/A'),
@@ -240,6 +276,8 @@ def bad_estimator(tmp_path, **changes):
     lambda t: bad_estimator(t, min_evidence=0),
     lambda t: bad_estimator(t, min_evidence=True),
     lambda t: bad_estimator(t, skill_smoothing_strength=-1),
+    lambda t: bad_estimator(t, skill_smoothing_strength=float('inf')),
+    lambda t: bad_estimator(t, tag_min_evidence=float('nan')),
     lambda t: bad_estimator(t, tag_min_evidence=-0.5),
     lambda t: bad_estimator(t, estimator_version=' '),
 ])

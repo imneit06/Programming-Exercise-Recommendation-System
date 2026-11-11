@@ -3,6 +3,7 @@
 Never reads labels, rating history or current metadata; unknown values stay None/empty, never 0.
 """
 from collections import defaultdict
+import math
 from pathlib import Path
 
 import duckdb
@@ -18,7 +19,7 @@ _ESTIMATOR_KEYS = {'estimator_version', 'quantile', 'window', 'min_evidence', 'q
 
 
 def _number(value, name, ok):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not ok(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not ok(value):
         raise ValueError(f'invalid estimator {name}')
     return value
 
@@ -63,10 +64,10 @@ def build_profiles(as_of: AsOfDataset, user_ids, config_path: Path) -> dict[str,
     for user_id in users:
         require_text(user_id, 'user_id')
     catalog = {row['problem_id']: row for row in _read_view(as_of, include_events=False)['problems']}
-    seen = defaultdict(lambda: ([], [], []))  # per user: interacted, accepted, accepted in window
+    seen = defaultdict(lambda: ([], [], []))  # per user: interacted, accepted, first accepted in window
     with duckdb.connect() as db:
         rows = db.execute(
-            "SELECT user_id, problem_id, bool_or(verdict = 'OK'), bool_or(verdict = 'OK' AND event_time >= ?::TIMESTAMPTZ) "
+            "SELECT user_id, problem_id, bool_or(verdict = 'OK'), min(event_time) FILTER (WHERE verdict = 'OK') >= ?::TIMESTAMPTZ "
             "FROM read_parquet(?) WHERE train_activity_eligible AND verdict IS DISTINCT FROM 'SKIPPED' "
             "AND user_id IN (SELECT unnest(?::VARCHAR[])) GROUP BY user_id, problem_id",
             [_window_start(as_of.cutoff, estimator['window']), str(as_of.views['events']), users]).fetchall()
@@ -112,6 +113,8 @@ def _profile(as_of, user_id, estimator, catalog, interacted, accepted, in_window
     preferences = {tag: value / sum(mass.values()) for tag, value in mass.items()}
     if not preferences:
         flags.add('no_topic_preferences')
+    # accepted_problems spans all pre-cutoff history; accepted_with_rating/accepted_missing_rating are over the
+    # in-window set, which holds problems whose FIRST Accepted event is inside the window.
     counts = dict(accepted_problems=len(accepted), accepted_in_window=len(in_window),
                   accepted_with_rating=len(rated), accepted_missing_rating=len(in_window) - len(rated),
                   interacted_problems=len(interacted),
