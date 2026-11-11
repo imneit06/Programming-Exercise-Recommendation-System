@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, fields
 from datetime import datetime, timedelta
+import math
 import re
 from types import MappingProxyType
 from typing import Mapping
@@ -195,6 +196,79 @@ class LabelSet:
         object.__setattr__(self, 'problem_ids', ids)
         object.__setattr__(self, 'sensitivity_problem_ids', sensitivity)
         object.__setattr__(self, 'exclusion_reasons', MappingProxyType(dict(self.exclusion_reasons)))
+
+
+@dataclass(frozen=True)
+class TagSkill:
+    """Smoothed per-tag proficiency; `sufficient` is False when evidence weight is below the threshold."""
+
+    value: float
+    evidence_weight: float
+    sufficient: bool
+
+    def __post_init__(self) -> None:
+        for name in ('value', 'evidence_weight'):
+            if isinstance(getattr(self, name), bool) or not math.isfinite(getattr(self, name)):
+                raise ValueError(f'{name} must be a finite number')
+        if self.evidence_weight < 0 or not isinstance(self.sufficient, bool):
+            raise ValueError('invalid tag skill')
+
+
+@dataclass(frozen=True)
+class UserProfile:
+    """Cutoff-only proficiency, skills and topic preferences; unknown values are None/empty, never zero."""
+
+    user_id: str
+    cutoff: datetime
+    global_proficiency: float | None
+    skills: Mapping[str, TagSkill]
+    topic_preferences: Mapping[str, float]
+    evidence_counts: Mapping[str, int]
+    missing_flags: frozenset[str]
+    estimator_version: str
+    estimator_params: Mapping[str, object]
+    source: Mapping[str, str]
+
+    def __post_init__(self) -> None:
+        require_text(self.user_id, 'user_id')
+        require_text(self.estimator_version, 'estimator_version')
+        object.__setattr__(self, 'cutoff', utc_datetime(self.cutoff, 'cutoff'))
+        if self.global_proficiency is not None and (isinstance(self.global_proficiency, bool)
+                or not math.isfinite(self.global_proficiency)):
+            raise ValueError('global_proficiency must be a finite number or None')
+        skills = dict(self.skills)
+        if skills and self.global_proficiency is None:
+            raise ValueError('skills require a global proficiency')
+        for tag, skill in skills.items():
+            require_text(tag, 'skill tag')
+            if not isinstance(skill, TagSkill):
+                raise ValueError('skills must be TagSkill records')
+        preferences = dict(self.topic_preferences)
+        for tag, share in preferences.items():
+            require_text(tag, 'preference tag')
+            if isinstance(share, bool) or not math.isfinite(share) or share <= 0:
+                raise ValueError('topic preference shares must be positive')
+        if preferences and not math.isclose(sum(preferences.values()), 1.0, abs_tol=1e-9):
+            raise ValueError('topic preferences must sum to 1')
+        counts = dict(self.evidence_counts)
+        for name, count in counts.items():
+            require_text(name, 'evidence count name')
+            if type(count) is not int or count < 0:
+                raise ValueError('evidence counts must be nonnegative integers')
+        flags = frozenset(self.missing_flags)
+        for flag in flags:
+            require_text(flag, 'missing flag')
+        source = dict(self.source)
+        if set(source) != {'view_id', 'snapshot_id'}:
+            raise ValueError('source must name view_id and snapshot_id')
+        for key, value in source.items():
+            require_text(value, key)
+        object.__setattr__(self, 'skills', MappingProxyType(skills))
+        object.__setattr__(self, 'topic_preferences', MappingProxyType(preferences))
+        object.__setattr__(self, 'evidence_counts', MappingProxyType(counts))
+        object.__setattr__(self, 'missing_flags', flags)
+        object.__setattr__(self, 'estimator_params', MappingProxyType(dict(self.estimator_params)))
+        object.__setattr__(self, 'source', MappingProxyType(source))
 
 
 @dataclass(frozen=True)

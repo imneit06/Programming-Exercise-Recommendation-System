@@ -19,3 +19,14 @@ assert summarize_events([], ['empty'], {})['per_user']['empty']['attempted_probl
 """
     result = subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_profiles_do_not_load_labels_or_run_inputs():
+    code = """
+import sys
+import pers.profiles
+assert 'pers.evaluation.labels' not in sys.modules
+assert 'pers.evaluation.run_inputs' not in sys.modules
+"""
+    result = subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

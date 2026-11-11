@@ -1,0 +1,12 @@
+# Profile estimator grid declared in Architecture 11.6 row 1. Not runnable: there is no `estimator:` block
+# until the user approves the pending values. A resolved block needs exactly these keys: estimator_version,
+# quantile, window, min_evidence, quantile_method, skill_smoothing_strength, tag_min_evidence.
+schema_version: '0.1'
+candidate_grid:
+  quantile: [0.5, 0.7, 0.8, 0.9]
+  window: [all, 12_months]
+  min_evidence: [5, 10]
+pending_user_approval:
+  - quantile_method
+  - skill_smoothing_strength
+  - tag_min_evidence
