@@ -1,7 +1,7 @@
 # Architecture — Programming Exercise Recommendation System
 
 - Phiên bản: **0.7 — ghi evidence policy v1 cho metadata, Practice Availability, verdict và team đã được duyệt**.
-- Ngày cập nhật: 25/10/2026 cho thiết kế v0.7; các ghi chú triển khai/tiến độ cập nhật đến 10/11/2026 không đổi thiết kế mô hình, protocol hoặc metrics.
+- Ngày cập nhật: 25/10/2026 cho thiết kế v0.7; các ghi chú triển khai/tiến độ cập nhật đến 10/11/2026 không đổi thiết kế mô hình, protocol hoặc metrics. Ngày 11/11/2026 bổ sung [mục 11.6](#validation-selection-plan): kế hoạch chọn cấu hình Validation khai báo trước, cụ thể hóa các quyết định mở, không đổi mô hình/protocol/metrics.
 - Cơ sở yêu cầu: [PRD v0.5](PRD.md), kế thừa các quyết định nghiên cứu và các phần thiết kế đã được người dùng review.
 - Phạm vi tài liệu: kiến trúc MVP và thiết kế thực nghiệm; chưa phải mã nguồn, kết quả pilot hay kế hoạch triển khai chi tiết.
 - Khung nguồn lực: 6 tuần thực hiện, tuần 7 dự phòng; chưa xác nhận số thành viên và số giờ mỗi tuần.
@@ -635,6 +635,27 @@ Warmth của CF và mức đủ bằng chứng hồ sơ là hai trục riêng: w
 Phân tích warm dùng chung giúp xem đóng góp scorer khi CF có bằng chứng huấn luyện; phân tích toàn bộ tập cho thấy ảnh hưởng thực tế của cold-start/fallback. Nếu kết quả khác chủ yếu do coverage, chuẩn hóa lại trọng số hoặc chuyển sang Content/popularity fallback, phải nêu rõ, không quy toàn bộ chênh lệch cho Topics/Difficulty. Giữ cách gọi ablation thành phần scoring ở mục 9.2: tắt Topics scorer vẫn có thể dùng tags qua Skill Profiles trong Difficulty.
 
 Chốt định nghĩa nhóm, policy fallback, phép đối chiếu và cách tổng hợp trên Train/Validation trước Test. Với nhóm không đủ mẫu, báo số đếm/N/A hoặc độ bất định phù hợp theo mục 12; không chọn lại nhóm sau khi xem Test. `generic_fallback` cho handle chưa có lịch sử vẫn nằm ngoài metrics cá nhân hóa. Đây là phân tích chẩn đoán bằng các mô hình/metrics hiện có, không thêm mô hình, nới điều kiện dữ liệu hoặc thay mục tiêu đánh giá.
+
+<a id="validation-selection-plan"></a>
+
+### 11.6. Kế hoạch chọn cấu hình Validation khai báo trước (duyệt hướng 11/11/2026)
+
+Người dùng duyệt ngày 11/11/2026 sau khi đối chiếu với dữ liệu Train trước `t_train`. Mục này cụ thể hóa các quyết định mở ở mục 9–11, **không** đổi mô hình, công thức Proficiency, ground truth, năm metrics chính, cutoffs hoặc dataset đã khóa. Lưới dưới đây là phạm vi tìm kiếm khai báo trước khi chạy Validation thật; giá trị được chọn vẫn khóa tại G3. Mở rộng lưới sau khi đã xem kết quả Validation phải được ghi nhận và review.
+
+**Cơ sở đối chiếu (chỉ đếm trên view Train và nhãn Validation đã audit, không phải kết quả mô hình):** ma trận Accepted nhị phân 990 users × 9.091 bài, 211.644 cặp; 951/911 trong 1.000 users có ít nhất 5/10 bài Accepted khác nhau có rating (929/868 nếu chỉ tính 12 tháng trước cutoff). Trong 255 users có nhãn Validation, 254 đạt ngưỡng 5 và 252 đạt ngưỡng 10; trung vị 8 nhãn/user, 112 users có hơn 10 nhãn, lớn nhất 139.
+
+| # | Nội dung | Quy định khai báo trước |
+| --- | --- | --- |
+| 1 | Lưới và ngân sách | **Estimator:** `q` ∈ {0,5; 0,7; 0,8; 0,9} × cửa sổ {toàn bộ; 12 tháng trước cutoff} × ngưỡng bằng chứng {5; 10} = 16 cấu hình. **BPR:** factors {32; 64; 128} × regularization {0,001; 0,01} × learning rate {0,01; 0,05} = 12 cấu hình, số vòng lặp cố định ghi trong config; chọn một lần ở cấu hình CF bằng NDCG@10 Validation **lấy trung bình 3 seed**, rồi dùng chung factors cho mọi biến thể. **Trọng số:** Hybrid trên simplex bước 0,1 (66 điểm); CF + Topics, CF + Difficulty và Content mỗi loại 11 điểm. **`tau`** ∈ {100; 200}. Mọi cấu hình đã thử đều được ghi trong artifact, kể cả cấu hình không được chọn |
+| 2 | Thứ tự chọn | Estimator trước (band cố định), band sau (estimator cố định), rồi mới tới trọng số; đúng nguyên tắc tách nguồn thay đổi ở mục 11.4 |
+| 3 | Căn cứ chọn challenge band | Bắt buộc dựng đường cong **Gap → tỷ lệ Practice Accepted đầu tiên** trên candidates Validation theo khoảng Gap 100 điểm, chỉ ở nhánh evaluator. Báo cả bản gộp và bản **mỗi user trọng số bằng nhau**, vì nhãn tập trung ở ít user. Band ứng viên nằm ở vùng Gap ≥ 0 nơi tỷ lệ còn đáng kể so với đỉnh; ngưỡng “đáng kể” phải ghi trước khi xem đường cong và khóa tại G3. Khảo sát thêm hai band lân cận (dịch biên ±100) theo yêu cầu độ nhạy mục 11.4. Đường cong chịu thiên lệch chọn bài, không phải xác suất giải đúng đã hiệu chuẩn |
+| 4 | Thống kê bổ trợ | Trong các bài khuyến nghị là nhãn dương, tỷ lệ có Gap > 0. Báo kèm, không thay Challenge-Band Ratio và không dùng làm tiêu chí chọn |
+| 5 | Chuẩn hóa CF khi fusion | Chỉ chuẩn hóa **CF score**; Topic score và Difficulty score giữ nguyên thang [0,1] theo mục 10.2 (xếp hạng lại Difficulty score sẽ làm mất tác dụng của `tau`). Hai transform ứng viên, đều tính trong tập candidates của từng user tại cutoff và không cần fit: phần trăm thứ hạng và min–max. Chọn một lần trên Hybrid đầy đủ rồi dùng chung cho mọi biến thể. Phần trăm thứ hạng nén khoảng cách giữa các bài đứng đầu CF, nên phải báo kết quả của cả hai. Cách xếp bài cold-item dùng popularity fallback trong cùng thang được định nghĩa ở P08 trước khi chạy |
+| 6 | Phép so sánh chính | Bốn phép so sánh định trước: Hybrid với CF, CF + Topics với CF, CF + Difficulty với CF, Hybrid với Popularity. Paired bootstrap theo user, báo khoảng tin cậy của chênh lệch; hiệu chỉnh Holm trên bốn phép so sánh cho **NDCG@10**. Các metrics còn lại báo khoảng tin cậy ở dạng mô tả. Khoảng tin cậy chứa 0 được báo là chưa thấy khác biệt, không diễn giải thành thắng/thua |
+
+**Đối chiếu Proficiency với contest rating tại cutoff (người dùng duyệt 11/11/2026, chỉ dùng cho phân tích):** với mỗi cấu hình estimator trong lưới, tính tương quan hạng Spearman giữa global Proficiency và rating gần nhất của user có `event_time` (`ratingUpdateTimeSeconds`) trước cutoff. Đây là căn cứ chính để chọn `q`/cửa sổ vì độc lập với metrics khuyến nghị; độ lệch có dấu và MAE chỉ báo mô tả, không dùng để chọn vì hai thang không được giả định trùng nhau. Mức chênh lệch coi là không đáng kể phải ghi trước khi xem kết quả; khi các cấu hình không phân biệt được thì chọn bằng phân tích độ nhạy/độ phủ mục 11.4 và metrics Validation. Báo số user có/không có rating và đủ/thiếu bằng chứng.
+
+Phạm vi của quyết định này: coi thời điểm cập nhật rating là thời điểm khả dụng, cùng kiểu xấp xỉ với verdict ở P3, vì cột `available_time` của `rating_changes` rỗng trên toàn bộ 34.110 dòng (đủ 1.000 users có bản ghi trước `t_train`). Giới hạn phải công bố: rating quan sát tại ngày crawl có thể đã bị Codeforces điều chỉnh sau sự kiện; rating đo thành tích Contest, không phải ground truth năng lực. Rating **không** đi vào feature, profile, scorer hoặc fallback; view as-of và dataset đã khóa giữ nguyên, `temporal-evidence-v1` không đổi. Phân tích đọc bảng `rating_changes` đã ghim trong frozen manifest ở nhánh phân tích/audit, lọc theo cutoff, và ghi nguồn trong artifact. Dùng rating làm fallback năng lực (mục 9.1) vẫn là quyết định riêng, chưa duyệt.
 
 ## 12. Evaluator và ý nghĩa metrics
 

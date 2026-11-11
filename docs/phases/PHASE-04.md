@@ -24,9 +24,10 @@
 1. Giao diện ở §2 chưa khớp guarded runner: `execute_validation(config, train_and_score, evaluator)` truyền `ValidationFeatures` cho nhánh train và `(rankings, ValidationLabels)` cho evaluator, trong khi `build_profile`/`evaluate` dưới đây nhận `AsOfDataset`, một `LabelSet` và `reference_profiles`. Cần thiết kế adapter và đường đưa reference profiles vào evaluator.
 2. `configs/g2/validation_run.yaml` chỉ chấp nhận đúng bốn khóa và là file duy nhất được kiểm hash trong lúc ranking; chưa định nghĩa cách `configs/profiles.yaml`/`configs/experiments.yaml` gắn vào run config đã ghim.
 3. Evaluator nên kiểm tra candidate set của ranking khớp `LabelSet.candidate_set_id`; hiện chưa có kiểm tra này.
-4. Content-based và Gap/Challenge-Band Ratio cần q/cửa sổ/band/tau, nhưng các giá trị này khóa ở P09/G3. Cần quyết định P08 dùng lưới ứng viên khai báo trước hay band tạm (chưa khóa) và cách tính vào ngân sách chọn cấu hình Validation (Architecture §11.3).
+4. Content-based và Gap/Challenge-Band Ratio cần q/cửa sổ/band/tau, nhưng các giá trị này khóa ở P09/G3. **Hướng đã duyệt 11/11/2026:** P08 dùng lưới ứng viên khai báo trước tại [Architecture §11.6](../ARCHITECTURE.md#validation-selection-plan), không dùng band tạm; mọi cấu hình đã thử tính vào ngân sách và được ghi trong artifact. Còn phải định nghĩa ở P08, trước khi chạy: cách xếp cold-item dùng popularity fallback trong thang CF đã chuẩn hóa và số vòng lặp BPR cố định.
 5. Vị trí module mới (`profiles`, `models/`, `experiments`) so với bố trí package ở [Architecture §4](../ARCHITECTURE.md#source-layout).
 6. `UserProfile`, `ModelBundle`, `RecommendationRequest`, `RecommendationResult`, `EvaluationReport` chưa có trong `core/contracts.py`; `build_candidates` đọc lại toàn bộ events mỗi lần gọi, nên service/Validation nên dùng `build_candidate_sets` hoặc CandidateSet đã tính.
+7. Đối chiếu Proficiency với contest rating tại cutoff: **người dùng duyệt 11/11/2026, chỉ dùng cho phân tích** theo cuối [Architecture §11.6](../ARCHITECTURE.md#validation-selection-plan). Rating không vào feature/profile/scorer; view as-of không đổi, nên phân tích đọc `rating_changes` đã ghim ở nhánh phân tích/audit, lọc `event_time` trước cutoff. Thực hiện ở P09, không chặn P07/P08.
 
 **Công việc:** P07 → P08. Chi tiết và đầu ra từng gói ở dưới.
 
