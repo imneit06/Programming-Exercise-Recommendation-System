@@ -271,6 +271,162 @@ class UserProfile:
         object.__setattr__(self, 'source', MappingProxyType(source))
 
 
+def _finite_number(value: object, name: str, allow_none: bool = False) -> None:
+    if value is None and allow_none:
+        return
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f'{name} must be a finite number')
+
+
+def _count(value: object, name: str) -> None:
+    if type(value) is not int or value < 0:
+        raise ValueError(f'{name} must be a nonnegative integer')
+
+
+@dataclass(frozen=True)
+class RankedItem:
+    """One ranked candidate. rating/tags come from the as-of problems view so evaluation needs no metadata."""
+
+    problem_id: str
+    score: float | None
+    score_source: str
+    rating: int | None
+    tags: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        require_text(self.problem_id, 'problem_id')
+        require_text(self.score_source, 'score_source')
+        _finite_number(self.score, 'score', allow_none=True)
+        if self.rating is not None and type(self.rating) is not int:
+            raise ValueError('rating must be an integer or None')
+        tags = tuple(self.tags)
+        for tag in tags:
+            require_text(tag, 'tag')
+        object.__setattr__(self, 'tags', tags)
+
+
+@dataclass(frozen=True)
+class RankedList:
+    """Items in rank order (index 0 is rank 1); no length cap and no padding."""
+
+    user_id: str
+    candidate_set_id: str
+    items: tuple[RankedItem, ...]
+
+    def __post_init__(self) -> None:
+        require_text(self.user_id, 'user_id')
+        require_text(self.candidate_set_id, 'candidate_set_id')
+        items = tuple(self.items)
+        if not all(isinstance(entry, RankedItem) for entry in items):
+            raise ValueError('items must be RankedItem records')
+        if len({entry.problem_id for entry in items}) != len(items):
+            raise ValueError('ranked list repeats a problem')
+        object.__setattr__(self, 'items', items)
+
+
+@dataclass(frozen=True)
+class UserEvaluation:
+    """Per-user metrics. None means not applicable (no positives / no valid item), never zero.
+
+    item_gaps holds (problem_id, signed gap or None) for the scored top-k items in rank order;
+    an item is valid only when both its rating and the reference proficiency are known.
+    """
+
+    user_id: str
+    candidate_set_id: str
+    list_length: int
+    positives: int
+    recall: float | None
+    ndcg: float | None
+    item_gaps: tuple[tuple[str, float | None], ...]
+    valid_items: int
+    missing_items: int
+    uncertain_items: int
+    band_ratio: float | None
+
+    def __post_init__(self) -> None:
+        require_text(self.user_id, 'user_id')
+        require_text(self.candidate_set_id, 'candidate_set_id')
+        gaps = tuple((problem_id, gap) for problem_id, gap in self.item_gaps)
+        for problem_id, gap in gaps:
+            require_text(problem_id, 'problem_id')
+            _finite_number(gap, 'gap', allow_none=True)
+        for name in ('list_length', 'positives', 'valid_items', 'missing_items', 'uncertain_items'):
+            _count(getattr(self, name), name)
+        if (len(gaps) != self.list_length or self.valid_items != sum(gap is not None for _, gap in gaps)
+                or self.valid_items + self.missing_items != self.list_length
+                or self.uncertain_items > self.valid_items):
+            raise ValueError('inconsistent item counts')
+        for name in ('recall', 'ndcg', 'band_ratio'):
+            value = getattr(self, name)
+            _finite_number(value, name, allow_none=True)
+            if value is not None and not 0 <= value <= 1:
+                raise ValueError(f'{name} must be within [0, 1]')
+        if ((self.recall is None) != (self.positives == 0) or (self.ndcg is None) != (self.positives == 0)
+                or (self.band_ratio is None) != (self.valid_items == 0)):
+            raise ValueError('metric availability does not match its denominator')
+        object.__setattr__(self, 'item_gaps', gaps)
+
+
+@dataclass(frozen=True)
+class EvaluationReport:
+    """Offline evaluator output at k; every macro value names its denominator. Metrics describe proxies only."""
+
+    k: int
+    challenge_band_low: float
+    challenge_band_high: float
+    users: tuple[UserEvaluation, ...]
+    users_evaluated: int
+    ranking_users: int  # users with at least one positive: denominator of macro_recall / macro_ndcg
+    users_without_labels: int
+    macro_recall: float | None
+    macro_ndcg: float | None
+    band_ratio_users: int  # users with a defined ratio: denominator of macro_band_ratio
+    users_with_na_ratio: int
+    macro_band_ratio: float | None
+    gap_mean: float | None
+    gap_quantiles: Mapping[float, float] | None  # pooled over all valid items
+    total_items: int
+    valid_items: int
+    missing_items: int
+    uncertain_items: int
+    short_lists: int  # lists with fewer than k items; never padded
+
+    def __post_init__(self) -> None:
+        if type(self.k) is not int or self.k < 1:
+            raise ValueError('k must be a positive integer')
+        _finite_number(self.challenge_band_low, 'challenge_band_low')
+        _finite_number(self.challenge_band_high, 'challenge_band_high')
+        if self.challenge_band_low > self.challenge_band_high:
+            raise ValueError('challenge band must have low <= high')
+        users = tuple(self.users)
+        if not all(isinstance(record, UserEvaluation) for record in users):
+            raise ValueError('users must be UserEvaluation records')
+        if len({record.user_id for record in users}) != len(users):
+            raise ValueError('report users must be unique')
+        for name in ('users_evaluated', 'ranking_users', 'users_without_labels', 'band_ratio_users',
+                     'users_with_na_ratio', 'total_items', 'valid_items', 'missing_items', 'uncertain_items',
+                     'short_lists'):
+            _count(getattr(self, name), name)
+        if (self.users_evaluated != len(users) or self.ranking_users + self.users_without_labels != len(users)
+                or self.band_ratio_users + self.users_with_na_ratio != len(users)
+                or self.valid_items + self.missing_items != self.total_items):
+            raise ValueError('inconsistent report counts')
+        for name in ('macro_recall', 'macro_ndcg', 'macro_band_ratio', 'gap_mean'):
+            _finite_number(getattr(self, name), name, allow_none=True)
+        quantiles = None
+        if self.gap_quantiles is not None:
+            quantiles = dict(self.gap_quantiles)
+            for level, value in quantiles.items():
+                _finite_number(level, 'quantile level')
+                _finite_number(value, 'gap quantile')
+            quantiles = MappingProxyType(quantiles)
+        if (self.gap_mean is None) != (quantiles is None) or (self.gap_mean is None) != (self.valid_items == 0):
+            raise ValueError('gap statistics must exist exactly when there are valid items')
+        object.__setattr__(self, 'users', users)
+        object.__setattr__(self, 'gap_quantiles', quantiles)
+
+
 @dataclass(frozen=True)
 class PilotReport:
     report_id: str

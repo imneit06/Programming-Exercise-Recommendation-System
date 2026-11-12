@@ -10,3 +10,4 @@ pending_user_approval:
   - quantile_method
   - skill_smoothing_strength
   - tag_min_evidence
+  - challenge_band

@@ -31,3 +31,14 @@ assert 'pers.evaluation.run_inputs' not in sys.modules
 """
     result = subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_metrics_do_not_load_labels_or_run_inputs():
+    code = """
+import sys
+import pers.evaluation.metrics
+assert 'pers.evaluation.labels' not in sys.modules
+assert 'pers.evaluation.run_inputs' not in sys.modules
+"""
+    result = subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

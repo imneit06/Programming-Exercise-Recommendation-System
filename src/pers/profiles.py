@@ -13,7 +13,8 @@ import yaml
 from pers.core.contracts import AsOfDataset, TagSkill, UserProfile, require_text
 from pers.recommendation.candidates import _read_view
 
-_TOP_LEVEL = {'schema_version', 'estimator', 'candidate_grid', 'pending_user_approval'}
+# challenge_band is read only by the evaluator; the profile builder ignores it.
+_TOP_LEVEL = {'schema_version', 'estimator', 'candidate_grid', 'pending_user_approval', 'challenge_band'}
 _ESTIMATOR_KEYS = {'estimator_version', 'quantile', 'window', 'min_evidence', 'quantile_method',
                    'skill_smoothing_strength', 'tag_min_evidence'}
 
