@@ -481,3 +481,65 @@ class ValidationFeatures:
             require_text(user, 'user_id')
         object.__setattr__(self, 'user_ids', users)
         object.__setattr__(self, 'policy_versions', MappingProxyType(dict(self.policy_versions)))
+
+
+_REQUEST_FILTERS = {'tags', 'rating_min', 'rating_max'}  # same keys build_candidates accepts; values checked there
+_RESULT_MODES = {'personalized', 'generic_fallback', 'unavailable_offline'}
+
+
+@dataclass(frozen=True)
+class RecommendationRequest:
+    """One internal-user request; handle resolution and filter value checks belong to the service/candidates."""
+
+    user_id: str
+    k: int
+    filters: Mapping[str, object]
+    model_id: str
+
+    def __post_init__(self) -> None:
+        require_text(self.user_id, 'user_id')
+        require_text(self.model_id, 'model_id')
+        if type(self.k) is not int or not 1 <= self.k <= 10:
+            raise ValueError('k must be an integer from 1 to 10')
+        if not isinstance(self.filters, Mapping) or set(self.filters) - _REQUEST_FILTERS:
+            raise ValueError('filters must be a mapping with only tags/rating_min/rating_max')
+        object.__setattr__(self, 'filters', MappingProxyType(dict(self.filters)))
+
+
+@dataclass(frozen=True)
+class RecommendationResult:
+    """Ranked output of the shared service. Scores are ranking scores, not calibrated probabilities.
+
+    fallback_flags: sorted distinct non-primary score sources of the returned items, plus 'missing_score'.
+    """
+
+    status: str
+    result_mode: str
+    ranked: RankedList
+    candidate_count: int
+    result_count: int
+    model_id: str
+    data_cutoff: datetime
+    fallback_flags: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if self.status not in {'ok', 'empty'}:
+            raise ValueError('invalid recommendation status')
+        if self.result_mode not in _RESULT_MODES:
+            raise ValueError('invalid result mode')
+        if not isinstance(self.ranked, RankedList):
+            raise ValueError('ranked must be a RankedList')
+        require_text(self.model_id, 'model_id')
+        object.__setattr__(self, 'data_cutoff', utc_datetime(self.data_cutoff, 'data_cutoff'))
+        _count(self.candidate_count, 'candidate_count')
+        _count(self.result_count, 'result_count')
+        if self.result_count != len(self.ranked.items) or self.result_count > min(self.candidate_count, 10):
+            raise ValueError('result_count must equal the ranked items and not exceed the candidates or 10')
+        if (self.status == 'empty') != (self.result_count == 0):
+            raise ValueError("status 'empty' requires, and only allows, an empty list")
+        flags = tuple(self.fallback_flags)
+        for flag in flags:
+            require_text(flag, 'fallback flag')
+        if flags != tuple(sorted(set(flags))):
+            raise ValueError('fallback_flags must be sorted and distinct')
+        object.__setattr__(self, 'fallback_flags', flags)

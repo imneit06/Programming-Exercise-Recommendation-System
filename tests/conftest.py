@@ -211,3 +211,54 @@ def pending_protocol(tmp_path):
                 g2_review_reference=None)
     path.write_text(yaml.safe_dump(data), encoding='utf-8')
     return path
+
+
+@pytest.fixture
+def make_as_of(tmp_path):
+    """Factory for a published as-of view with several users, written straight to parquet (synthetic only).
+
+    events: (user, problem_id, verdict, 'YYYY-MM-DD', train_activity_eligible); problems: dicts with
+    problem_id and optional rating/tags; any other key becomes an extra integer column (used to prove that
+    scorers ignore current-metadata counters).
+    """
+    import duckdb
+    from pers.core.contracts import AsOfDataset
+    from pers.data.datasets import SCHEMAS
+    from pers.data.temporal import CONTEST_SCHEMA, EVENT_SCHEMA
+
+    def make(events, problems, view_id='view-synthetic', snapshot_id='snapshot-synthetic'):
+        directory = tmp_path / 'synthetic-asof' / view_id
+        directory.mkdir(parents=True)
+        when = '2024-06-01T00:00:00+00:00'
+        problem_rows = [dict(contest_id=int(p['problem_id'].split('/')[0]), problem_index=p['problem_id'].split('/')[1],
+                             name='fixture', available_time=when, observed_time=when, source_kind='wayback', **p)
+                        for p in problems]
+        contest_rows = [dict(contest_id=c, name='fixture', start_time='2024-01-01T00:00:00+00:00',
+                             duration_seconds=7200, observed_time=when, available_time=when)
+                        for c in sorted({row['contest_id'] for row in problem_rows})]
+        event_rows = [dict(user_id=user, submission_id=number, problem_id=problem, event_time=day + 'T00:00:00+00:00',
+                           observed_time=when, available_time=when, verdict=verdict,
+                           participant_type='PRACTICE' if eligible else 'VIRTUAL', train_activity_eligible=eligible)
+                      for number, (user, problem, verdict, day, eligible) in enumerate(events, 1)]
+        problem_schema = {**SCHEMAS['problem_versions'],
+                          **{key: 'BIGINT' for row in problem_rows for key in row if key not in SCHEMAS['problem_versions']}}
+        with duckdb.connect() as db:
+            for name, rows, schema in (('events', event_rows, EVENT_SCHEMA), ('problems', problem_rows, problem_schema),
+                                       ('contests', contest_rows, CONTEST_SCHEMA)):
+                db.execute(f'CREATE TABLE {name} (' + ', '.join(f'"{key}" {kind}' for key, kind in schema.items()) + ')')
+                for row in rows:
+                    db.execute(f'INSERT INTO {name} VALUES (' + ', '.join('?' for _ in schema) + ')',
+                               [row.get(key) for key in schema])
+                db.execute(f"COPY {name} TO '{(directory / (name + '.parquet')).as_posix()}' (FORMAT PARQUET)")
+        (directory / 'temporal-audit.json').write_text('{}', encoding='utf-8')
+        outputs = {name: sha((directory / name).read_bytes())
+                   for name in ('events.parquet', 'problems.parquet', 'contests.parquet', 'temporal-audit.json')}
+        policies = {'evidence': 'temporal-evidence-v1'}
+        (directory / 'manifest.json').write_text(json.dumps(dict(
+            status='complete', artifact_kind='as_of_development_views', view_id=view_id, snapshot_id=snapshot_id,
+            cutoff='2025-01-01T00:00:00Z', observed_through='2026-01-04T00:00:00Z', policy_versions=policies,
+            outputs=outputs)), encoding='utf-8')
+        return AsOfDataset(view_id, snapshot_id, '2025-01-01T00:00:00Z', '2026-01-04T00:00:00Z', policies,
+                           {name: directory / (name + '.parquet') for name in ('events', 'problems', 'contests')})
+
+    return make
