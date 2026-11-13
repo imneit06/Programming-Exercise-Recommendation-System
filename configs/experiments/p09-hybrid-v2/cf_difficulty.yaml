@@ -1,0 +1,21 @@
+# P09 second Hybrid Validation run (user approved 2026-11-13): identical to p09-hybrid-v1 except normalizer min_max
+# (counts toward the Architecture 11.6 budget; final values are selected in P09 and locked at G3).
+# Variant: CF + Difficulty. challenge_band must equal profiles.yaml; normalizer must be equal across the three hybrid configs.
+# cold_gap is a technical constant (cold item CF = 0, warm items in [cold_gap, 1]); not part of the tuning grid.
+schema_version: '0.1'
+challenge_band:
+  delta_low: 0
+  delta_high: 200
+hybrid:
+  components:
+    cf: true
+    topics: false
+    difficulty: true
+  weights:
+    alpha: 0.5
+    beta: 0
+    gamma: 0.5
+  tau: 100
+  normalizer:
+    id: min_max
+    cold_gap: 0.05
