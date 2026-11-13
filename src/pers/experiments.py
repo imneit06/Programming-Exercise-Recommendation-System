@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import platform
 import re
+import statistics
 import subprocess
 import time
 
@@ -35,6 +36,21 @@ from pers.recommendation.service import recommend_many
 KEYS = ('schema_version', 'run_config', 'profiles_config', 'content_config', 'bpr_config', 'seeds', 'run_id',
         'output_root')
 SUB_CONFIGS = ('profiles_config', 'content_config', 'bpr_config')
+TIMING_NOTE = ('wall-clock seconds from time.perf_counter. train_seconds: the trainer call only (bpr: interaction matrix '
+               'plus fit; content: catalog read; popularity: count query). score_seconds: recommend_many over all users '
+               '(catalog read and ranking), not candidate-set building. features.profiles_seconds and '
+               'features.candidate_sets_seconds: shared build_profiles and build_candidate_sets, counted once and '
+               'included in no model train/score seconds. Per-model-run started_at/finished_at are UTC and span '
+               'train plus score.')
+DEFINITIONS = {
+    'users_with_fallback': 'users whose top-k holds any score_source other than the model primary source; a list '
+                           'with only a missing score (missing_score flag) also counts',
+    'users_empty': 'users whose ranked list has no items',
+    'score_source_counts': 'returned top-k items per score_source, summed over users',
+    'candidates': 'size of each user candidate set built once at the cutoff and shared by every model run; '
+                  'users_with_empty_candidate_set counts users with no candidates; median is over users',
+    'total_positives': 'sum over users of future-window positive labels (evaluator denominator, not a model input)',
+    'users_evaluated / ranking_users / users_without_labels': 'all users / users with at least one positive / users with none'}
 MEMORY_METHOD = ('windows_peak_working_set_bytes: process-lifetime peak read after each model run, '
                  'not a per-run peak; None on other platforms')
 
@@ -139,12 +155,22 @@ def _fallback_stats(rows) -> dict:
             'users_empty': sum(not ranked.items for ranked, _ in rows), 'score_source_counts': dict(sorted(sources.items()))}
 
 
+def _candidate_summary(counts: Mapping[str, int]) -> dict:
+    values = list(counts.values())
+    return {'users_total': len(values), 'users_with_empty_candidate_set': sum(value == 0 for value in values),
+            'total': sum(values), 'min': min(values, default=None), 'median': statistics.median(values) if values else None,
+            'max': max(values, default=None)}
+
+
 def _report_summary(report) -> dict:
-    return {name: _jsonable(getattr(report, name)) for name in report.__dataclass_fields__ if name != 'users'}
+    summary = {name: _jsonable(getattr(report, name)) for name in report.__dataclass_fields__ if name != 'users'}
+    summary['total_positives'] = sum(user.positives for user in report.users)
+    return summary
 
 
-def _user_rows(report) -> list:
-    return [{name: _jsonable(getattr(user, name)) for name in user.__dataclass_fields__} for user in report.users]
+def _user_rows(report, candidate_counts: Mapping[str, int]) -> list:
+    return [{**{name: _jsonable(getattr(user, name)) for name in user.__dataclass_fields__},
+             'candidates': candidate_counts[user.user_id]} for user in report.users]
 
 
 def _run_name(label: str, seed: int | None) -> str:
@@ -194,21 +220,29 @@ def run_validation(config_path: Path) -> Path:
 
     def train_and_score(features):
         as_of = features.as_of
+        began = time.perf_counter()
         profiles = build_profiles(as_of, features.user_ids, profiles_path)
+        profiles_seconds = time.perf_counter() - began
         _check_profiles(profiles, as_of)
-        state.update(features=features, profiles=profiles)
+        began = time.perf_counter()
         candidate_sets = list(build_candidate_sets(as_of, features.user_ids))
+        state.update(features=features, profiles=profiles, profiles_seconds=profiles_seconds,
+                     candidate_sets_seconds=time.perf_counter() - began,
+                     candidate_counts={candidate_set.user_id: len(candidate_set.problem_ids) for candidate_set in candidate_sets})
 
         def run(label, seed, train):
+            started = datetime.now(timezone.utc)
             began = time.perf_counter()
             bundle = train()
             trained = time.perf_counter()
             requests = [RecommendationRequest(user, K, {}, bundle.model_id) for user in features.user_ids]
             results = recommend_many(requests, bundle, as_of, candidate_sets)
             scored = time.perf_counter()
+            finished = datetime.now(timezone.utc)
             state['runs'][(label, seed)] = dict(
                 model_id=bundle.model_id, family=bundle.family, primary_source=bundle.primary_source,
                 artifacts=_artifacts(bundle.artifacts),
+                started_at=_utc(started), finished_at=_utc(finished),
                 timing={'train_seconds': trained - began, 'score_seconds': scored - trained},
                 peak_memory_bytes=_peak_working_set())
             return bundle, [(label, seed, result.ranked, result.fallback_flags) for result in results]
@@ -227,8 +261,10 @@ def run_validation(config_path: Path) -> Path:
         groups: dict = {}
         for label, seed, ranked, flags in rankings:
             groups.setdefault((label, seed), []).append((ranked, flags))
-        return {key: (evaluate([ranked for ranked, _ in rows], labels.labels, state['profiles'], profiles_path),
-                      _fallback_stats(rows)) for key, rows in groups.items()}
+        results = {key: (evaluate([ranked for ranked, _ in rows], labels.labels, state['profiles'], profiles_path),
+                         _fallback_stats(rows)) for key, rows in groups.items()}
+        verify()  # evaluate() re-read the profiles config for every group
+        return results
 
     results = execute_validation(run_config, train_and_score, evaluator)
     features = state['features']
@@ -246,13 +282,19 @@ def run_validation(config_path: Path) -> Path:
         'features': {'context_id': features.context_id, 'freeze_id': features.freeze_id,
                      'protocol_version': features.protocol_version, 'snapshot_id': as_of.snapshot_id,
                      'view_id': as_of.view_id, 'cutoff': _utc(as_of.cutoff), 'observed_through': _utc(as_of.observed_through),
-                     'policy_versions': dict(features.policy_versions), 'users': len(features.user_ids)},
-        'seeds': data['seeds'], 'k': K, 'memory_method': MEMORY_METHOD,
+                     'policy_versions': dict(features.policy_versions), 'users': len(features.user_ids),
+                     'candidates': _candidate_summary(state['candidate_counts']),
+                     'profiles_seconds': state['profiles_seconds'],
+                     'candidate_sets_seconds': state['candidate_sets_seconds']},
+        'seeds': data['seeds'], 'k': K, 'memory_method': MEMORY_METHOD, 'timing_note': TIMING_NOTE,
+        'definitions': DEFINITIONS,
         'environment': dict(_environment(source_root), bpr_num_threads=state['runs'][('bpr', data['seeds'][0])]['artifacts']['num_threads']),
         'models': models}
-    per_user = {_run_name(label, seed): _user_rows(report) for (label, seed), (report, _) in results.items()}
+    per_user = {_run_name(label, seed): _user_rows(report, state['candidate_counts'])
+                for (label, seed), (report, _) in results.items()}
+    # manifest.json goes last: its presence marks a complete run folder
     payloads = [(name, json.dumps(body, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
-                for name, body in (('manifest.json', manifest), ('per_user.json', per_user))]
+                for name, body in (('per_user.json', per_user), ('manifest.json', manifest))]
     run_dir.mkdir(parents=True)
     for name, text in payloads:
         with (run_dir / name).open('x', encoding='utf-8') as stream:

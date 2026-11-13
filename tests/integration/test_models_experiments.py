@@ -797,10 +797,7 @@ def _write_yaml(path, data):
     return path
 
 
-@pytest.fixture
-def experiments(validation_run, tmp_path):
-    """(experiments.yaml path, its dict, write(), sub-config paths) over the synthetic frozen dataset."""
-    run_path = validation_run[0]
+def _experiments_setup(run_path, tmp_path):
     paths = dict(
         profiles_config=_write_yaml(tmp_path / 'profiles-fixture.yaml', dict(
             schema_version='0.1', challenge_band=dict(delta_low=-100, delta_high=200),
@@ -818,6 +815,18 @@ def experiments(validation_run, tmp_path):
 
     write()
     return path, config, write, paths
+
+
+@pytest.fixture
+def experiments(validation_run, tmp_path):
+    """(experiments.yaml path, its dict, write(), sub-config paths) over the one-user synthetic frozen dataset."""
+    return _experiments_setup(validation_run[0], tmp_path)
+
+
+@pytest.fixture
+def multi_experiments(multi_validation_run, tmp_path):
+    """Same, over the four-user synthetic frozen dataset (see MULTI_HISTORY in conftest)."""
+    return _experiments_setup(multi_validation_run[0], tmp_path)
 
 
 def _strict_json(path):
@@ -927,11 +936,19 @@ def test_runner_trains_and_ranks_before_any_label_file_is_opened(experiments, va
 
 
 @pytest.mark.parametrize('target', ['experiments_config', 'profiles_config', 'content_config', 'bpr_config'])
-def test_config_changed_during_ranking_blocks_the_evaluator(experiments, monkeypatch, target, tmp_path):
+def test_config_changed_during_ranking_blocks_before_labels_load(experiments, validation_run, monkeypatch, target, tmp_path):
+    from pathlib import Path
     import pers.experiments as module
     path, _, _, paths = experiments
     changed = path if target == 'experiments_config' else paths[target]
-    original = module.recommend_many
+    labels_root = Path(validation_run[2][4]['validation_manifest']['path']).parent / 'labels'
+    original, original_open = module.recommend_many, Path.open
+    opened = []
+
+    def restricted(p, *args, **kwargs):
+        if p.resolve().is_relative_to(labels_root.resolve()):
+            opened.append(p)
+        return original_open(p, *args, **kwargs)
 
     def mutate_then_rank(*args, **kwargs):
         with changed.open('a', encoding='utf-8') as stream:
@@ -941,11 +958,50 @@ def test_config_changed_during_ranking_blocks_the_evaluator(experiments, monkeyp
     def forbidden(*args, **kwargs):
         raise AssertionError('changed config reached the evaluator')
 
+    monkeypatch.setattr(Path, 'open', restricted)
     monkeypatch.setattr(module, 'recommend_many', mutate_then_rank)
     monkeypatch.setattr(module, 'evaluate', forbidden)
     with pytest.raises(ValueError, match='changed'):
         module.run_validation(path)
+    assert not opened  # blocked inside ranking, before the guarded runner loads any label file
     assert not (tmp_path / 'out').exists()
+
+
+def test_profiles_config_changed_during_evaluation_fails_the_run(experiments, monkeypatch, tmp_path):
+    import pers.experiments as module
+    path, _, _, paths = experiments
+    original, calls = module.evaluate, []
+
+    def mutate_after_first(*args, **kwargs):
+        report = original(*args, **kwargs)
+        if not calls:
+            with paths['profiles_config'].open('a', encoding='utf-8') as stream:
+                stream.write('\n# changed during evaluation\n')
+        calls.append(1)
+        return report
+
+    monkeypatch.setattr(module, 'evaluate', mutate_after_first)
+    with pytest.raises(ValueError, match='profiles_config changed'):
+        module.run_validation(path)
+    assert len(calls) == 5  # every group was evaluated; the check after the last one fired
+    assert not (tmp_path / 'out').exists()
+
+
+def test_manifest_is_written_last_so_a_failed_write_never_looks_complete(experiments, monkeypatch, tmp_path):
+    from pathlib import Path
+    import pers.experiments as module
+    original = Path.open
+
+    def fail_on_manifest(p, mode='r', *args, **kwargs):
+        if p.name == 'manifest.json' and 'x' in mode:
+            raise OSError('simulated disk failure')
+        return original(p, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'open', fail_on_manifest)
+    with pytest.raises(OSError, match='simulated'):
+        module.run_validation(experiments[0])
+    folder = tmp_path / 'out' / 'runs' / 'fixture-run'
+    assert (folder / 'per_user.json').exists() and not (folder / 'manifest.json').exists()
 
 
 @pytest.mark.parametrize('name', ['profiles_config', 'content_config', 'bpr_config'])
@@ -1029,3 +1085,65 @@ def test_committed_pending_template_is_refused_before_any_run(project_root, monk
     assert not {'profiles_config', 'content_config', 'bpr_config', 'seeds', 'run_id'} & set(data)  # nothing resolved
     with pytest.raises(ValueError, match='pending user approval'):
         module.run_validation(template)
+
+
+# ---- Hand-computed expectations over the four-user cohort (conftest MULTI_HISTORY). ----
+# Candidates: Alice B,C,D,E (4); Bob B,D,E (3); Carol A,B,D,E (4); Dave A,B,C,D,E (5) -> total 16, min 3, median 4.0, max 5.
+# Positives: Alice {B}, Bob {D}, Carol {B,E}, Dave {C} -> 5. BPR factors exist for Alice/Bob/Carol only (train AC);
+# warm BPR items are A and C (train positives), so Alice ranks C first (source bpr), Carol A first, Bob has no warm
+# candidate. Dave has a profile (topic preferences from a WRONG_ANSWER) but no factor -> Content fallback.
+
+def test_manifest_counts_candidates_labels_and_fallbacks_for_a_multi_user_cohort(multi_experiments, multi_validation_run):
+    from pers.experiments import run_validation
+    users = multi_validation_run[1]
+    alice, bob, carol, dave = (users[name] for name in ('Alice', 'Bob', 'Carol', 'Dave'))
+    manifest_path = run_validation(multi_experiments[0])
+    manifest = _strict_json(manifest_path)
+    per_user = _strict_json(manifest_path.parent / 'per_user.json')
+    features = manifest['features']
+    assert features['users'] == 4
+    assert features['candidates'] == {'users_total': 4, 'users_with_empty_candidate_set': 0, 'total': 16,
+                                      'min': 3, 'median': 4.0, 'max': 5}
+    assert isinstance(features['profiles_seconds'], float) and isinstance(features['candidate_sets_seconds'], float)
+    assert 'train_seconds' in manifest['timing_note'] and 'profiles_seconds' in manifest['timing_note']
+    assert 'missing_score' in manifest['definitions']['users_with_fallback']
+    runs = {m['run']: m for m in manifest['models']}
+    assert list(runs) == ['popularity', 'content', 'bpr/seed-11', 'bpr/seed-12', 'bpr/seed-13']
+    for run, model in runs.items():
+        report = model['report']
+        assert (report['users_evaluated'], report['ranking_users'], report['users_without_labels']) == (4, 4, 0)
+        assert report['total_positives'] == 5 and report['total_items'] == 16
+        assert model['started_at'].endswith('Z') and model['started_at'] <= model['finished_at']
+        rows = {row['user_id']: row for row in per_user[run]}
+        assert len(rows) == 4
+        assert {user: row['candidates'] for user, row in rows.items()} == {alice: 4, bob: 3, carol: 4, dave: 5}
+        assert {user: row['positives'] for user, row in rows.items()} == {alice: 1, bob: 1, carol: 2, dave: 1}
+        assert {user: row['list_length'] for user, row in rows.items()} == {alice: 4, bob: 3, carol: 4, dave: 5}
+    # Popularity: A=2 (Alice, Bob), C=2 (Bob, Carol), others 0; ties by problem ID.
+    assert runs['popularity']['fallback'] == {'users_total': 4, 'users_with_fallback': 0, 'users_empty': 0,
+                                              'score_source_counts': {'popularity': 16}}
+    ranked = lambda run, user: [problem for problem, _ in {row['user_id']: row for row in per_user[run]}[user]['item_gaps']]
+    assert ranked('popularity', alice) == ['10/C', '10/B', '10/D', '10/E']
+    # Content: only Dave (no Accepted -> no proficiency) loses the difficulty component.
+    assert runs['content']['fallback'] == {'users_total': 4, 'users_with_fallback': 1, 'users_empty': 0,
+                                           'score_source_counts': {'content': 11, 'content_topic_only': 5}}
+    for seed in (11, 12, 13):
+        run = f'bpr/seed-{seed}'
+        assert runs[run]['fallback'] == {
+            'users_total': 4, 'users_with_fallback': 4, 'users_empty': 0,
+            'score_source_counts': {'bpr': 2, 'cold_item': 9, 'user_fallback_content_topic_only': 5}}
+        assert ranked(run, alice) == ['10/C', '10/B', '10/D', '10/E']  # warm C above the cold floor
+        assert ranked(run, carol) == ['10/A', '10/B', '10/D', '10/E']
+        assert ranked(run, bob) == ['10/B', '10/D', '10/E']  # all cold: ties by problem ID
+        assert ranked(run, dave) == ['10/A', '10/B', '10/C', '10/D', '10/E']  # Content fallback, topic only
+        assert runs[run]['artifacts']['has_user_fallback'] is True
+        assert runs[run]['artifacts']['user_index']['count'] == 3  # Dave has no factor
+    assert runs['bpr/seed-11']['report']['macro_recall'] is not None
+
+
+def test_candidate_summary_handles_empty_cohort_and_empty_candidate_sets():
+    from pers.experiments import _candidate_summary
+    assert _candidate_summary({}) == {'users_total': 0, 'users_with_empty_candidate_set': 0, 'total': 0,
+                                      'min': None, 'median': None, 'max': None}
+    assert _candidate_summary({'a': 0, 'b': 3, 'c': 5}) == {'users_total': 3, 'users_with_empty_candidate_set': 1,
+                                                            'total': 8, 'min': 0, 'median': 3, 'max': 5}
