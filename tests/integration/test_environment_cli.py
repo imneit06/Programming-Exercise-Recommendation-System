@@ -1,6 +1,7 @@
 """P01 checks use synthetic data and never contact Codeforces."""
 
 import json
+from pathlib import Path
 import subprocess
 import sys
 
@@ -11,8 +12,8 @@ def test_cli_help_only_advertises_implemented_commands():
     assert "check-environment" in result.stdout
     assert "collect" in result.stdout
     assert "freeze-data" in result.stdout
-    for future_command in ("validate", "serve-demo"):
-        assert future_command not in result.stdout
+    assert "validate" in result.stdout
+    assert "serve-demo" not in result.stdout
 
 
 def test_environment_check_runs_cpu_bpr_and_writes_immutable_evidence(tmp_path):
@@ -40,5 +41,21 @@ def test_environment_check_runs_cpu_bpr_and_writes_immutable_evidence(tmp_path):
 
 
 def test_cli_does_not_run_unimplemented_research_pipeline():
-    result = subprocess.run([sys.executable, "-m", "pers.cli", "validate"], capture_output=True, text=True)
+    result = subprocess.run([sys.executable, "-m", "pers.cli", "serve-demo"], capture_output=True, text=True)
     assert result.returncode != 0
+
+
+def test_validate_help_lists_config_and_states_validation_only():
+    result = subprocess.run([sys.executable, "-m", "pers.cli", "validate", "--help"], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "--config" in result.stdout
+    assert "no Test labels" in result.stdout
+
+
+def test_validate_on_the_pending_template_exits_with_a_clear_error_not_a_traceback():
+    root = Path(__file__).resolve().parents[2]
+    result = subprocess.run([sys.executable, "-m", "pers.cli", "validate", "--config", str(root / "configs" / "experiments.yaml")],
+                            capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "pending user approval" in result.stderr
+    assert "Traceback" not in result.stderr

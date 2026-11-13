@@ -24,6 +24,9 @@ def main(argv: list[str] | None = None) -> int:
     freezing.add_argument("--inputs", type=Path, help="versioned freeze inputs YAML with pinned checksums")
     run_inputs = commands.add_parser("check-run-inputs", help="check reviewed Validation features only; no models or labels")
     run_inputs.add_argument("--config", type=Path, required=True, help="strict Validation run YAML")
+    validation = commands.add_parser("validate", help="Validation-only model run and manifest; no Test labels",
+                                     description="Validation only; no Test labels.")
+    validation.add_argument("--config", type=Path, required=True, help="experiments YAML pinning the Validation run and model configs")
     args = parser.parse_args(argv)
     from pers.core.paths import is_archived_config
     for path in (getattr(args, 'config', None), getattr(args, 'inputs', None)):
@@ -37,6 +40,15 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError, RuntimeError, KeyError, TypeError) as error:
             parser.error(str(error))
         print(f"Validation feature context: {context.context_id}; users={len(context.user_ids)}; no models or labels loaded")
+        return 0
+    if args.command == "validate":
+        from pers.experiments import run_validation
+
+        try:
+            manifest = run_validation(args.config)
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as error:
+            parser.error(str(error))
+        print(f"Validation run manifest: {manifest}; Validation only; no Test labels")
         return 0
     if args.command == "freeze-data":
         from pers.data.freeze import freeze_from_config

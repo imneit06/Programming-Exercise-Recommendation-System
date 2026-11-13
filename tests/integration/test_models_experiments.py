@@ -782,3 +782,250 @@ def test_bpr_ranks_through_recommend_many_and_feeds_the_evaluator(view, tmp_path
                       datetime(2025, 3, 1, tzinfo=timezone.utc), ('1/B',), (), {})
     report = evaluate([results[2].ranked], [labels], {'u4': content_profile('u4')}, content_config(tmp_path))
     assert report.users[0].list_length == 2 and report.users[0].positives == 1
+
+
+# ---- Validation experiment runner (P08d). Fixture values only; they are NOT research parameters, and the
+# profile/band/content/BPR numbers below are placeholders for the synthetic frozen dataset in `validation_run`. ----
+
+def _sha(path):
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _write_yaml(path, data):
+    path.write_text(yaml.safe_dump(data), encoding='utf-8')
+    return path
+
+
+@pytest.fixture
+def experiments(validation_run, tmp_path):
+    """(experiments.yaml path, its dict, write(), sub-config paths) over the synthetic frozen dataset."""
+    run_path = validation_run[0]
+    paths = dict(
+        profiles_config=_write_yaml(tmp_path / 'profiles-fixture.yaml', dict(
+            schema_version='0.1', challenge_band=dict(delta_low=-100, delta_high=200),
+            estimator=dict(estimator_version='fixture-estimator', quantile=0.5, window='all', min_evidence=1,
+                           quantile_method='linear', skill_smoothing_strength=0, tag_min_evidence=0))),
+        content_config=content_config(tmp_path), bpr_config=bpr_config(tmp_path))
+    config = dict(schema_version='0.1', run_config=str(run_path),
+                  seeds=[11, 12, 13], run_id='fixture-run', output_root='out/runs',
+                  **{name: dict(path=str(path), sha256=_sha(path)) for name, path in paths.items()})
+    path = tmp_path / 'configs' / 'experiments.yaml'
+
+    def write(**changes):
+        config.update(changes)
+        return _write_yaml(path, config)
+
+    write()
+    return path, config, write, paths
+
+
+def _strict_json(path):
+    import json
+
+    def forbid(token):
+        raise AssertionError(f'non-strict JSON constant {token}')
+    return json.loads(path.read_text(encoding='utf-8'), parse_constant=forbid)
+
+
+def test_validation_run_writes_manifest_and_per_user_files(experiments, tmp_path):
+    from pers.experiments import run_validation
+    path, config, _, paths = experiments
+    manifest_path = run_validation(path)
+    assert manifest_path == tmp_path / 'out' / 'runs' / 'fixture-run' / 'manifest.json'
+    manifest = _strict_json(manifest_path)
+    assert (manifest['run_id'], manifest['stage'], manifest['seeds']) == ('fixture-run', 'validation', [11, 12, 13])
+    assert manifest['test_labels_loaded'] is False and manifest['future_labels_used_by_trainers'] is False
+    assert [m['run'] for m in manifest['models']] == ['popularity', 'content', 'bpr/seed-11', 'bpr/seed-12', 'bpr/seed-13']
+    assert [m['seed'] for m in manifest['models']] == [None, None, 11, 12, 13]
+    assert manifest['features']['cutoff'] == '2025-01-01T00:00:00Z' and manifest['features']['users'] == 1
+    assert manifest['configs']['bpr_config']['sha256'] == config['bpr_config']['sha256']
+    assert manifest['configs']['experiments_config']['sha256'] == _sha(path)
+    assert set(manifest['environment']) >= {'python', 'dependencies', 'code_revision', 'working_tree_dirty', 'bpr_num_threads'}
+    assert set(manifest['environment']['dependencies']) == {'numpy', 'scipy', 'duckdb', 'implicit'}
+    assert manifest['environment']['bpr_num_threads'] == 1 and manifest['memory_method']
+    popularity = manifest['models'][0]['report']
+    assert popularity['users_evaluated'] == 1 and popularity['k'] == 10
+    assert popularity['macro_ndcg'] == 1.0 and popularity['macro_recall'] == 1.0  # tie on 0 counts -> 10/B first
+    for field in ('challenge_band_low', 'challenge_band_high', 'ranking_users', 'users_without_labels', 'macro_band_ratio',
+                  'band_ratio_users', 'users_with_na_ratio', 'gap_mean', 'gap_quantiles', 'total_items', 'valid_items',
+                  'missing_items', 'uncertain_items', 'short_lists'):
+        assert field in popularity
+    assert 'users' not in popularity  # per-user records live in per_user.json
+    per_user = _strict_json(manifest_path.parent / 'per_user.json')
+    assert list(per_user) == [m['run'] for m in manifest['models']]
+    assert per_user['popularity'][0]['recall'] == 1.0 and per_user['popularity'][0]['item_gaps']
+
+
+def test_manifest_records_fallback_statistics_timings_and_bundle_summaries(experiments):
+    from pers.experiments import run_validation
+    manifest = _strict_json(run_validation(experiments[0]))
+    for model in manifest['models']:
+        fallback = model['fallback']
+        assert fallback['users_total'] == 1 and isinstance(fallback['users_with_fallback'], int)
+        assert isinstance(fallback['users_empty'], int)
+        assert sum(fallback['score_source_counts'].values()) == model['report']['total_items']
+        assert isinstance(model['timing']['train_seconds'], float) and isinstance(model['timing']['score_seconds'], float)
+        assert model['peak_memory_bytes'] is None or isinstance(model['peak_memory_bytes'], int)
+        assert model['primary_source'] == model['model']
+    bpr = manifest['models'][2]['artifacts']
+    assert bpr['has_user_fallback'] is True and bpr['seed'] == 11 and bpr['verify_negative_samples'] is True
+    assert set(bpr['user_index']) == {'count', 'sha256'} and set(bpr['item_index']) == {'count', 'sha256'}
+    assert manifest['models'][1]['artifacts']['challenge_band'] == {'delta_high': 200, 'delta_low': -100}
+    assert manifest['models'][0]['artifacts'] == {'scored_problems': 1}
+
+
+def test_peak_memory_is_a_positive_integer_on_windows_and_none_elsewhere():
+    import sys
+    from pers.experiments import _peak_working_set
+    value = _peak_working_set()
+    assert (isinstance(value, int) and value > 0) if sys.platform == 'win32' else value is None
+
+
+def test_fallback_statistics_count_returned_sources():
+    from pers.core.contracts import RankedItem, RankedList
+    from pers.experiments import _fallback_stats
+
+    def items(*sources):
+        return tuple(RankedItem(f'1/{i}', 1.0, source, None, ()) for i, source in enumerate(sources))
+
+    rows = [(RankedList('u1', 'c1', items('bpr', 'bpr')), ()),
+            (RankedList('u2', 'c2', items('user_fallback_content', 'user_fallback_content')), ('user_fallback_content',)),
+            (RankedList('u3', 'c3', items('bpr', 'cold_item')), ('cold_item',)),
+            (RankedList('u4', 'c4', ()), ())]
+    assert _fallback_stats(rows) == {'users_total': 4, 'users_with_fallback': 2, 'users_empty': 1,
+                                     'score_source_counts': {'bpr': 3, 'cold_item': 1, 'user_fallback_content': 2}}
+
+
+def test_runner_trains_and_ranks_before_any_label_file_is_opened(experiments, validation_run, monkeypatch):
+    from pathlib import Path
+    import pers.experiments as module
+    labels_root = Path(validation_run[2][4]['validation_manifest']['path']).parent / 'labels'
+    events = []
+    original = Path.open
+
+    def restricted(p, *args, **kwargs):
+        if p.resolve().is_relative_to(labels_root.resolve()):
+            events.append('labels')
+        return original(p, *args, **kwargs)
+
+    def spy(name):
+        function = getattr(module, name)
+
+        def wrapper(*args, **kwargs):
+            events.append(name)
+            return function(*args, **kwargs)
+        return wrapper
+
+    monkeypatch.setattr(Path, 'open', restricted)
+    for name in ('train_popularity', 'train_content', 'train_bpr', 'recommend_many'):
+        monkeypatch.setattr(module, name, spy(name))
+    module.run_validation(experiments[0])
+    assert events.count('train_bpr') == 3 and events.count('recommend_many') == 5
+    assert events.count('labels') >= 1
+    assert events.index('labels') > max(i for i, name in enumerate(events) if name != 'labels')
+
+
+@pytest.mark.parametrize('target', ['experiments_config', 'profiles_config', 'content_config', 'bpr_config'])
+def test_config_changed_during_ranking_blocks_the_evaluator(experiments, monkeypatch, target, tmp_path):
+    import pers.experiments as module
+    path, _, _, paths = experiments
+    changed = path if target == 'experiments_config' else paths[target]
+    original = module.recommend_many
+
+    def mutate_then_rank(*args, **kwargs):
+        with changed.open('a', encoding='utf-8') as stream:
+            stream.write('\n# changed during ranking\n')
+        return original(*args, **kwargs)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError('changed config reached the evaluator')
+
+    monkeypatch.setattr(module, 'recommend_many', mutate_then_rank)
+    monkeypatch.setattr(module, 'evaluate', forbidden)
+    with pytest.raises(ValueError, match='changed'):
+        module.run_validation(path)
+    assert not (tmp_path / 'out').exists()
+
+
+@pytest.mark.parametrize('name', ['profiles_config', 'content_config', 'bpr_config'])
+def test_wrong_pinned_checksum_blocks_before_training(experiments, monkeypatch, name):
+    import pers.experiments as module
+    path, config, write, _ = experiments
+    write(**{name: dict(config[name], sha256='0' * 64)})
+    monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('reached the guarded runner'))
+    with pytest.raises(ValueError, match='checksum'):
+        module.run_validation(path)
+
+
+def test_profiles_and_content_challenge_bands_must_be_equal(experiments, tmp_path, monkeypatch):
+    import pers.experiments as module
+    path, config, write, _ = experiments
+    other = content_config(tmp_path, name='content-other-band.yaml', challenge_band=dict(delta_low=-100, delta_high=250))
+    write(content_config=dict(path=str(other), sha256=_sha(other)))
+    monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('reached the guarded runner'))
+    with pytest.raises(ValueError, match='challenge_band'):
+        module.run_validation(path)
+
+
+def test_an_existing_run_folder_is_never_overwritten(experiments):
+    from pers.experiments import run_validation
+    manifest = run_validation(experiments[0])
+    before = {file.name: file.read_bytes() for file in manifest.parent.iterdir()}
+    with pytest.raises(ValueError, match='already exists'):
+        run_validation(experiments[0])
+    assert {file.name: file.read_bytes() for file in manifest.parent.iterdir()} == before
+
+
+@pytest.mark.parametrize('seeds', [[1, 2], [1, 1, 2], [True, 2, 3], [1, 2, -3], [1, 2, '3'], [1.0, 2, 3], 'abc', None])
+def test_seeds_must_be_three_distinct_non_negative_integers(experiments, monkeypatch, seeds):
+    import pers.experiments as module
+    path, _, write, _ = experiments
+    write(seeds=seeds)
+    monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('reached the guarded runner'))
+    with pytest.raises(ValueError, match='seeds'):
+        module.run_validation(path)
+
+
+@pytest.mark.parametrize('change', [dict(run_id='../escape'), dict(run_id=''), dict(run_id=7), dict(schema_version='0.2'),
+                                    dict(extra_key=1), dict(profiles_config=dict(path='x.yaml')),
+                                    dict(bpr_config=dict(path='x.yaml', sha256='not-a-hash'))])
+def test_experiments_config_fails_closed(experiments, monkeypatch, change):
+    import pers.experiments as module
+    path, _, write, _ = experiments
+    write(**change)
+    monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('reached the guarded runner'))
+    with pytest.raises(ValueError):
+        module.run_validation(path)
+
+
+def test_experiments_config_requires_every_key(experiments, monkeypatch):
+    import pers.experiments as module
+    path, config, _, _ = experiments
+    config.pop('seeds')
+    _write_yaml(path, config)
+    monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('reached the guarded runner'))
+    with pytest.raises(ValueError, match='experiments config'):
+        module.run_validation(path)
+
+
+def test_profiles_must_match_their_user_and_the_as_of_cutoff():
+    from types import SimpleNamespace
+    from pers.experiments import _check_profiles
+    as_of = SimpleNamespace(cutoff=CUTOFF)
+    _check_profiles({'u1': content_profile('u1')}, as_of)
+    with pytest.raises(ValueError, match='profile'):
+        _check_profiles({'u2': content_profile('u1')}, as_of)
+    with pytest.raises(ValueError, match='profile'):
+        _check_profiles({'u1': content_profile('u1')}, SimpleNamespace(cutoff=datetime(2025, 7, 1, tzinfo=timezone.utc)))
+
+
+def test_committed_pending_template_is_refused_before_any_run(project_root, monkeypatch):
+    import pers.experiments as module
+    monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('template reached the guarded runner'))
+    template = project_root / 'configs' / 'experiments.yaml'
+    data = yaml.safe_load(template.read_text(encoding='utf-8'))
+    assert data['schema_version'] == '0.1' and data['pending_user_approval']
+    assert not {'profiles_config', 'content_config', 'bpr_config', 'seeds', 'run_id'} & set(data)  # nothing resolved
+    with pytest.raises(ValueError, match='pending user approval'):
+        module.run_validation(template)

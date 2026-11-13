@@ -1,0 +1,260 @@
+"""Validation experiment runner (Architecture 4 'experiments', 11.3, 11.5): Popularity, Content and BPR-MF on the
+same Validation features, through the guarded runner. Validation only; no Test labels, no parameter selection.
+
+Callbacks given to pers.core.execution.execute_validation: train_and_score sees only ValidationFeatures; the
+evaluator is the only place future Validation labels appear. Per-seed reports stay side by side; nothing is
+aggregated across seeds, ranked or compared here (P09/P10 analysis plan). Timings and memory are bookkeeping only.
+"""
+from collections.abc import Mapping
+from datetime import datetime, timezone
+import hashlib
+from importlib import metadata
+import json
+from pathlib import Path
+import platform
+import re
+import subprocess
+import time
+
+import numpy as np
+import yaml
+
+from pers.core.contracts import RecommendationRequest
+from pers.core.execution import execute_validation
+from pers.core.paths import config_root, record_path
+from pers.data.datasets import _exact_keys, _path
+from pers.data.freeze import _digest
+from pers.evaluation.metrics import K, _load_band, evaluate
+from pers.models.bpr import train_bpr
+from pers.models.content import train_content
+from pers.models.popularity import train_popularity
+from pers.profiles import build_profiles
+from pers.recommendation.candidates import build_candidate_sets
+from pers.recommendation.service import recommend_many
+
+KEYS = ('schema_version', 'run_config', 'profiles_config', 'content_config', 'bpr_config', 'seeds', 'run_id',
+        'output_root')
+SUB_CONFIGS = ('profiles_config', 'content_config', 'bpr_config')
+MEMORY_METHOD = ('windows_peak_working_set_bytes: process-lifetime peak read after each model run, '
+                 'not a per-run peak; None on other platforms')
+
+
+def _utc(value: datetime) -> str:
+    return value.isoformat().replace('+00:00', 'Z')
+
+
+def _reference(root: Path, value, name: str) -> tuple[Path, str]:
+    _exact_keys(value, ('path', 'sha256'), name)
+    if not isinstance(value['path'], str) or not value['path'].strip():
+        raise ValueError(f'{name} path required')
+    if not isinstance(value['sha256'], str) or not re.fullmatch('[0-9a-f]{64}', value['sha256']):
+        raise ValueError(f'{name} sha256 required')
+    return _path(root, value['path']), value['sha256']
+
+
+def _load_experiments(config_path: Path) -> dict:
+    data = yaml.safe_load(config_path.read_text(encoding='utf-8'))
+    if isinstance(data, dict) and 'pending_user_approval' in data:
+        raise ValueError('experiments config is a template with parameters pending user approval; '
+                         'resolve and pin them before running Validation')
+    _exact_keys(data, KEYS, 'experiments config')
+    if data['schema_version'] != '0.1':
+        raise ValueError('unsupported experiments config version')
+    seeds = data['seeds']
+    if (not isinstance(seeds, list) or len(seeds) < 3 or len(set(seeds)) != len(seeds)
+            or any(type(seed) is not int or seed < 0 for seed in seeds)):
+        raise ValueError('seeds must be at least 3 distinct non-negative integers')
+    if not isinstance(data['run_id'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', data['run_id']):
+        raise ValueError('invalid run_id')
+    for name in ('run_config', 'output_root'):
+        if not isinstance(data[name], str) or not data[name].strip():
+            raise ValueError(f'{name} required')
+    return data
+
+
+def _check_profiles(profiles, as_of) -> None:
+    """Leakage guard carried over from the Content baseline: profiles must be cutoff-only for this view."""
+    for key, profile in profiles.items():
+        if key != profile.user_id or profile.cutoff != as_of.cutoff:
+            raise ValueError('profile does not match its user or the as-of cutoff')
+
+
+def _peak_working_set() -> int | None:
+    if platform.system() != 'Windows':
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):
+        _fields_ = [('cb', wintypes.DWORD), ('PageFaultCount', wintypes.DWORD)] + [
+            (name, ctypes.c_size_t) for name in ('PeakWorkingSetSize', 'WorkingSetSize', 'QuotaPeakPagedPoolUsage',
+                                                 'QuotaPagedPoolUsage', 'QuotaPeakNonPagedPoolUsage',
+                                                 'QuotaNonPagedPoolUsage', 'PagefileUsage', 'PeakPagefileUsage')]
+
+    try:
+        kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel.K32GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+        kernel.K32GetProcessMemoryInfo.restype = wintypes.BOOL
+        counters = Counters()
+        counters.cb = ctypes.sizeof(Counters)
+        if not kernel.K32GetProcessMemoryInfo(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+            return None
+        return int(counters.PeakWorkingSetSize)
+    except (OSError, AttributeError):
+        return None
+
+
+def _jsonable(value):
+    if isinstance(value, Mapping):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, datetime):
+        return _utc(value)
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
+
+
+def _artifacts(artifacts) -> dict:
+    """Audit summary of a bundle: index mappings become count + hash, never a dump."""
+    out = {}
+    for key, value in artifacts.items():
+        if key.endswith('_index'):
+            digest = hashlib.sha256(json.dumps(sorted(value.items()), separators=(',', ':')).encode()).hexdigest()
+            out[key] = {'count': len(value), 'sha256': digest}
+        else:
+            out[key] = _jsonable(value)
+    return out
+
+
+def _fallback_stats(rows) -> dict:
+    """rows: (RankedList, fallback_flags) per user. Counts over returned items only."""
+    sources: dict[str, int] = {}
+    for ranked, _ in rows:
+        for item in ranked.items:
+            sources[item.score_source] = sources.get(item.score_source, 0) + 1
+    return {'users_total': len(rows), 'users_with_fallback': sum(bool(flags) for _, flags in rows),
+            'users_empty': sum(not ranked.items for ranked, _ in rows), 'score_source_counts': dict(sorted(sources.items()))}
+
+
+def _report_summary(report) -> dict:
+    return {name: _jsonable(getattr(report, name)) for name in report.__dataclass_fields__ if name != 'users'}
+
+
+def _user_rows(report) -> list:
+    return [{name: _jsonable(getattr(user, name)) for name in user.__dataclass_fields__} for user in report.users]
+
+
+def _run_name(label: str, seed: int | None) -> str:
+    return label if seed is None else f'{label}/seed-{seed}'
+
+
+def _git(args, root: Path) -> str | None:
+    try:
+        result = subprocess.run(['git', *args], cwd=root, capture_output=True, text=True, check=False, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def _environment(root: Path) -> dict:
+    versions = {name: metadata.version(name) for name in ('numpy', 'scipy', 'duckdb', 'implicit')}
+    status = _git(['status', '--porcelain'], root)
+    return {'python': platform.python_version(), 'system': platform.system(), 'dependencies': versions,
+            'code_revision': _git(['rev-parse', 'HEAD'], root),
+            'working_tree_dirty': None if status is None else bool(status)}
+
+
+def run_validation(config_path: Path) -> Path:
+    """Run Popularity, Content and BPR-MF on Validation features; return the new run manifest path."""
+    config_path = Path(config_path).resolve()
+    data = _load_experiments(config_path)  # a pending template stops here, before any path is resolved
+    root = config_root(config_path)
+    run_config = _path(root, data['run_config'])
+    sub = {name: _reference(root, data[name], name) for name in SUB_CONFIGS}
+    pinned = {'experiments_config': (config_path, _digest(config_path)),
+              **{name: (path, digest) for name, (path, digest) in sub.items()}}
+
+    def verify() -> None:
+        for name, (path, digest) in pinned.items():
+            if _digest(path) != digest:
+                raise ValueError(f'{name} changed or does not match its pinned checksum')
+
+    verify()
+    profiles_path, content_path, bpr_path = (sub[name][0] for name in SUB_CONFIGS)
+    if _load_band(profiles_path) != _load_band(content_path):
+        raise ValueError('profiles and content configs must declare the same challenge_band')
+    run_dir = _path(root, data['output_root']) / data['run_id']
+    if run_dir.exists():
+        raise ValueError(f'run folder already exists: {run_dir}')
+
+    state = {'runs': {}, 'started': datetime.now(timezone.utc)}
+
+    def train_and_score(features):
+        as_of = features.as_of
+        profiles = build_profiles(as_of, features.user_ids, profiles_path)
+        _check_profiles(profiles, as_of)
+        state.update(features=features, profiles=profiles)
+        candidate_sets = list(build_candidate_sets(as_of, features.user_ids))
+
+        def run(label, seed, train):
+            began = time.perf_counter()
+            bundle = train()
+            trained = time.perf_counter()
+            requests = [RecommendationRequest(user, K, {}, bundle.model_id) for user in features.user_ids]
+            results = recommend_many(requests, bundle, as_of, candidate_sets)
+            scored = time.perf_counter()
+            state['runs'][(label, seed)] = dict(
+                model_id=bundle.model_id, family=bundle.family, primary_source=bundle.primary_source,
+                artifacts=_artifacts(bundle.artifacts),
+                timing={'train_seconds': trained - began, 'score_seconds': scored - trained},
+                peak_memory_bytes=_peak_working_set())
+            return bundle, [(label, seed, result.ranked, result.fallback_flags) for result in results]
+
+        _, records = run('popularity', None, lambda: train_popularity(as_of))
+        yield from records
+        content, records = run('content', None, lambda: train_content(as_of, profiles, content_path))
+        yield from records
+        for seed in data['seeds']:
+            _, records = run('bpr', seed, lambda: train_bpr(as_of, bpr_path, seed, fallback=content.scorer))
+            yield from records
+        verify()  # after the last record, so a change blocks the run before labels are loaded
+
+    def evaluator(rankings, labels):
+        verify()  # evaluate() reads the profiles config's challenge_band again
+        groups: dict = {}
+        for label, seed, ranked, flags in rankings:
+            groups.setdefault((label, seed), []).append((ranked, flags))
+        return {key: (evaluate([ranked for ranked, _ in rows], labels.labels, state['profiles'], profiles_path),
+                      _fallback_stats(rows)) for key, rows in groups.items()}
+
+    results = execute_validation(run_config, train_and_score, evaluator)
+    features = state['features']
+    as_of = features.as_of
+    source_root = Path(__file__).resolve().parents[2]
+    models = [dict(run=_run_name(label, seed), model=label, seed=seed, **state['runs'][(label, seed)], fallback=fallback,
+                   report=_report_summary(report)) for (label, seed), (report, fallback) in results.items()]
+    manifest = {
+        'schema_version': '0.1', 'run_id': data['run_id'], 'stage': 'validation', 'test_labels_loaded': False,
+        'future_labels_used_by_trainers': False,
+        'started_at': _utc(state['started']), 'finished_at': _utc(datetime.now(timezone.utc)),
+        'configs': {'experiments_config': {'path': record_path(config_path, root), 'sha256': pinned['experiments_config'][1]},
+                    'run_config': {'path': record_path(run_config, root), 'sha256': _digest(run_config)},
+                    **{name: {'path': record_path(path, root), 'sha256': digest} for name, (path, digest) in sub.items()}},
+        'features': {'context_id': features.context_id, 'freeze_id': features.freeze_id,
+                     'protocol_version': features.protocol_version, 'snapshot_id': as_of.snapshot_id,
+                     'view_id': as_of.view_id, 'cutoff': _utc(as_of.cutoff), 'observed_through': _utc(as_of.observed_through),
+                     'policy_versions': dict(features.policy_versions), 'users': len(features.user_ids)},
+        'seeds': data['seeds'], 'k': K, 'memory_method': MEMORY_METHOD,
+        'environment': dict(_environment(source_root), bpr_num_threads=state['runs'][('bpr', data['seeds'][0])]['artifacts']['num_threads']),
+        'models': models}
+    per_user = {_run_name(label, seed): _user_rows(report) for (label, seed), (report, _) in results.items()}
+    payloads = [(name, json.dumps(body, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+                for name, body in (('manifest.json', manifest), ('per_user.json', per_user))]
+    run_dir.mkdir(parents=True)
+    for name, text in payloads:
+        with (run_dir / name).open('x', encoding='utf-8') as stream:
+            stream.write(text)
+    return run_dir / 'manifest.json'

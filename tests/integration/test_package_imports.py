@@ -58,3 +58,15 @@ assert not [name for name in loaded if 'labels' in name or 'run_inputs' in name]
 """
     result = subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_experiments_runner_loads_labels_only_when_the_guarded_runner_executes():
+    code = """
+import sys
+import pers.experiments
+assert 'pers.evaluation.metrics' in sys.modules  # the evaluator callback lives here
+assert 'pers.evaluation.labels' not in sys.modules
+assert 'pers.evaluation.run_inputs' not in sys.modules
+"""
+    result = subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

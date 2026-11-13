@@ -1,0 +1,28 @@
+# Validation experiments config, PENDING TEMPLATE. Not runnable: `pers.cli validate` refuses any config that still
+# carries `pending_user_approval`. No parameter below is chosen; the user supplies values (or P09 selects them from
+# the Architecture 11.6 grid) and replaces this template with the resolved form: exactly the keys
+#   schema_version, run_config, profiles_config, content_config, bpr_config, seeds, run_id, output_root
+# where each *_config is {path: <yaml path>, sha256: <hex>}, seeds is >= 3 distinct non-negative integers and
+# run_id is a NEW identifier per run (an existing run folder is never overwritten). Relative paths resolve from the
+# repository root. Validation only; no Test labels.
+schema_version: '0.1'
+run_config: configs/g2/validation_run.yaml
+output_root: artifacts/runs
+pending_user_approval:
+  - profiles_config.estimator.quantile
+  - profiles_config.estimator.window
+  - profiles_config.estimator.min_evidence
+  - profiles_config.estimator.quantile_method
+  - profiles_config.estimator.skill_smoothing_strength
+  - profiles_config.estimator.tag_min_evidence
+  - profiles_config.challenge_band
+  - content_config.content.weight_topic
+  - content_config.content.weight_difficulty
+  - content_config.content.tau
+  - bpr_config.bpr.factors
+  - bpr_config.bpr.regularization
+  - bpr_config.bpr.learning_rate
+  - bpr_config.bpr.num_threads
+  - sub-config paths and sha256 (profiles_config, content_config, bpr_config)
+  - seeds
+  - run_id
