@@ -29,3 +29,6 @@ dist/
 # Frontend outputs (when P12 starts)
 node_modules/
 frontend/dist/
+
+# Local phase reports (private to the owner; not shared via Git)
+/docs/reports/
