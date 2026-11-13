@@ -16,13 +16,13 @@ bpr_config:
 hybrid_configs:
   cf_topics:
     path: configs/experiments/p09-hybrid-v2/cf_topics.yaml
-    sha256: b9b1b06a77f9f460007aeee608a6151d0d05c6e36fdd27d2b1daf7194a0cdecd
+    sha256: fa0823866d0ea58e1f2f56e3fc7d8326e9ddcd070e28c19f16fa13e378cdbfb4
   cf_difficulty:
     path: configs/experiments/p09-hybrid-v2/cf_difficulty.yaml
-    sha256: f59586460f328af5fa110cdd7bd7ba256f1b0402ffd3f1e9989846bd56f4f265
+    sha256: e6d1d5628f46ff2cf2e49d4a9754f7a39f39a54087ac9b9ba61dd32a8a9b1fff
   cf_topics_difficulty:
     path: configs/experiments/p09-hybrid-v2/cf_topics_difficulty.yaml
-    sha256: d816fbcda2403c5c86f699f38e414d9cd4449d60b70f509be45f660aac08efa3
+    sha256: e1c12bc02f113e6ac418d10b828ac60b8269062a57fdbd51d69952861c58c41f
 seeds: [0, 1, 2]
 run_id: p09-validation-hybrid-v2
 output_root: artifacts/runs
