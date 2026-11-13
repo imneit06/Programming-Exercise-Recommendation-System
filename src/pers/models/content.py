@@ -66,6 +66,19 @@ def _topic_score(preferences: Mapping[str, float], tags: tuple[str, ...]) -> flo
     return dot / norm
 
 
+def difficulty_score(profile: UserProfile | None, rating, tags, delta_low: float, delta_high: float,
+                     tau: float) -> float | None:
+    """exp(-distance / tau), distance of rating - effective proficiency to the band; None without evidence."""
+    if profile is None or rating is None:
+        return None
+    proficiency, _ = effective_proficiency(profile, tags)
+    if proficiency is None:
+        return None
+    gap = rating - proficiency
+    distance = max(delta_low - gap, gap - delta_high, 0.0)
+    return math.exp(-distance / tau)
+
+
 @dataclass(frozen=True)
 class ContentScorer:
     catalog: Mapping[str, tuple[int | float | None, tuple[str, ...]]]  # problem_id -> (rating, unique tags)
@@ -75,16 +88,6 @@ class ContentScorer:
     weight_topic: float
     weight_difficulty: float
     tau: float
-
-    def _difficulty_score(self, profile: UserProfile | None, rating, tags) -> float | None:
-        if profile is None or rating is None:
-            return None
-        proficiency, _ = effective_proficiency(profile, tags)
-        if proficiency is None:
-            return None
-        gap = rating - proficiency
-        distance = max(self.delta_low - gap, gap - self.delta_high, 0.0)
-        return math.exp(-distance / self.tau)
 
     def score(self, user_id: str, candidate_ids: list[str]) -> dict[str, tuple[float | None, str]]:
         unknown = [problem_id for problem_id in candidate_ids if problem_id not in self.catalog]
@@ -96,7 +99,7 @@ class ContentScorer:
         for problem_id in candidate_ids:
             rating, tags = self.catalog[problem_id]
             topic = _topic_score(profile.topic_preferences, tags) if has_topic else None
-            difficulty = self._difficulty_score(profile, rating, tags)
+            difficulty = difficulty_score(profile, rating, tags, self.delta_low, self.delta_high, self.tau)
             parts = [(weight, value, source) for weight, value, source in (
                 (self.weight_topic, topic, TOPIC_ONLY), (self.weight_difficulty, difficulty, DIFFICULTY_ONLY))
                 if value is not None]

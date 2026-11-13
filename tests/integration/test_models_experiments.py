@@ -1191,3 +1191,502 @@ def test_environment_lookup_failure_fails_before_any_trainer_or_the_guarded_runn
         monkeypatch.setattr(module, name, lambda *a, **k: pytest.fail('reached heavy work after a failed environment lookup'))
     with pytest.raises(metadata.PackageNotFoundError):
         module.run_validation(experiments[0])
+
+
+# ---- Difficulty-aware Hybrid (P09a). Fixture values only: band [-100, 200], tau 100, cold_gap 0.1 and every weight
+# below are NOT research choices. CF scores come from a stub (hand-computable) except where a real BPR bundle is named. ----
+
+HYBRID_NAMES = ('popularity', 'content', 'cf', 'cf_topics', 'cf_difficulty', 'cf_topics_difficulty')
+HYBRID_IDS = ['2/A', '2/B', '2/C', '2/D', '2/F', '2/G']
+# u1 CF table: warm A 2.0, B -1.0, C 0.5, F 0.5 (tie); cold D, G.
+CF_U1 = {'2/A': (2.0, 'bpr'), '2/B': (-1.0, 'bpr'), '2/C': (0.5, 'bpr'), '2/F': (0.5, 'bpr'),
+         '2/D': (-2.0, 'cold_item'), '2/G': (-2.0, 'cold_item')}
+# rank_percentile over warm scores [-1, .5, .5, 2] (n = 4, mid-rank): B .5/4, C = F (1 + 1)/4, A 3.5/4.
+P_RANK = {'2/A': 0.875, '2/B': 0.125, '2/C': 0.5, '2/F': 0.5}
+# min_max over warm scores, range 3: B 0, C = F 1.5/3, A 1.
+P_MINMAX = {'2/A': 1.0, '2/B': 0.0, '2/C': 0.5, '2/F': 0.5}
+GAP = 0.1
+
+
+@dataclass(frozen=True)
+class CfStub:
+    """Plays a trained BPR scorer: per-user (score, source) tables; users without a table have no embedding."""
+
+    table: dict
+
+    def score(self, user_id, candidate_ids):
+        rows = self.table.get(user_id)
+        if rows is None:
+            return {pid: (None, 'user_no_embedding') for pid in candidate_ids}
+        return {pid: rows[pid] for pid in candidate_ids}
+
+
+def cf_bundle(view, table, seed=7):
+    from pers.models.base import ModelBundle
+    return ModelBundle('bpr', 'bpr', view.cutoff, view.snapshot_id, view.view_id, 'bpr', CfStub(table),
+                       {'seed': seed, 'bpr': dict(factors=4, regularization=0.01, learning_rate=0.05, iterations=20,
+                                                  num_threads=1)})
+
+
+def hb(components=None, weights=None, tau=100, normalizer=None):
+    """A valid fixture hybrid block; every argument replaces its whole sub-block."""
+    return dict(components=dict(cf=True, topics=True, difficulty=True) if components is None else components,
+                weights=dict(alpha=0.5, beta=0.3, gamma=0.2) if weights is None else weights, tau=tau,
+                normalizer=dict(id='rank_percentile', cold_gap=GAP) if normalizer is None else normalizer)
+
+
+def hybrid_config(tmp_path, name='hybrid-fixture.yaml', **changes):
+    config = dict(schema_version='0.1', challenge_band=dict(delta_low=-100, delta_high=200), hybrid=hb())
+    config.update(changes)
+    path = tmp_path / name
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    return path
+
+
+def hybrid_bundle(content_view, tmp_path, profiles=None, cf=None, model_id='hybrid', **block):
+    from pers.models.hybrid import train_hybrid
+    profiles = {'u1': content_profile()} if profiles is None else profiles
+    cf = cf_bundle(content_view, {'u1': CF_U1}) if cf is None else cf
+    return train_hybrid(content_view, profiles, hybrid_config(tmp_path, hybrid=hb(**block)), cf, model_id)
+
+
+def norm_of(normalizer, pid):
+    p = (P_RANK if normalizer == 'rank_percentile' else P_MINMAX)[pid]
+    return GAP + (1 - GAP) * p
+
+
+def test_difficulty_score_peaks_inside_band(content_view, tmp_path):
+    from pers.models.content import difficulty_score
+    # band [-100, 200], tau 100, global proficiency 1200: gap = rating - 1200.
+    profile = content_profile()
+    for gap in (-100, -50, 0, 100, 200):  # inside, both edges inclusive
+        assert difficulty_score(profile, 1200 + gap, (), -100, 200, 100) == 1.0
+    below = [difficulty_score(profile, 1200 + gap, (), -100, 200, 100) for gap in (-200, -300, -400)]
+    above = [difficulty_score(profile, 1200 + gap, (), -100, 200, 100) for gap in (300, 400, 500)]
+    assert below == pytest.approx([math.exp(-1), math.exp(-2), math.exp(-3)])
+    assert above == pytest.approx(below)  # symmetric distances give equal scores
+    assert 1.0 > below[0] > below[1] > below[2] > 0.0
+    assert difficulty_score(None, 1200, (), -100, 200, 100) is None  # no profile: no fake Difficulty
+    assert difficulty_score(profile, None, (), -100, 200, 100) is None  # unrated item
+    assert difficulty_score(content_profile(global_proficiency=None), 1200, (), -100, 200, 100) is None
+    # through the Hybrid scorer with Difficulty only (gamma = 1; CF enabled but weight 0): A/G d=100, D d=200, B/C/F in band
+    bundle = hybrid_bundle(content_view, tmp_path, components=dict(cf=True, topics=False, difficulty=True),
+                           weights=dict(alpha=0.0, beta=0.0, gamma=1.0))
+    scores = bundle.scorer.score('u1', HYBRID_IDS)
+    assert [scores[pid][0] for pid in ('2/B', '2/C', '2/F')] == [1.0, 1.0, 1.0]
+    assert scores['2/A'][0] == pytest.approx(math.exp(-1)) and scores['2/G'][0] == pytest.approx(math.exp(-1))
+    assert scores['2/D'][0] == pytest.approx(math.exp(-2))
+    assert scores['2/A'][0] == pytest.approx(scores['2/G'][0])
+    # Content scores through the extracted function stay the old formula (existing content tests also pass).
+    from pers.models.content import train_content
+    only = dict(content=dict(weight_topic=0.0, weight_difficulty=1.0, tau=100))
+    content = train_content(content_view, {'u1': content_profile()}, content_config(tmp_path, **only)).scorer
+    expected = {pid: (pytest.approx(score), 'content') for pid, (score, _) in scores.items()}
+    assert content.score('u1', HYBRID_IDS) == expected
+
+
+@pytest.mark.parametrize('normalizer', ['rank_percentile', 'min_max'])
+def test_fusion_weights_and_disabled_components(content_view, tmp_path, normalizer):
+    norm = dict(id=normalizer, cold_gap=GAP)
+    ids = HYBRID_IDS
+    cf = {pid: (norm_of(normalizer, pid) if pid in P_RANK else 0.0) for pid in ids}
+    # (c) full fusion, weights (0.5, 0.3, 0.2)
+    scores = hybrid_bundle(content_view, tmp_path, normalizer=norm).scorer.score('u1', ids)
+    for pid in ids:
+        expected = 0.5 * cf[pid] + 0.3 * TOPIC[pid] + 0.2 * DIFFICULTY[pid]
+        assert scores[pid][0] == pytest.approx(expected, abs=1e-12)
+        assert scores[pid][1] == ('hybrid' if pid in P_RANK else 'hybrid_cold_item')
+    assert scores['2/A'][0] == pytest.approx(0.5 * (GAP + 0.9 * (0.875 if normalizer == 'rank_percentile' else 1.0))
+                                              + 0.3 * 3 / S10 + 0.2 * math.exp(-1))
+    # (b) disabled Topics: exactly nothing from it, whatever the profile's preferences are.
+    no_topics = dict(components=dict(cf=True, topics=False, difficulty=True),
+                     weights=dict(alpha=0.7, beta=0.0, gamma=0.3), normalizer=norm)
+    profiles = {'u1': content_profile(), 'blank': content_profile('blank', preferences={}),
+                'other': content_profile('other', preferences={'math': 1.0})}
+    table = {'u1': CF_U1, 'blank': CF_U1, 'other': CF_U1}
+    bundle = hybrid_bundle(content_view, tmp_path, profiles, cf_bundle(content_view, table), **no_topics)
+    results = [bundle.scorer.score(user, ids) for user in ('u1', 'blank', 'other')]
+    assert results[0] == results[1] == results[2]  # a missing/different Topic never changes anything, nor the source
+    for pid in ids:
+        assert results[0][pid][0] == pytest.approx(0.7 * cf[pid] + 0.3 * DIFFICULTY[pid])
+    # disabled Difficulty: unrated 2/E and an unknown-proficiency user are not "missing" components
+    no_diff = dict(components=dict(cf=True, topics=True, difficulty=False),
+                   weights=dict(alpha=0.7, beta=0.3, gamma=0.0), normalizer=norm)
+    cf_e = cf_bundle(content_view, {'u1': {**CF_U1, '2/E': (1.0, 'bpr')}, 'unk': {**CF_U1, '2/E': (1.0, 'bpr')}})
+    profiles = {'u1': content_profile(), 'unk': content_profile('unk', global_proficiency=None)}
+    bundle = hybrid_bundle(content_view, tmp_path, profiles, cf_e, **no_diff)
+    a, b = bundle.scorer.score('u1', ['2/E', '2/A']), bundle.scorer.score('unk', ['2/E', '2/A'])
+    assert a == b and a['2/E'][1] == 'hybrid' and a['2/A'][1] == 'hybrid'
+    # (d) one enabled component unavailable: weights renormalise over the others.
+    profiles = {'u1': content_profile(), 'noprefs': content_profile('noprefs', preferences={}),
+                'noprof': content_profile('noprof', global_proficiency=None)}
+    table = {user: CF_U1 for user in profiles}
+    bundle = hybrid_bundle(content_view, tmp_path, profiles, cf_bundle(content_view, table), normalizer=norm)
+    noprefs = bundle.scorer.score('noprefs', ids)
+    noprof = bundle.scorer.score('noprof', ids)
+    for pid in ids:
+        assert noprefs[pid][0] == pytest.approx((0.5 * cf[pid] + 0.2 * DIFFICULTY[pid]) / 0.7)
+        assert noprefs[pid][1] == ('hybrid_missing_topics' if pid in P_RANK else 'hybrid_cold_item_missing_topics')
+        assert noprof[pid][0] == pytest.approx((0.5 * cf[pid] + 0.3 * TOPIC[pid]) / 0.8)
+        assert noprof[pid][1] == ('hybrid_missing_difficulty' if pid in P_RANK else 'hybrid_cold_item_missing_difficulty')
+    # unrated 2/E (CF cold) has no Difficulty: source names both the cold CF and the missing component.
+    cf_e = cf_bundle(content_view, {'u1': {**CF_U1, '2/E': (-2.0, 'cold_item')}})
+    bundle = hybrid_bundle(content_view, tmp_path, {'u1': content_profile()}, cf_e, normalizer=norm)
+    assert bundle.scorer.score('u1', ['2/E', '2/A'])['2/E'] == (
+        pytest.approx((0.3 * 3 / S10) / 0.8), 'hybrid_cold_item_missing_difficulty')
+    # nothing usable -> missing, never 0.0; user without CF embedding and without profile evidence
+    blank = {'blank': content_profile('blank', global_proficiency=None, preferences={})}
+    bundle = hybrid_bundle(content_view, tmp_path, blank, cf_bundle(content_view, {}), normalizer=norm)
+    expected = (None, 'hybrid_missing_cf+difficulty+topics')
+    assert bundle.scorer.score('blank', ['2/A', '2/B']) == {'2/A': expected, '2/B': expected}
+    assert bundle.scorer.score('stranger', ['2/A']) == {'2/A': expected}  # no profile at all
+    # user without embedding but full profile: CF missing, the two others renormalised over 0.5.
+    bundle = hybrid_bundle(content_view, tmp_path, {'u1': content_profile()}, cf_bundle(content_view, {}), normalizer=norm)
+    scores = bundle.scorer.score('u1', ['2/A', '2/B'])
+    for pid in ('2/A', '2/B'):
+        assert scores[pid] == (pytest.approx((0.3 * TOPIC[pid] + 0.2 * DIFFICULTY[pid]) / 0.5), 'hybrid_missing_cf')
+    # (e) an enabled component with weight 0 and nothing else available -> missing, not 0 (no 0/0)
+    cf_only = dict(weights=dict(alpha=1.0, beta=0.0, gamma=0.0), normalizer=norm)
+    bundle = hybrid_bundle(content_view, tmp_path, {'u1': content_profile()}, cf_bundle(content_view, {}), **cf_only)
+    assert bundle.scorer.score('u1', ['2/A']) == {'2/A': (None, 'hybrid_missing_cf')}  # topics/difficulty weight 0
+    zero_cf = dict(weights=dict(alpha=0.0, beta=0.5, gamma=0.5), normalizer=norm)
+    bundle = hybrid_bundle(content_view, tmp_path, {'blank': blank['blank']}, cf_bundle(content_view, {'blank': CF_U1}),
+                           **zero_cf)
+    assert bundle.scorer.score('blank', ['2/A']) == {'2/A': (None, 'hybrid_missing_difficulty+topics')}  # CF weight 0
+    # an enabled zero-weight component that is available changes nothing but is not "missing"
+    bundle = hybrid_bundle(content_view, tmp_path, normalizer=norm, weights=dict(alpha=0.0, beta=1.0, gamma=0.0))
+    assert bundle.scorer.score('u1', ['2/A']) == {'2/A': (pytest.approx(3 / S10), 'hybrid')}
+
+
+def _without(mapping, key):
+    return {k: v for k, v in mapping.items() if k != key}
+
+
+@pytest.mark.parametrize('change', [
+    dict(schema_version='0.2'),
+    dict(extra_block=1),
+    dict(challenge_band=dict(delta_low=300, delta_high=200)),
+    dict(challenge_band=dict(delta_low=-100)),
+    dict(challenge_band=None),
+    dict(hybrid=None),
+    dict(hybrid=_without(hb(), 'tau')),
+    dict(hybrid=_without(hb(), 'normalizer')),
+    dict(hybrid=_without(hb(), 'weights')),
+    dict(hybrid=_without(hb(), 'components')),
+    dict(hybrid={**hb(), 'extra': 1}),
+    # weights: negative, sum != 1, missing/extra keys, bad types
+    dict(hybrid=hb(weights=dict(alpha=1.2, beta=-0.2, gamma=0.0))),
+    dict(hybrid=hb(weights=dict(alpha=0.5, beta=0.3, gamma=0.3))),
+    dict(hybrid=hb(weights=dict(alpha=0.5, beta=0.3, gamma=0.1))),
+    dict(hybrid=hb(weights=dict(alpha=0.5, beta=0.5))),
+    dict(hybrid=hb(weights=dict(alpha=0.5, beta=0.3, gamma=0.2, delta=0.0))),
+    dict(hybrid=hb(weights=dict(alpha=True, beta=0.0, gamma=0.0))),
+    dict(hybrid=hb(weights=dict(alpha=float('nan'), beta=0.3, gamma=0.2))),
+    dict(hybrid=hb(weights=dict(alpha='0.5', beta=0.3, gamma=0.2))),
+    dict(hybrid=hb(weights=None) | dict(weights=[0.5, 0.3, 0.2])),
+    # a disabled component must have weight exactly 0
+    dict(hybrid=hb(components=dict(cf=True, topics=False, difficulty=True), weights=dict(alpha=0.5, beta=0.3, gamma=0.2))),
+    dict(hybrid=hb(components=dict(cf=True, topics=True, difficulty=False), weights=dict(alpha=0.5, beta=0.3, gamma=0.2))),
+    dict(hybrid=hb(components=dict(cf=False, topics=True, difficulty=True), weights=dict(alpha=0.0, beta=0.5, gamma=0.5))),  # cf must be enabled
+    dict(hybrid=hb(components=dict(cf=False, topics=True, difficulty=True), weights=dict(alpha=0.5, beta=0.3, gamma=0.2))),
+    # components: non-bool toggles, missing/extra keys
+    dict(hybrid=hb(components=dict(cf=1, topics=True, difficulty=True))),
+    dict(hybrid=hb(components=dict(cf=True, topics='yes', difficulty=True))),
+    dict(hybrid=hb(components=dict(cf=True, topics=True, difficulty=None))),
+    dict(hybrid=hb(components=dict(cf=True, topics=True))),
+    dict(hybrid=hb(components=dict(cf=True, topics=True, difficulty=True, extra=True))),
+    dict(hybrid=hb(components=[True, True, True])),
+    # tau
+    dict(hybrid=hb(tau=0)), dict(hybrid=hb(tau=-5)), dict(hybrid=hb(tau=True)), dict(hybrid=hb(tau=float('inf'))),
+    dict(hybrid=hb(tau='100')),
+    # normalizer
+    dict(hybrid=hb(normalizer=dict(id='zscore', cold_gap=0.1))),
+    dict(hybrid=hb(normalizer=dict(id=None, cold_gap=0.1))),
+    dict(hybrid=hb(normalizer=dict(id='min_max'))),
+    dict(hybrid=hb(normalizer=dict(cold_gap=0.1))),
+    dict(hybrid=hb(normalizer=dict(id='min_max', cold_gap=0.1, extra=1))),
+    dict(hybrid=hb(normalizer='min_max')),
+    dict(hybrid=hb(normalizer=dict(id='min_max', cold_gap=0.0))),
+    dict(hybrid=hb(normalizer=dict(id='min_max', cold_gap=1.0))),
+    dict(hybrid=hb(normalizer=dict(id='min_max', cold_gap=-0.1))),
+    dict(hybrid=hb(normalizer=dict(id='min_max', cold_gap=True))),
+    dict(hybrid=hb(normalizer=dict(id='min_max', cold_gap=float('nan')))),
+    dict(hybrid=hb(normalizer=dict(id='min_max', cold_gap='0.1'))),
+])
+def test_hybrid_config_fails_closed(content_view, tmp_path, change):
+    from pers.models.hybrid import train_hybrid
+    with pytest.raises(ValueError):
+        train_hybrid(content_view, {}, hybrid_config(tmp_path, **change), cf_bundle(content_view, {}))
+
+
+@pytest.mark.parametrize('drop', ['schema_version', 'challenge_band', 'hybrid'])
+def test_hybrid_config_requires_every_top_level_key(content_view, tmp_path, drop):
+    from pers.models.hybrid import train_hybrid
+    path = hybrid_config(tmp_path)
+    config = yaml.safe_load(path.read_text(encoding='utf-8'))
+    del config[drop]
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    with pytest.raises(ValueError):
+        train_hybrid(content_view, {}, path, cf_bundle(content_view, {}))
+
+
+def test_hybrid_config_rejects_non_mapping_files(content_view, tmp_path):
+    from pers.models.hybrid import train_hybrid
+    path = tmp_path / 'list-fixture.yaml'
+    path.write_text('- 1\n- 2\n', encoding='utf-8')
+    with pytest.raises(ValueError):
+        train_hybrid(content_view, {}, path, cf_bundle(content_view, {}))
+
+
+def test_hybrid_valid_edge_configs_are_accepted(content_view, tmp_path):
+    # enabled component with weight 0, CF-only, weights summing to 1 within 1e-9 are valid
+    for block in (dict(weights=dict(alpha=1.0, beta=0.0, gamma=0.0)),
+                  dict(components=dict(cf=True, topics=False, difficulty=False),
+                       weights=dict(alpha=1.0, beta=0.0, gamma=0.0)),
+                  dict(weights=dict(alpha=0.1, beta=0.2, gamma=0.7)),
+                  dict(normalizer=dict(id='min_max', cold_gap=0.999))):
+        assert hybrid_bundle(content_view, tmp_path, **block).family == 'hybrid'
+
+
+@pytest.mark.parametrize('normalizer', ['rank_percentile', 'min_max'])
+def test_normalizer_never_fits_test_scores(content_view, tmp_path, normalizer):
+    import inspect
+    from pers.models.hybrid import train_hybrid
+    assert list(inspect.signature(train_hybrid).parameters) == ['as_of', 'profiles', 'config_path', 'cf', 'model_id']
+    norm = dict(id=normalizer, cold_gap=GAP)
+    cf_only = dict(components=dict(cf=True, topics=False, difficulty=False),
+                   weights=dict(alpha=1.0, beta=0.0, gamma=0.0), normalizer=norm)
+    other_a = {'2/A': (-7.0, 'bpr'), '2/B': (100.0, 'bpr'), '2/C': (3.0, 'bpr'), '2/F': (-50.0, 'bpr'),
+               '2/D': (-51.0, 'cold_item'), '2/G': (-51.0, 'cold_item')}
+    other_b = {pid: (0.25, 'bpr') for pid in ('2/A', '2/B', '2/C', '2/F')} | {
+        '2/D': (-1.0, 'cold_item'), '2/G': (-1.0, 'cold_item')}
+    profiles = {'u1': content_profile(), 'u2': content_profile('u2'), 'u3': content_profile('u3')}
+    bundle = hybrid_bundle(content_view, tmp_path, profiles, cf_bundle(content_view, {'u1': CF_U1, 'u2': other_a,
+                                                                                   'u3': other_b}), **cf_only)
+    scorer = bundle.scorer
+    alone = scorer.score('u1', HYBRID_IDS)
+    for pid in ('2/A', '2/B', '2/C', '2/F'):
+        assert alone[pid] == (pytest.approx(norm_of(normalizer, pid)), 'hybrid')
+    for pid in ('2/D', '2/G'):
+        assert alone[pid] == (0.0, 'hybrid_cold_item')
+    before_a = scorer.score('u2', HYBRID_IDS)
+    before_b = scorer.score('u3', HYBRID_IDS)
+    assert scorer.score('u1', HYBRID_IDS) == alone  # another user scored in between: nothing carried over
+    assert scorer.score('u2', HYBRID_IDS) == before_a and scorer.score('u3', HYBRID_IDS) == before_b
+    assert scorer.score('u1', HYBRID_IDS) == alone  # whichever order
+    assert bundle.artifacts['normalizer'] == dict(id=normalizer, cold_gap=GAP, fitted_on='none')
+    # the same user's candidate subset is normalised over that subset only (documented behaviour)
+    subset = scorer.score('u1', ['2/A', '2/B'])  # raw 2.0 and -1.0: min_max p = 1 / 0, rank_percentile p = .75 / .25
+    low, high = (GAP, GAP + 0.9) if normalizer == 'min_max' else (GAP + 0.9 * 0.25, GAP + 0.9 * 0.75)
+    assert subset == {'2/A': (pytest.approx(high), 'hybrid'), '2/B': (pytest.approx(low), 'hybrid')}
+
+
+@pytest.mark.parametrize('normalizer', ['rank_percentile', 'min_max'])
+def test_normalizer_hand_values_ties_single_and_all_equal(content_view, tmp_path, normalizer):
+    cf_only = dict(components=dict(cf=True, topics=False, difficulty=False),
+                   weights=dict(alpha=1.0, beta=0.0, gamma=0.0), normalizer=dict(id=normalizer, cold_gap=GAP))
+    rank = normalizer == 'rank_percentile'
+    tables = {
+        'ties': {'2/A': (1.0, 'bpr'), '2/B': (1.0, 'bpr'), '2/C': (2.0, 'bpr'), '2/F': (0.0, 'bpr')},
+        'single': {'2/A': (5.0, 'bpr'), '2/B': (-3.0, 'cold_item'), '2/C': (-3.0, 'cold_item')},
+        'equal': {'2/A': (1.5, 'bpr'), '2/B': (1.5, 'bpr'), '2/C': (1.5, 'bpr')},
+        'cold': {'2/A': (0.0, 'cold_item'), '2/B': (0.0, 'cold_item')},
+    }
+    profiles = {name: content_profile(name) for name in tables}
+    bundle = hybrid_bundle(content_view, tmp_path, profiles, cf_bundle(content_view, tables), **cf_only)
+
+    def value(p):
+        return GAP + (1 - GAP) * p
+
+    ties = bundle.scorer.score('ties', ['2/A', '2/B', '2/C', '2/F'])
+    # rank_percentile n = 4: F 0.5/4, A = B (1 + 1)/4, C 3.5/4. min_max range 2: F 0, A = B .5, C 1.
+    expected = ({'2/F': value(0.125), '2/A': value(0.5), '2/B': value(0.5), '2/C': value(0.875)} if rank else
+                {'2/F': value(0.0), '2/A': value(0.5), '2/B': value(0.5), '2/C': value(1.0)})
+    assert {pid: score for pid, (score, _) in ties.items()} == pytest.approx(expected)
+    assert ties['2/A'] == ties['2/B']  # tied raw scores get exactly equal normalised scores
+    single = bundle.scorer.score('single', ['2/A', '2/B', '2/C'])  # one warm item: p = .5 (rank) / 1.0 (min_max)
+    assert single['2/A'] == (pytest.approx(value(0.5) if rank else value(1.0)), 'hybrid')
+    assert single['2/B'] == single['2/C'] == (0.0, 'hybrid_cold_item')
+    equal = bundle.scorer.score('equal', ['2/A', '2/B', '2/C'])  # all equal: p = .5 (rank) / 1.0 (min_max)
+    assert [score for score, _ in equal.values()] == [pytest.approx(value(0.5) if rank else value(1.0))] * 3
+    cold = bundle.scorer.score('cold', ['2/A', '2/B'])  # all-cold user: every CF value 0.0 and still available
+    assert cold == {'2/A': (0.0, 'hybrid_cold_item'), '2/B': (0.0, 'hybrid_cold_item')}
+    assert all(type(score) is float for score, _ in list(ties.values()) + list(cold.values()))
+
+
+def test_hybrid_rejects_a_cf_bundle_from_another_view_and_requires_cf(content_view, tmp_path, make_as_of):
+    from pers.models.base import ModelBundle
+    from pers.models.hybrid import train_hybrid
+    config = hybrid_config(tmp_path)
+    cf = cf_bundle(content_view, {})
+    for other in (replace(cf, view_id='view-other'), replace(cf, snapshot_id='snapshot-other'),
+                  replace(cf, cutoff=datetime(2024, 12, 31, tzinfo=timezone.utc))):
+        with pytest.raises(ValueError, match='cf'):
+            train_hybrid(content_view, {}, config, other)
+    with pytest.raises(ValueError, match='cf'):
+        train_hybrid(content_view, {}, config, None)
+    with pytest.raises(ValueError, match='cf'):  # only a BPR bundle can be the CF component
+        train_hybrid(content_view, {}, config, replace(cf, family='content'))
+    foreign = make_as_of(CONTENT_EVENTS, CONTENT_PROBLEMS, view_id='view-foreign', snapshot_id='snapshot-foreign')
+    with pytest.raises(ValueError, match='cf'):
+        train_hybrid(foreign, {}, config, cf)
+    with pytest.raises(ValueError):
+        train_hybrid('labels', {}, config, cf)  # a non-as-of input
+    assert isinstance(cf, ModelBundle)
+
+
+@pytest.mark.parametrize('normalizer', ['rank_percentile', 'min_max'])
+def test_cold_items_sit_below_every_warm_item_on_the_cf_component(content_view, tmp_path, normalizer):
+    norm = dict(id=normalizer, cold_gap=GAP)
+    cf_only = dict(components=dict(cf=True, topics=False, difficulty=False),
+                   weights=dict(alpha=1.0, beta=0.0, gamma=0.0), normalizer=norm)
+    scores = hybrid_bundle(content_view, tmp_path, **cf_only).scorer.score('u1', HYBRID_IDS)
+    warm = [score for pid, (score, _) in scores.items() if pid in P_RANK]
+    cold = [score for pid, (score, source) in scores.items() if pid not in P_RANK and source == 'hybrid_cold_item']
+    assert cold == [0.0, 0.0] and min(warm) >= GAP and max(cold) < min(warm)
+    # A cold item can outrank a warm one only through Topics/Difficulty: weights (.2, .4, .4); warm C (T 0, D 1) at
+    # the min_max floor / mid rank, cold B (T .894, D 1) with CF exactly 0.0, warm F on top.
+    table = {'u1': {'2/C': (0.0, 'bpr'), '2/F': (1.0, 'bpr'), '2/B': (-1.0, 'cold_item')}}
+    bundle = hybrid_bundle(content_view, tmp_path, cf=cf_bundle(content_view, table), normalizer=norm,
+                           weights=dict(alpha=0.2, beta=0.4, gamma=0.4))
+    out = bundle.scorer.score('u1', ['2/B', '2/C', '2/F'])
+    c_cf, f_cf = (GAP, 1.0) if normalizer == 'min_max' else (GAP + 0.9 * 0.25, GAP + 0.9 * 0.75)
+    assert out['2/B'] == (pytest.approx(0.4 * TOPIC['2/B'] + 0.4 * 1.0), 'hybrid_cold_item')
+    assert out['2/C'] == (pytest.approx(0.2 * c_cf + 0.4 * 0.0 + 0.4 * 1.0), 'hybrid')
+    assert out['2/F'] == (pytest.approx(0.2 * f_cf + 0.4 * TOPIC['2/F'] + 0.4 * 1.0), 'hybrid')
+    assert out['2/F'][0] > out['2/B'][0] > out['2/C'][0]  # cold B beats warm C through Topics only
+    # all-cold user: CF contributes 0.0 for everything; the others keep their weights (CF is still "available")
+    table = {'u1': {pid: (-1.0, 'cold_item') for pid in HYBRID_IDS}}
+    bundle = hybrid_bundle(content_view, tmp_path, cf=cf_bundle(content_view, table), normalizer=norm)
+    out = bundle.scorer.score('u1', HYBRID_IDS)
+    for pid in HYBRID_IDS:
+        assert out[pid] == (pytest.approx(0.3 * TOPIC[pid] + 0.2 * DIFFICULTY[pid]), 'hybrid_cold_item')
+    # user without embedding: CF unavailable (not cold), renormalised over the remaining enabled components
+    out = hybrid_bundle(content_view, tmp_path, cf=cf_bundle(content_view, {}), normalizer=norm).scorer.score('u1', ['2/A'])
+    assert out == {'2/A': (pytest.approx((0.3 * TOPIC['2/A'] + 0.2 * DIFFICULTY['2/A']) / 0.5), 'hybrid_missing_cf')}
+    # a user-level BPR fallback source is not CF evidence either
+    table = {'u1': {'2/A': (0.3, 'user_fallback_content')}}
+    out = hybrid_bundle(content_view, tmp_path, cf=cf_bundle(content_view, table), normalizer=norm).scorer.score('u1', ['2/A'])
+    assert out['2/A'][1] == 'hybrid_missing_cf'
+
+
+def test_scoring_matrix_has_the_six_configurations_in_order(content_view, tmp_path):
+    from pers.models.hybrid import SCORING_MATRIX
+    assert tuple(SCORING_MATRIX) == HYBRID_NAMES
+    assert dict(SCORING_MATRIX) == {
+        'popularity': ('popularity', frozenset()),
+        'content': ('content', frozenset({'topics', 'difficulty'})),
+        'cf': ('cf', frozenset({'cf'})),
+        'cf_topics': ('hybrid', frozenset({'cf', 'topics'})),
+        'cf_difficulty': ('hybrid', frozenset({'cf', 'difficulty'})),
+        'cf_topics_difficulty': ('hybrid', frozenset({'cf', 'topics', 'difficulty'}))}
+    with pytest.raises(TypeError):
+        SCORING_MATRIX['extra'] = ('hybrid', frozenset())
+    # every CF-bearing row is a valid hybrid config; the enabled components are exactly the ones that contribute.
+    weights = {'cf': dict(alpha=1.0, beta=0.0, gamma=0.0), 'cf_topics': dict(alpha=0.6, beta=0.4, gamma=0.0),
+               'cf_difficulty': dict(alpha=0.6, beta=0.0, gamma=0.4), 'cf_topics_difficulty': dict(alpha=0.5, beta=0.3, gamma=0.2)}
+    cf = {pid: norm_of('rank_percentile', pid) if pid in P_RANK else 0.0 for pid in HYBRID_IDS}
+    for name, (family, enabled) in SCORING_MATRIX.items():
+        if 'cf' not in enabled:
+            continue
+        components = dict(cf=True, topics='topics' in enabled, difficulty='difficulty' in enabled)
+        bundle = hybrid_bundle(content_view, tmp_path, components=components, weights=weights[name])
+        w = weights[name]
+        assert bundle.artifacts['components'] == sorted(enabled)
+        for pid, (score, source) in bundle.scorer.score('u1', HYBRID_IDS).items():
+            assert score == pytest.approx(w['alpha'] * cf[pid] + w['beta'] * TOPIC[pid] + w['gamma'] * DIFFICULTY[pid])
+            assert source == ('hybrid' if pid in P_RANK else 'hybrid_cold_item')
+    # a disabled component's weight must be 0, so a row cannot pretend to ablate while still weighting it
+    with pytest.raises(ValueError):
+        hybrid_bundle(content_view, tmp_path, components=dict(cf=True, topics=False, difficulty=True),
+                      weights=weights['cf_topics_difficulty'])
+
+
+@pytest.mark.parametrize('normalizer', ['rank_percentile', 'min_max'])
+def test_cf_only_through_hybrid_ranks_like_raw_bpr(view, tmp_path, normalizer):
+    from pers.recommendation.service import recommend_many
+    from pers.models.hybrid import train_hybrid
+    bpr = bpr_bundle(view, tmp_path)
+    cf_only = dict(components=dict(cf=True, topics=False, difficulty=False),
+                   weights=dict(alpha=1.0, beta=0.0, gamma=0.0), normalizer=dict(id=normalizer, cold_gap=GAP))
+    config = hybrid_config(tmp_path, hybrid=hb(**cf_only))
+    hybrid = train_hybrid(view, {}, config, bpr)
+    users = ('u1', 'u2', 'u4', 'u5')  # u5 has no embedding: all missing on both sides, by problem id
+    raw = recommend_many([request(u, model_id='bpr') for u in users], bpr, view)
+    fused = recommend_many([request(u, model_id='hybrid') for u in users], hybrid, view)
+    for a, b in zip(raw, fused):
+        assert [i.problem_id for i in a.ranked.items] == [i.problem_id for i in b.ranked.items]
+        warm = [i.score for i in a.ranked.items if i.score_source == 'bpr']
+        assert len(warm) == len(set(warm))  # the equivalence claim needs distinct warm raw scores
+    assert [i.score for i in fused[3].ranked.items] == [None] * len(fused[3].ranked.items)
+    assert {i.score_source for i in fused[3].ranked.items} == {'hybrid_missing_cf'}
+    assert hybrid.artifacts['cf_seed'] == 7 and dict(hybrid.artifacts['cf_bpr']) == dict(bpr.artifacts['bpr'])
+
+
+def test_hybrid_bundle_metadata_and_audit_artifacts(content_view, tmp_path):
+    from pers.models.hybrid import train_hybrid
+    profiles = {'u1': content_profile(version='est-v1'), 'u2': content_profile('u2', version='est-v2'),
+                'u3': content_profile('u3', version='est-v1')}
+    cf = cf_bundle(content_view, {'u1': CF_U1}, seed=11)
+    bundle = train_hybrid(content_view, profiles, hybrid_config(tmp_path), cf)
+    assert (bundle.model_id, bundle.family, bundle.primary_source) == ('hybrid', 'hybrid', 'hybrid')
+    assert (bundle.view_id, bundle.snapshot_id, bundle.cutoff) == (content_view.view_id, content_view.snapshot_id, CUTOFF)
+    artifacts = bundle.artifacts
+    assert artifacts['component_policy'] == 'renormalise_available_v0'
+    assert artifacts['components'] == ['cf', 'difficulty', 'topics']
+    assert artifacts['normalizer'] == dict(id='rank_percentile', cold_gap=GAP, fitted_on='none')
+    assert artifacts['estimator_versions'] == ('est-v1', 'est-v2') and artifacts['catalog_problems'] == 7
+    assert (artifacts['cf_model_id'], artifacts['cf_seed']) == ('bpr', 11)
+    assert dict(artifacts['cf_bpr']) == dict(factors=4, regularization=0.01, learning_rate=0.05, iterations=20, num_threads=1)
+    assert dict(artifacts['challenge_band']) == dict(delta_low=-100, delta_high=200)
+    assert artifacts['hybrid']['weights'] == dict(alpha=0.5, beta=0.3, gamma=0.2) and artifacts['hybrid']['tau'] == 100
+    assert train_hybrid(content_view, profiles, hybrid_config(tmp_path), cf, 'hybrid-x').model_id == 'hybrid-x'
+
+
+def test_hybrid_scorer_contract(content_view, tmp_path):
+    profile = content_profile()
+    profiles = {'u1': profile}
+    scorer = hybrid_bundle(content_view, tmp_path, profiles).scorer
+    ids = ['2/G', '2/A', '2/D', '2/F']
+    first = scorer.score('u1', ids)
+    assert set(first) == set(ids) and len(first) == len(ids)
+    assert all(type(score) is float for score, _ in first.values())
+    assert scorer.score('u1', ids) == first  # deterministic
+    assert ids == ['2/G', '2/A', '2/D', '2/F'] and profiles == {'u1': profile} and profile == content_profile()
+    with pytest.raises(ValueError, match='catalog'):
+        scorer.score('u1', ['2/A', '9/UNKNOWN'])
+    assert scorer.score('u1', []) == {}
+    profiles.clear()  # later changes to the caller's mapping never reach the scorer
+    assert scorer.score('u1', ids) == first
+
+
+def test_hybrid_ranks_through_the_service_and_feeds_the_evaluator(view, tmp_path):
+    from pers.core.contracts import LabelSet
+    from pers.evaluation.metrics import evaluate
+    from pers.models.hybrid import train_hybrid
+    from pers.recommendation.service import recommend_many
+    profiles = {user: content_profile(user) for user in ('u1', 'u2', 'u4')}
+    config = hybrid_config(tmp_path)
+    hybrid = train_hybrid(view, profiles, config, bpr_bundle(view, tmp_path))
+    requests = [request('u1', k=3, filters={'rating_min': 1000}, model_id='hybrid'), request('u5', k=10, model_id='hybrid'),
+                request('u4', k=2, model_id='hybrid'), request('u1', k=10, model_id='hybrid')]
+    results = recommend_many(requests, hybrid, view)
+    assert results == recommend_many(requests, hybrid, view)
+    for result in results:
+        ids = [item.problem_id for item in result.ranked.items]
+        assert len(ids) == len(set(ids))  # no duplicates
+    assert not {'1/A', '1/B'} & {i.problem_id for i in results[3].ranked.items}  # u1 already solved A, B
+    assert not {'1/C', '1/F'} & {i.problem_id for i in results[2].ranked.items}  # u4 already solved C, F
+    assert {i.problem_id for i in results[3].ranked.items} == {'1/C', '1/D', '1/E', '1/F'}
+    assert all(i.rating >= 1000 for i in results[0].ranked.items) and len(results[0].ranked.items) <= 3
+    assert {i.score_source for i in results[1].ranked.items} == {'hybrid_missing_cf+difficulty+topics'}  # u5: no evidence
+    assert [i.score for i in results[1].ranked.items] == [None] * len(results[1].ranked.items)
+    assert results[1].fallback_flags == ('hybrid_missing_cf+difficulty+topics', 'missing_score')
+    full = results[3].ranked.items
+    assert all(item.score is not None and 0.0 <= item.score <= 1.0 for item in full)
+    scores = [item.score for item in full]
+    assert scores == sorted(scores, reverse=True)  # the service ranks the fused score, descending
+    labels = LabelSet('label-u4', results[2].ranked.candidate_set_id, 'u4', CUTOFF,
+                      datetime(2025, 3, 1, tzinfo=timezone.utc), ('1/B',), (), {})
+    report = evaluate([results[2].ranked], [labels], {'u4': profiles['u4']}, config)  # same band block as the scorer
+    assert report.users[0].list_length == 2 and report.users[0].positives == 1
