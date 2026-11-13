@@ -49,6 +49,7 @@ def test_models_and_service_do_not_load_evaluation_or_run_inputs():
 import sys
 import pers.models.base
 import pers.models.popularity
+import pers.models.content
 import pers.recommendation.service
 loaded = [name for name in sys.modules if name.startswith('pers.')]
 assert not [name for name in loaded if name.startswith('pers.evaluation')], loaded

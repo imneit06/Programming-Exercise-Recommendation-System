@@ -2,6 +2,7 @@
 
 Every expectation is computed by hand from the fixture below; nothing here is a research result.
 """
+import math
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 
@@ -297,3 +298,260 @@ def test_model_bundle_contract_is_validated(view):
     with pytest.raises(TypeError):
         ModelBundle(**base).artifacts['n'] = 2  # read-only mapping
 
+
+
+# ---- Content-based baseline (P08b). All band/tau/weight values below are FIXTURE values, not research choices. ----
+
+CONTENT_PROBLEMS = [dict(problem_id='2/A', rating=1000, tags=['dp']),
+                    dict(problem_id='2/B', rating=1200, tags=['dp', 'graphs']),
+                    dict(problem_id='2/C', rating=1400, tags=['math']),
+                    dict(problem_id='2/D', rating=1600, tags=[]),
+                    dict(problem_id='2/E', rating=None, tags=['dp']),  # unrated: never a candidate
+                    dict(problem_id='2/F', rating=1100, tags=['dp']),
+                    dict(problem_id='2/G', rating=1500, tags=['math'])]
+CONTENT_EVENTS = [('someone', '2/A', 'OK', '2024-02-01', True)]
+IDS = ['2/A', '2/B', '2/C', '2/D', '2/E', '2/F', '2/G']
+# Fixture config: band [-100, 200], weights 0.6 / 0.4, tau 100. Global proficiency 1200 for the main profile.
+S10 = math.sqrt(10)
+S5 = math.sqrt(5)
+TOPIC = {'2/A': 3 / S10, '2/B': 2 / S5, '2/C': 0.0, '2/D': 0.0, '2/E': 3 / S10, '2/F': 3 / S10, '2/G': 0.0}
+# gap = rating - 1200: A -200 (d=100), B 0 (in), C +200 (upper edge, in), D +400 (d=200), F -100 (lower edge, in),
+# G +300 (d=100, mirror of A). E has no rating.
+DIFFICULTY = {'2/A': math.exp(-1), '2/B': 1.0, '2/C': 1.0, '2/D': math.exp(-2), '2/E': None, '2/F': 1.0,
+              '2/G': math.exp(-1)}
+
+
+def content_config(tmp_path, name='content-fixture.yaml', **changes):
+    config = dict(schema_version='0.1', challenge_band=dict(delta_low=-100, delta_high=200),
+                  content=dict(weight_topic=0.6, weight_difficulty=0.4, tau=100))
+    config.update(changes)
+    path = tmp_path / name
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    return path
+
+
+def content_profile(user='u1', global_proficiency=1200.0, preferences=None, skills=None, version='fixture-estimator'):
+    from pers.core.contracts import UserProfile
+    prefs = {'dp': 0.75, 'graphs': 0.25} if preferences is None else preferences
+    return UserProfile(user, CUTOFF, global_proficiency, skills or {}, prefs, {}, frozenset(), version, {},
+                       {'view_id': 'view-synthetic', 'snapshot_id': 'snapshot-synthetic'})
+
+
+@pytest.fixture
+def content_view(make_as_of):
+    return make_as_of(CONTENT_EVENTS, CONTENT_PROBLEMS)
+
+
+def content_scorer(content_view, tmp_path, profiles, **config_changes):
+    from pers.models.content import train_content
+    return train_content(content_view, profiles, content_config(tmp_path, **config_changes))
+
+
+def test_content_topic_score_is_cosine_of_preferences_and_binary_tags(content_view, tmp_path):
+    # prefs {dp .75, graphs .25}: |u| = sqrt(.625). {dp}: .75/|u|; {dp,graphs}: 1/(|u|*sqrt2); {math}: 0; no tags: 0.
+    # weights 1/0 and a very wide band make the final score equal to the Topic component.
+    wide = dict(challenge_band=dict(delta_low=-5000, delta_high=5000),
+                content=dict(weight_topic=1.0, weight_difficulty=0.0, tau=100))
+    scorer = content_scorer(content_view, tmp_path, {'u1': content_profile()}, **wide).scorer
+    scores = scorer.score('u1', ['2/A', '2/B', '2/C', '2/D'])
+    assert scores['2/A'] == (pytest.approx(0.75 / math.sqrt(0.625)), 'content')
+    assert scores['2/B'] == (pytest.approx(1 / math.sqrt(0.625 * 2)), 'content')
+    assert scores['2/C'] == (0.0, 'content')
+    assert scores['2/D'] == (0.0, 'content')  # item without tags: Topic 0.0, not unavailable
+    assert 0.0 <= scores['2/A'][0] <= 1.0
+
+
+def test_content_difficulty_score_band_edges_and_symmetric_decay(content_view, tmp_path):
+    # weights 0/1: score equals the Difficulty component. Gap = rating - 1200, band [-100, 200], tau 100.
+    only = dict(content=dict(weight_topic=0.0, weight_difficulty=1.0, tau=100))
+    scores = content_scorer(content_view, tmp_path, {'u1': content_profile()}, **only).scorer.score(
+        'u1', ['2/A', '2/B', '2/C', '2/D', '2/F', '2/G'])
+    values = {pid: score for pid, (score, _) in scores.items()}
+    assert values['2/B'] == 1.0  # gap 0: inside
+    assert values['2/F'] == 1.0  # gap -100: lower edge is inclusive
+    assert values['2/C'] == 1.0  # gap +200: upper edge is inclusive
+    assert values['2/A'] == pytest.approx(math.exp(-1))  # gap -200: distance 100 below the band
+    assert values['2/G'] == pytest.approx(math.exp(-1))  # gap +300: distance 100 above; same distance, same score
+    assert values['2/D'] == pytest.approx(math.exp(-2))  # gap +400: distance 200
+    assert {source for _, source in scores.values()} == {'content'}
+
+
+def test_content_combines_topic_and_difficulty_with_the_configured_weights(content_view, tmp_path):
+    scorer = content_scorer(content_view, tmp_path, {'u1': content_profile()}).scorer
+    scores = scorer.score('u1', ['2/A', '2/B', '2/C', '2/D', '2/F', '2/G'])
+    for pid, (score, source) in scores.items():
+        assert source == 'content'
+        assert score == pytest.approx(0.6 * TOPIC[pid] + 0.4 * DIFFICULTY[pid])
+    assert scores['2/A'][0] == pytest.approx(0.6 * 3 / S10 + 0.4 * math.exp(-1))
+
+
+def test_content_difficulty_uses_tag_skills_and_uncertain_fallback_still_scores(content_view, tmp_path):
+    from pers.core.contracts import TagSkill
+    only = dict(content=dict(weight_topic=0.0, weight_difficulty=1.0, tau=100))
+    profile = content_profile(skills={'dp': TagSkill(700.0, 5.0, True)})  # graphs unknown -> global 1200, uncertain
+    scores = content_scorer(content_view, tmp_path, {'u1': profile}, **only).scorer.score('u1', ['2/A', '2/B', '2/C'])
+    # A (1000, dp): effective 700, gap 300, distance 100. B (1200, dp+graphs): effective (700+1200)/2 = 950, gap 250,
+    # distance 50. C (1400, math): math unknown -> global 1200 (uncertain), gap 200 = upper edge.
+    assert scores['2/A'] == (pytest.approx(math.exp(-1)), 'content')
+    assert scores['2/B'] == (pytest.approx(math.exp(-0.5)), 'content')
+    assert scores['2/C'] == (1.0, 'content')
+
+
+def test_content_user_without_preferences_uses_difficulty_only_flag(content_view, tmp_path):
+    # Renormalised over the available component: 0.4 * D / 0.4 = D, not 0.4 * D.
+    scorer = content_scorer(content_view, tmp_path, {'u1': content_profile(preferences={})}).scorer
+    scores = scorer.score('u1', ['2/A', '2/B', '2/D'])
+    assert scores['2/A'] == (pytest.approx(math.exp(-1)), 'content_difficulty_only')
+    assert scores['2/B'] == (1.0, 'content_difficulty_only')
+    assert scores['2/D'] == (pytest.approx(math.exp(-2)), 'content_difficulty_only')
+
+
+def test_content_user_with_unknown_proficiency_uses_topic_only_flag(content_view, tmp_path):
+    scorer = content_scorer(content_view, tmp_path, {'u1': content_profile(global_proficiency=None)}).scorer
+    scores = scorer.score('u1', ['2/A', '2/B', '2/C'])
+    assert scores['2/A'] == (pytest.approx(3 / S10), 'content_topic_only')  # renormalised: 0.6 * T / 0.6
+    assert scores['2/B'] == (pytest.approx(2 / S5), 'content_topic_only')
+    assert scores['2/C'] == (0.0, 'content_topic_only')
+
+
+def test_content_item_without_rating_falls_back_to_topic_only(content_view, tmp_path):
+    scorer = content_scorer(content_view, tmp_path, {'u1': content_profile()}).scorer
+    assert scorer.score('u1', ['2/E']) == {'2/E': (pytest.approx(3 / S10), 'content_topic_only')}
+
+
+def test_content_without_evidence_is_missing_never_zero(content_view, tmp_path):
+    profiles = {'blank': content_profile('blank', global_proficiency=None, preferences={})}
+    scorer = content_scorer(content_view, tmp_path, profiles).scorer
+    expected = {'2/A': (None, 'content_no_evidence'), '2/B': (None, 'content_no_evidence')}
+    assert scorer.score('blank', ['2/A', '2/B']) == expected
+    assert scorer.score('absent-from-profiles', ['2/A', '2/B']) == expected  # no profile: no evidence, no error
+
+
+def test_content_zero_weight_on_the_only_available_component_is_missing(content_view, tmp_path):
+    only_topic = dict(content=dict(weight_topic=1.0, weight_difficulty=0.0, tau=100))
+    only_difficulty = dict(content=dict(weight_topic=0.0, weight_difficulty=1.0, tau=100))
+    no_proficiency, no_preferences = content_profile(global_proficiency=None), content_profile(preferences={})
+    scorer = content_scorer(content_view, tmp_path, {'u1': no_preferences}, **only_topic).scorer
+    assert scorer.score('u1', ['2/A']) == {'2/A': (None, 'content_no_evidence')}  # only Difficulty, weight 0: no 0/0
+    scorer = content_scorer(content_view, tmp_path, {'u1': no_proficiency}, **only_difficulty).scorer
+    assert scorer.score('u1', ['2/A']) == {'2/A': (None, 'content_no_evidence')}  # only Topic, weight 0: no 0/0
+    scorer = content_scorer(content_view, tmp_path, {'u1': no_preferences}, **only_difficulty).scorer
+    assert scorer.score('u1', ['2/B']) == {'2/B': (1.0, 'content_difficulty_only')}
+    scorer = content_scorer(content_view, tmp_path, {'u1': no_proficiency}, **only_topic).scorer
+    assert scorer.score('u1', ['2/A']) == {'2/A': (pytest.approx(3 / S10), 'content_topic_only')}
+
+
+def test_content_scorer_contract(content_view, tmp_path):
+    profile = content_profile()
+    profiles = {'u1': profile}
+    scorer = content_scorer(content_view, tmp_path, profiles).scorer
+    ids = ['2/G', '2/A', '2/E', '2/D']
+    first = scorer.score('u1', ids)
+    assert set(first) == set(ids) and len(first) == len(ids)
+    assert all(type(score) is float for score, _ in first.values())
+    assert scorer.score('u1', ids) == first  # deterministic, no state mutated by scoring
+    assert profiles == {'u1': profile} and profile == content_profile()  # inputs untouched
+    with pytest.raises(ValueError, match='catalog'):
+        scorer.score('u1', ['2/A', '9/UNKNOWN'])
+    assert scorer.score('u1', []) == {}
+
+
+def test_content_scorer_ignores_later_changes_to_the_profiles_mapping(content_view, tmp_path):
+    profiles = {'u1': content_profile()}
+    scorer = content_scorer(content_view, tmp_path, profiles).scorer
+    before = scorer.score('u1', ['2/A'])
+    profiles.clear()
+    assert scorer.score('u1', ['2/A']) == before
+
+
+def test_content_bundle_metadata_and_audit_artifacts(content_view, tmp_path):
+    profiles = {'u1': content_profile(version='est-v1'), 'u2': content_profile('u2', version='est-v2'),
+                'u3': content_profile('u3', version='est-v1')}
+    bundle = content_scorer(content_view, tmp_path, profiles)
+    assert (bundle.model_id, bundle.family, bundle.primary_source) == ('content', 'content', 'content')
+    assert (bundle.view_id, bundle.snapshot_id, bundle.cutoff) == (content_view.view_id, content_view.snapshot_id, CUTOFF)
+    assert bundle.artifacts['component_policy'] == 'renormalise_available_v0'
+    assert bundle.artifacts['estimator_versions'] == ('est-v1', 'est-v2')
+    assert dict(bundle.artifacts['challenge_band']) == dict(delta_low=-100, delta_high=200)
+    assert dict(bundle.artifacts['content']) == dict(weight_topic=0.6, weight_difficulty=0.4, tau=100)
+    from pers.models.content import train_content
+    assert train_content(content_view, profiles, content_config(tmp_path), model_id='content-x').model_id == 'content-x'
+
+
+def test_content_rejects_a_non_as_of_input(tmp_path):
+    from pers.models.content import train_content
+    with pytest.raises(ValueError):
+        train_content('labels', {}, content_config(tmp_path))
+
+
+def test_content_ranks_through_the_service_and_feeds_the_evaluator(content_view, tmp_path):
+    from pers.core.contracts import LabelSet
+    from pers.evaluation.metrics import evaluate
+    from pers.recommendation.service import recommend_many
+    profiles = {'u1': content_profile(), 'blank': content_profile('blank', None, {})}
+    config = content_config(tmp_path)
+    bundle = content_scorer(content_view, tmp_path, profiles)
+    results = recommend_many([request('u1', model_id='content'), request('blank', k=3, model_id='content')],
+                             bundle, content_view)
+    # u1 (all rated problems are candidates; 2/E is unrated). Scores 0.6 * Topic + 0.4 * Difficulty:
+    # F .969 (dp, in band) > B .937 > A .716 > C .4 (Topic 0, in band) > G .147 > D .054
+    assert [(i.problem_id, i.score_source) for i in results[0].ranked.items] == [
+        ('2/F', 'content'), ('2/B', 'content'), ('2/A', 'content'), ('2/C', 'content'), ('2/G', 'content'),
+        ('2/D', 'content')]
+    assert results[0].ranked.items[0].score == pytest.approx(0.6 * 3 / S10 + 0.4)
+    assert results[0].fallback_flags == ()
+    # blank has no evidence: every score is None, ranked by problem ID, flagged as a missing score.
+    assert [(i.problem_id, i.score) for i in results[1].ranked.items] == [('2/A', None), ('2/B', None), ('2/C', None)]
+    assert results[1].fallback_flags == ('content_no_evidence', 'missing_score')
+    labels = LabelSet('label-u1', results[0].ranked.candidate_set_id, 'u1', CUTOFF,
+                      datetime(2025, 3, 1, tzinfo=timezone.utc), ('2/B',), (), {})
+    report = evaluate([results[0].ranked], [labels], {'u1': profiles['u1']}, config)  # same band block as the scorer
+    assert report.users[0].positives == 1 and report.users[0].recall == 1.0
+
+
+@pytest.mark.parametrize('change', [
+    dict(schema_version='0.2'),
+    dict(extra_block=1),
+    dict(challenge_band=dict(delta_low=-100)),
+    dict(challenge_band=dict(delta_low=-100, delta_high=200, delta_mid=0)),
+    dict(challenge_band=dict(delta_low=300, delta_high=200)),
+    dict(challenge_band=dict(delta_low=True, delta_high=200)),
+    dict(challenge_band=dict(delta_low=-100, delta_high=float('inf'))),
+    dict(challenge_band=dict(delta_low=float('nan'), delta_high=200)),
+    dict(challenge_band=dict(delta_low='-100', delta_high=200)),
+    dict(challenge_band=None),
+    dict(content=dict(weight_topic=0.6, weight_difficulty=0.4)),
+    dict(content=dict(weight_topic=0.6, weight_difficulty=0.4, tau=100, extra=1)),
+    dict(content=dict(weight_topic=0.5, weight_difficulty=0.4, tau=100)),
+    dict(content=dict(weight_topic=1.2, weight_difficulty=-0.2, tau=100)),
+    dict(content=dict(weight_topic=0.6, weight_difficulty=0.4, tau=0)),
+    dict(content=dict(weight_topic=0.6, weight_difficulty=0.4, tau=-5)),
+    dict(content=dict(weight_topic=0.6, weight_difficulty=0.4, tau=float('inf'))),
+    dict(content=dict(weight_topic=float('nan'), weight_difficulty=0.4, tau=100)),
+    dict(content=dict(weight_topic=True, weight_difficulty=0.0, tau=100)),
+    dict(content=dict(weight_topic=0.6, weight_difficulty=0.4, tau=True)),
+    dict(content=None),
+])
+def test_content_config_fails_closed(content_view, tmp_path, change):
+    from pers.models.content import train_content
+    with pytest.raises(ValueError):
+        train_content(content_view, {}, content_config(tmp_path, **change))
+
+
+@pytest.mark.parametrize('drop', ['schema_version', 'challenge_band', 'content'])
+def test_content_config_requires_every_top_level_key(content_view, tmp_path, drop):
+    from pers.models.content import train_content
+    path = content_config(tmp_path)
+    config = yaml.safe_load(path.read_text(encoding='utf-8'))
+    del config[drop]
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    with pytest.raises(ValueError):
+        train_content(content_view, {}, path)
+
+
+def test_content_config_rejects_non_mapping_files(content_view, tmp_path):
+    from pers.models.content import train_content
+    path = tmp_path / 'list-fixture.yaml'
+    path.write_text('- 1\n- 2\n', encoding='utf-8')
+    with pytest.raises(ValueError):
+        train_content(content_view, {}, path)
