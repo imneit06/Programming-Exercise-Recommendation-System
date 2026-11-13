@@ -22,6 +22,7 @@ pending_user_approval:
   - bpr_config.bpr.factors
   - bpr_config.bpr.regularization
   - bpr_config.bpr.learning_rate
+  - bpr_config.bpr.iterations
   - bpr_config.bpr.num_threads
   - sub-config paths and sha256 (profiles_config, content_config, bpr_config)
   - seeds

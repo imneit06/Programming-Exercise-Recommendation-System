@@ -50,7 +50,13 @@ DEFINITIONS = {
     'candidates': 'size of each user candidate set built once at the cutoff and shared by every model run; '
                   'users_with_empty_candidate_set counts users with no candidates; median is over users',
     'total_positives': 'sum over users of future-window positive labels (evaluator denominator, not a model input)',
-    'users_evaluated / ranking_users / users_without_labels': 'all users / users with at least one positive / users with none'}
+    'users_evaluated / ranking_users / users_without_labels': 'all users / users with at least one positive / users with none',
+    'gap_mean / gap_quantiles': 'pooled over all valid top-k items of all users (an item is valid when its rating and the '
+                                'reference proficiency are known), not averaged per user; per-user gaps are item_gaps in per_user.json',
+    'per_user.candidates': 'size of that user candidate set (shared by every model run)',
+    'per_user.fallback_flags': 'non-primary score sources in that user top-k, plus missing_score when an item has no score '
+                               '(the service RecommendationResult flags)',
+    'per_user.score_sources': 'score_source of each top-k item, aligned one to one with item_gaps (rank order)'}
 MEMORY_METHOD = ('windows_peak_working_set_bytes: process-lifetime peak read after each model run, '
                  'not a per-run peak; None on other platforms')
 
@@ -168,9 +174,12 @@ def _report_summary(report) -> dict:
     return summary
 
 
-def _user_rows(report, candidate_counts: Mapping[str, int]) -> list:
+def _user_rows(report, candidate_counts: Mapping[str, int], rows) -> list:
+    """rows: (RankedList, fallback_flags) per user of this model run."""
+    by_user = {ranked.user_id: (ranked, flags) for ranked, flags in rows}
     return [{**{name: _jsonable(getattr(user, name)) for name in user.__dataclass_fields__},
-             'candidates': candidate_counts[user.user_id]} for user in report.users]
+             'candidates': candidate_counts[user.user_id], 'fallback_flags': list(by_user[user.user_id][1]),
+             'score_sources': [item.score_source for item in by_user[user.user_id][0].items]} for user in report.users]
 
 
 def _run_name(label: str, seed: int | None) -> str:
@@ -209,6 +218,7 @@ def run_validation(config_path: Path) -> Path:
                 raise ValueError(f'{name} changed or does not match its pinned checksum')
 
     verify()
+    environment = _environment(Path(__file__).resolve().parents[2])  # a missing package fails before any heavy work
     profiles_path, content_path, bpr_path = (sub[name][0] for name in SUB_CONFIGS)
     if _load_band(profiles_path) != _load_band(content_path):
         raise ValueError('profiles and content configs must declare the same challenge_band')
@@ -262,16 +272,15 @@ def run_validation(config_path: Path) -> Path:
         for label, seed, ranked, flags in rankings:
             groups.setdefault((label, seed), []).append((ranked, flags))
         results = {key: (evaluate([ranked for ranked, _ in rows], labels.labels, state['profiles'], profiles_path),
-                         _fallback_stats(rows)) for key, rows in groups.items()}
+                         _fallback_stats(rows), rows) for key, rows in groups.items()}
         verify()  # evaluate() re-read the profiles config for every group
         return results
 
     results = execute_validation(run_config, train_and_score, evaluator)
     features = state['features']
     as_of = features.as_of
-    source_root = Path(__file__).resolve().parents[2]
     models = [dict(run=_run_name(label, seed), model=label, seed=seed, **state['runs'][(label, seed)], fallback=fallback,
-                   report=_report_summary(report)) for (label, seed), (report, fallback) in results.items()]
+                   report=_report_summary(report)) for (label, seed), (report, fallback, _) in results.items()]
     manifest = {
         'schema_version': '0.1', 'run_id': data['run_id'], 'stage': 'validation', 'test_labels_loaded': False,
         'future_labels_used_by_trainers': False,
@@ -288,10 +297,10 @@ def run_validation(config_path: Path) -> Path:
                      'candidate_sets_seconds': state['candidate_sets_seconds']},
         'seeds': data['seeds'], 'k': K, 'memory_method': MEMORY_METHOD, 'timing_note': TIMING_NOTE,
         'definitions': DEFINITIONS,
-        'environment': dict(_environment(source_root), bpr_num_threads=state['runs'][('bpr', data['seeds'][0])]['artifacts']['num_threads']),
+        'environment': dict(environment, bpr_num_threads=state['runs'][('bpr', data['seeds'][0])]['artifacts']['num_threads']),
         'models': models}
-    per_user = {_run_name(label, seed): _user_rows(report, state['candidate_counts'])
-                for (label, seed), (report, _) in results.items()}
+    per_user = {_run_name(label, seed): _user_rows(report, state['candidate_counts'], rows)
+                for (label, seed), (report, _, rows) in results.items()}
     # manifest.json goes last: its presence marks a complete run folder
     payloads = [(name, json.dumps(body, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
                 for name, body in (('per_user.json', per_user), ('manifest.json', manifest))]

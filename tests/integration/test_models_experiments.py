@@ -1147,3 +1147,47 @@ def test_candidate_summary_handles_empty_cohort_and_empty_candidate_sets():
                                       'min': None, 'median': None, 'max': None}
     assert _candidate_summary({'a': 0, 'b': 3, 'c': 5}) == {'users_total': 3, 'users_with_empty_candidate_set': 1,
                                                             'total': 8, 'min': 0, 'median': 3, 'max': 5}
+
+
+def test_per_user_rows_carry_fallback_flags_and_ranked_score_sources(multi_experiments, multi_validation_run):
+    from pers.experiments import run_validation
+    users = multi_validation_run[1]
+    alice, bob, carol, dave = (users[name] for name in ('Alice', 'Bob', 'Carol', 'Dave'))
+    manifest_path = run_validation(multi_experiments[0])
+    per_user = _strict_json(manifest_path.parent / 'per_user.json')
+    definitions = _strict_json(manifest_path)['definitions']
+    for key in ('gap_mean / gap_quantiles', 'per_user.candidates', 'per_user.fallback_flags', 'per_user.score_sources'):
+        assert key in definitions
+    assert 'pooled' in definitions['gap_mean / gap_quantiles'] and 'not averaged per user' in definitions['gap_mean / gap_quantiles']
+
+    def row(run, user):
+        return next(item for item in per_user[run] if item['user_id'] == user)
+
+    for run in per_user:  # sources stay aligned one to one with the ranked list
+        for item in per_user[run]:
+            assert len(item['score_sources']) == len(item['item_gaps']) == item['list_length']
+    assert row('popularity', alice)['score_sources'] == ['popularity'] * 4 and row('popularity', alice)['fallback_flags'] == []
+    assert row('content', dave)['score_sources'] == ['content_topic_only'] * 5
+    assert row('content', dave)['fallback_flags'] == ['content_topic_only'] and row('content', alice)['fallback_flags'] == []
+    for seed in (11, 12, 13):
+        run = f'bpr/seed-{seed}'
+        assert row(run, alice)['score_sources'] == ['bpr', 'cold_item', 'cold_item', 'cold_item']
+        assert row(run, carol)['score_sources'] == ['bpr', 'cold_item', 'cold_item', 'cold_item']
+        assert row(run, alice)['fallback_flags'] == ['cold_item'] == row(run, carol)['fallback_flags']
+        assert row(run, bob)['score_sources'] == ['cold_item'] * 3
+        assert row(run, dave)['score_sources'] == ['user_fallback_content_topic_only'] * 5
+        assert row(run, dave)['fallback_flags'] == ['user_fallback_content_topic_only']
+
+
+def test_environment_lookup_failure_fails_before_any_trainer_or_the_guarded_runner(experiments, monkeypatch):
+    from importlib import metadata
+    import pers.experiments as module
+
+    def missing(name):
+        raise metadata.PackageNotFoundError(name)
+
+    monkeypatch.setattr(module.metadata, 'version', missing)
+    for name in ('train_popularity', 'train_content', 'train_bpr', 'execute_validation'):
+        monkeypatch.setattr(module, name, lambda *a, **k: pytest.fail('reached heavy work after a failed environment lookup'))
+    with pytest.raises(metadata.PackageNotFoundError):
+        module.run_validation(experiments[0])
