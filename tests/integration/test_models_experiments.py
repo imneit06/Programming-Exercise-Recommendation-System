@@ -1690,3 +1690,336 @@ def test_hybrid_ranks_through_the_service_and_feeds_the_evaluator(view, tmp_path
                       datetime(2025, 3, 1, tzinfo=timezone.utc), ('1/B',), (), {})
     report = evaluate([results[2].ranked], [labels], {'u4': profiles['u4']}, config)  # same band block as the scorer
     assert report.users[0].list_length == 2 and report.users[0].positives == 1
+
+
+# ---- Six-configuration Validation runner (P09b), schema 0.2. Fixture values only; weights, tau and cold_gap below are
+# NOT research choices. Components are fixed by the scoring matrix, so they are the only non-placeholder part. ----
+
+VARIANTS = ('cf_topics', 'cf_difficulty', 'cf_topics_difficulty')
+VARIANT_COMPONENTS = {'cf_topics': dict(cf=True, topics=True, difficulty=False),
+                      'cf_difficulty': dict(cf=True, topics=False, difficulty=True),
+                      'cf_topics_difficulty': dict(cf=True, topics=True, difficulty=True)}
+VARIANT_WEIGHTS = {'cf_topics': dict(alpha=0.6, beta=0.4, gamma=0), 'cf_difficulty': dict(alpha=0.7, beta=0, gamma=0.3),
+                   'cf_topics_difficulty': dict(alpha=0.5, beta=0.3, gamma=0.2)}
+ALL_RUNS = ['popularity', 'content', *(f'{label}/seed-{seed}' for seed in (11, 12, 13)
+                                       for label in ('bpr', *VARIANTS))]
+
+
+def _variant_config(tmp_path, variant, components=None, band=None, normalizer=None, weights=None):
+    changes = {'hybrid': hb(components=VARIANT_COMPONENTS[variant] if components is None else components,
+                            weights=VARIANT_WEIGHTS[variant] if weights is None else weights, tau=100 + 10 * VARIANTS.index(variant), normalizer=normalizer)}
+    if band is not None:
+        changes['challenge_band'] = band
+    return hybrid_config(tmp_path, name=f'hybrid-{variant}.yaml', **changes)
+
+
+def _pin_variant(write, config, variant, path):
+    write(hybrid_configs=dict(config['hybrid_configs'], **{variant: dict(path=str(path), sha256=_sha(path))}))
+
+
+def _hybrid_experiments_setup(run_path, tmp_path):
+    path, config, write, paths = _experiments_setup(run_path, tmp_path)
+    variant_paths = {variant: _variant_config(tmp_path, variant) for variant in VARIANTS}
+    write(schema_version='0.2', hybrid_configs={variant: dict(path=str(p), sha256=_sha(p))
+                                                for variant, p in variant_paths.items()})
+    return path, config, write, {**paths, **{f'hybrid_config.{variant}': p for variant, p in variant_paths.items()}}
+
+
+@pytest.fixture
+def hybrid_experiments(multi_validation_run, tmp_path):
+    """Schema 0.2 experiments config over the four-user synthetic frozen dataset (see MULTI_HISTORY in conftest)."""
+    return _hybrid_experiments_setup(multi_validation_run[0], tmp_path)
+
+
+@pytest.fixture
+def hybrid_experiments_one(validation_run, tmp_path):
+    """Schema 0.2 experiments config over the one-user synthetic frozen dataset (for tests that watch the label files)."""
+    return _hybrid_experiments_setup(validation_run[0], tmp_path)
+
+
+def test_schema_0_2_runs_the_six_scoring_configurations_in_order(hybrid_experiments):
+    from pers.experiments import run_validation
+    from pers.models.hybrid import SCORING_MATRIX
+    path, config, _, paths = hybrid_experiments
+    manifest_path = run_validation(path)
+    manifest = _strict_json(manifest_path)
+    assert manifest['schema_version'] == '0.2' and manifest['test_labels_loaded'] is False
+    assert manifest['future_labels_used_by_trainers'] is False
+    assert [m['run'] for m in manifest['models']] == ALL_RUNS
+    labels = [m['model'] for m in manifest['models']]
+    assert len(set(labels)) == 6 and {'cf' if label == 'bpr' else label for label in labels} == set(SCORING_MATRIX)
+    assert [(e['name'], e['family'], e['components']) for e in manifest['scoring_matrix']] == [
+        (name, family, sorted(components)) for name, (family, components) in SCORING_MATRIX.items()]
+    assert list(_strict_json(manifest_path.parent / 'per_user.json')) == ALL_RUNS
+    for model in manifest['models']:
+        assert sum(model['fallback']['score_source_counts'].values()) == model['report']['total_items'] == 16
+        assert model['fallback']['users_total'] == 4 and isinstance(model['fallback']['users_with_fallback'], int)
+        assert model['variant'] == model['model']
+        hybrid = model['model'] in VARIANTS
+        assert (model['family'], model['primary_source']) == (('hybrid', 'hybrid') if hybrid else
+                                                              (model['model'], model['model']))
+        if model['model'] in ('popularity', 'content'):
+            assert 'shared_bpr' not in model
+        else:
+            assert model['shared_bpr'] == {'seed': model['seed'], 'trained_once_per_seed': True}
+        if hybrid:
+            assert model['artifacts']['components'] == sorted(c for c, on in VARIANT_COMPONENTS[model['model']].items() if on)
+            assert model['artifacts']['cf_seed'] == model['seed'] and model['artifacts']['cf_bpr']['factors'] == 4
+    assert manifest['configs']['experiments_config']['sha256'] == _sha(path)
+    for variant in VARIANTS:
+        assert manifest['configs'][f'hybrid_config.{variant}']['sha256'] == config['hybrid_configs'][variant]['sha256']
+    assert manifest['environment']['bpr_num_threads'] == 1
+    for key in ('hybrid_score_sources', 'hybrid_fallback_flags', 'fallback_paths_differ'):
+        assert key in manifest['definitions']
+    assert 'once per seed' in manifest['timing_note']
+
+
+def test_schema_0_1_manifest_keeps_its_shape_and_definitions(multi_experiments):
+    from pers.experiments import run_validation
+    manifest = _strict_json(run_validation(multi_experiments[0]))
+    assert manifest['schema_version'] == '0.1'
+    assert not {'scoring_matrix'} & set(manifest)
+    for model in manifest['models']:
+        assert not {'variant', 'shared_bpr'} & set(model)
+    assert not {'hybrid_score_sources', 'hybrid_fallback_flags', 'fallback_paths_differ'} & set(manifest['definitions'])
+    assert 'once per seed' not in manifest['timing_note']
+    assert not [name for name in manifest['configs'] if name.startswith('hybrid_config')]
+
+
+def test_bpr_is_trained_once_per_seed_and_shared_by_the_cf_bearing_variants(hybrid_experiments, monkeypatch):
+    import pers.experiments as module
+    trained, bundles = [], []
+    original_train, original_rank = module.train_bpr, module.recommend_many
+
+    def spy_train(as_of, config_path, seed, *args, **kwargs):
+        bundle = original_train(as_of, config_path, seed, *args, **kwargs)
+        trained.append((seed, kwargs.get('fallback', 'default'), bundle))
+        return bundle
+
+    def spy_rank(requests, bundle, *args, **kwargs):
+        bundles.append(bundle)
+        return original_rank(requests, bundle, *args, **kwargs)
+
+    monkeypatch.setattr(module, 'train_bpr', spy_train)
+    monkeypatch.setattr(module, 'recommend_many', spy_rank)
+    module.run_validation(hybrid_experiments[0])
+    assert [(seed, fallback) for seed, fallback, _ in trained] == [(11, None), (12, None), (13, None)]
+    assert [bundle.model_id for bundle in bundles] == ['popularity', 'content', *['bpr', *VARIANTS] * 3]
+    content = bundles[1]
+    for index, (seed, _, shared) in enumerate(trained):
+        bpr, *hybrids = bundles[2 + 4 * index: 6 + 4 * index]
+        assert shared.artifacts['has_user_fallback'] is False and shared.scorer.fallback is None
+        assert bpr.artifacts['has_user_fallback'] is True and bpr.scorer.fallback is content.scorer
+        assert bpr.scorer.user_factors is shared.scorer.user_factors and bpr.scorer.item_factors is shared.scorer.item_factors
+        assert bpr.scorer.user_index is shared.scorer.user_index and bpr.scorer.item_index is shared.scorer.item_index
+        assert bpr.artifacts['seed'] == seed and bpr.model_id == 'bpr' and bpr.primary_source == 'bpr'
+        assert bpr.artifacts['user_index'] is shared.artifacts['user_index']
+        for variant, hybrid in zip(VARIANTS, hybrids):
+            assert hybrid.model_id == variant and hybrid.family == 'hybrid' and hybrid.primary_source == 'hybrid'
+            assert hybrid.scorer.cf is shared.scorer  # the no-fallback BPR scorer, never retrained
+            assert hybrid.artifacts['cf_seed'] == seed and hybrid.artifacts['cf_model_id'] == 'bpr'
+
+
+def test_schema_0_2_bpr_rows_equal_the_schema_0_1_bpr_rows(hybrid_experiments):
+    from pers.experiments import run_validation
+    path, config, write, _ = hybrid_experiments
+    new_path = run_validation(path)
+    config.pop('hybrid_configs')
+    write(schema_version='0.1', run_id='v01-run')
+    old_path = run_validation(path)
+    new, old = _strict_json(new_path), _strict_json(old_path)
+    new_per_user, old_per_user = (_strict_json(p.parent / 'per_user.json') for p in (new_path, old_path))
+    new_models, old_models = ({m['run']: m for m in manifest['models']} for manifest in (new, old))
+    for run in ('popularity', 'content', 'bpr/seed-11', 'bpr/seed-12', 'bpr/seed-13'):
+        assert new_per_user[run] == old_per_user[run]
+        for field in ('report', 'fallback', 'artifacts'):
+            assert new_models[run][field] == old_models[run][field]
+
+
+@pytest.mark.parametrize('case', ['band', 'normalizer_id', 'cold_gap', 'cf_topics_enables_difficulty',
+                                  'cf_difficulty_drops_difficulty', 'cf_topics_difficulty_drops_topics'])
+def test_cross_config_mismatch_fails_before_any_model_is_trained(hybrid_experiments, tmp_path, monkeypatch, case):
+    import pers.experiments as module
+    path, config, write, _ = hybrid_experiments
+    mismatch = {
+        'band': ('cf_difficulty', dict(band=dict(delta_low=-100, delta_high=250)), 'challenge_band'),
+        'normalizer_id': ('cf_topics', dict(normalizer=dict(id='min_max', cold_gap=GAP)), 'normalizer'),
+        'cold_gap': ('cf_topics_difficulty', dict(normalizer=dict(id='rank_percentile', cold_gap=0.2)), 'normalizer'),
+        'cf_topics_enables_difficulty': ('cf_topics', dict(components=VARIANT_COMPONENTS['cf_topics_difficulty']),
+                                         'components'),
+        'cf_difficulty_drops_difficulty': ('cf_difficulty', dict(components=VARIANT_COMPONENTS['cf_topics'],
+                                                                 weights=VARIANT_WEIGHTS['cf_topics']), 'components'),
+        'cf_topics_difficulty_drops_topics': ('cf_topics_difficulty', dict(components=VARIANT_COMPONENTS['cf_difficulty'],
+                                                                           weights=VARIANT_WEIGHTS['cf_difficulty']),
+                                              'components')}[case]
+    variant, changes, message = mismatch
+    other = _variant_config(tmp_path, variant, **changes)
+    _pin_variant(write, config, variant, other)
+    for name in ('train_popularity', 'train_content', 'train_bpr', 'train_hybrid', 'execute_validation'):
+        monkeypatch.setattr(module, name, lambda *a, **k: pytest.fail('reached heavy work after a config mismatch'))
+    with pytest.raises(ValueError, match=message):
+        module.run_validation(path)
+    assert not (tmp_path / 'out').exists()
+
+
+def test_different_weights_and_tau_per_variant_are_allowed(hybrid_experiments):
+    from pers.experiments import run_validation
+    path, _, _, paths = hybrid_experiments
+    taus = {yaml.safe_load(paths[f'hybrid_config.{variant}'].read_text(encoding='utf-8'))['hybrid']['tau']
+            for variant in VARIANTS}
+    assert len(taus) == 3  # the fixture tunes tau and weights per variant; the run accepts it
+    assert len(_strict_json(run_validation(path))['models']) == 14
+
+
+@pytest.mark.parametrize('variant', VARIANTS)
+def test_hybrid_config_changed_after_pinning_blocks_before_training(hybrid_experiments, monkeypatch, variant):
+    import pers.experiments as module
+    path, _, _, paths = hybrid_experiments
+    with paths[f'hybrid_config.{variant}'].open('a', encoding='utf-8') as stream:
+        stream.write('\n# changed after pinning\n')
+    monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('reached the guarded runner'))
+    with pytest.raises(ValueError, match=f'hybrid_config.{variant} changed'):
+        module.run_validation(path)
+
+
+@pytest.mark.parametrize('variant', VARIANTS)
+def test_hybrid_config_changed_during_ranking_blocks_before_labels_load(hybrid_experiments_one, validation_run, monkeypatch,
+                                                                       variant, tmp_path):
+    from pathlib import Path
+    import pers.experiments as module
+    path, _, _, paths = hybrid_experiments_one
+    changed = paths[f'hybrid_config.{variant}']
+    labels_root = Path(validation_run[2][4]['validation_manifest']['path']).parent / 'labels'
+    original, original_open = module.recommend_many, Path.open
+    opened = []
+
+    def restricted(p, *args, **kwargs):
+        if p.resolve().is_relative_to(labels_root.resolve()):
+            opened.append(p)
+        return original_open(p, *args, **kwargs)
+
+    def mutate_then_rank(*args, **kwargs):
+        with changed.open('a', encoding='utf-8') as stream:
+            stream.write('\n# changed during ranking\n')
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(Path, 'open', restricted)
+    monkeypatch.setattr(module, 'recommend_many', mutate_then_rank)
+    monkeypatch.setattr(module, 'evaluate', lambda *a, **k: pytest.fail('changed config reached the evaluator'))
+    with pytest.raises(ValueError, match=f'hybrid_config.{variant} changed'):
+        module.run_validation(path)
+    assert not opened and not (tmp_path / 'out').exists()
+
+
+def test_schema_0_2_runner_trains_and_ranks_before_any_label_file_is_opened(hybrid_experiments_one, validation_run, monkeypatch):
+    from pathlib import Path
+    import pers.experiments as module
+    labels_root = Path(validation_run[2][4]['validation_manifest']['path']).parent / 'labels'
+    events = []
+    original = Path.open
+
+    def restricted(p, *args, **kwargs):
+        if p.resolve().is_relative_to(labels_root.resolve()):
+            events.append('labels')
+        return original(p, *args, **kwargs)
+
+    def spy(name):
+        function = getattr(module, name)
+
+        def wrapper(*args, **kwargs):
+            events.append(name)
+            return function(*args, **kwargs)
+        return wrapper
+
+    monkeypatch.setattr(Path, 'open', restricted)
+    for name in ('train_popularity', 'train_content', 'train_bpr', 'train_hybrid', 'recommend_many'):
+        monkeypatch.setattr(module, name, spy(name))
+    module.run_validation(hybrid_experiments_one[0])
+    assert events.count('train_bpr') == 3 and events.count('train_hybrid') == 9 and events.count('recommend_many') == 14
+    assert events.count('labels') >= 1
+    assert events.index('labels') > max(i for i, name in enumerate(events) if name != 'labels')
+
+
+def _write_raw(path, data):
+    _write_yaml(path, data)
+
+
+@pytest.mark.parametrize('change', [
+    'missing_hybrid_configs', 'hybrid_configs_not_a_mapping', 'extra_variant', 'missing_variant', 'renamed_variant',
+    'variant_missing_sha256', 'variant_bad_sha256', 'variant_blank_path', 'variant_extra_field', 'unknown_version',
+    'hybrid_configs_in_schema_0_1', 'extra_top_level_key'])
+def test_schema_0_2_config_fails_closed(hybrid_experiments, monkeypatch, change):
+    import pers.experiments as module
+    path, config, _, _ = hybrid_experiments
+    data = {**config, 'hybrid_configs': dict(config['hybrid_configs'])}
+    reference = data['hybrid_configs']['cf_topics']
+    if change == 'missing_hybrid_configs':
+        del data['hybrid_configs']
+    elif change == 'hybrid_configs_not_a_mapping':
+        data['hybrid_configs'] = [reference]
+    elif change == 'extra_variant':
+        data['hybrid_configs']['cf'] = reference
+    elif change == 'missing_variant':
+        del data['hybrid_configs']['cf_topics_difficulty']
+    elif change == 'renamed_variant':
+        data['hybrid_configs']['hybrid'] = data['hybrid_configs'].pop('cf_topics')
+    elif change == 'variant_missing_sha256':
+        data['hybrid_configs']['cf_topics'] = dict(path=reference['path'])
+    elif change == 'variant_bad_sha256':
+        data['hybrid_configs']['cf_topics'] = dict(reference, sha256='XYZ')
+    elif change == 'variant_blank_path':
+        data['hybrid_configs']['cf_topics'] = dict(reference, path=' ')
+    elif change == 'variant_extra_field':
+        data['hybrid_configs']['cf_topics'] = dict(reference, note='x')
+    elif change == 'unknown_version':
+        data['schema_version'] = '0.3'
+    elif change == 'hybrid_configs_in_schema_0_1':
+        data['schema_version'] = '0.1'
+    elif change == 'extra_top_level_key':
+        data['extra_key'] = 1
+    _write_raw(path, data)
+    monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('reached the guarded runner'))
+    with pytest.raises(ValueError):
+        module.run_validation(path)
+
+
+def test_schema_0_2_pending_template_is_refused_before_any_run(hybrid_experiments, monkeypatch):
+    import pers.experiments as module
+    path, config, _, _ = hybrid_experiments
+    _write_raw(path, {**config, 'pending_user_approval': ['hybrid_configs.cf_topics']})
+    monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('template reached the guarded runner'))
+    with pytest.raises(ValueError, match='pending user approval'):
+        module.run_validation(path)
+
+
+def test_hybrid_fallback_paths_differ_from_the_bpr_content_fallback_for_a_user_without_an_embedding(
+        hybrid_experiments, multi_validation_run):
+    """Dave has a profile but no BPR factor: `bpr` answers via the Content fallback while the hybrid variants renormalise
+    over the components they still have, so their fallback paths (and flags) are different (Architecture 11.5)."""
+    from pers.experiments import run_validation
+    users = multi_validation_run[1]
+    alice, dave = users['Alice'], users['Dave']
+    manifest_path = run_validation(hybrid_experiments[0])
+    per_user = _strict_json(manifest_path.parent / 'per_user.json')
+
+    def row(run, user):
+        return next(item for item in per_user[run] if item['user_id'] == user)
+
+    for seed in (11, 12, 13):
+        assert row(f'bpr/seed-{seed}', dave)['score_sources'] == ['user_fallback_content_topic_only'] * 5
+        assert row(f'bpr/seed-{seed}', dave)['fallback_flags'] == ['user_fallback_content_topic_only']
+        for variant in VARIANTS:
+            run = f'{variant}/seed-{seed}'
+            missing = 'hybrid_missing_cf' if variant == 'cf_topics' else 'hybrid_missing_cf+difficulty'
+            assert row(run, dave)['score_sources'] == [missing] * 5
+            assert row(run, dave)['fallback_flags'] == [missing] + ([] if variant != 'cf_difficulty' else ['missing_score'])
+            assert row(run, alice)['score_sources'] == ['hybrid', 'hybrid_cold_item', 'hybrid_cold_item', 'hybrid_cold_item']
+            assert row(run, alice)['fallback_flags'] == ['hybrid_cold_item']
+    manifest = _strict_json(manifest_path)
+    definitions = manifest['definitions']
+    assert 'user_fallback_content' in definitions['fallback_paths_differ'] and 'renormalis' in definitions['fallback_paths_differ']
+    runs = {m['run']: m for m in manifest['models']}
+    assert runs['cf_topics/seed-11']['fallback']['score_source_counts'] == {
+        'hybrid': 2, 'hybrid_cold_item': 9, 'hybrid_missing_cf': 5}
+    assert runs['bpr/seed-11']['fallback']['score_source_counts'] == {
+        'bpr': 2, 'cold_item': 9, 'user_fallback_content_topic_only': 5}

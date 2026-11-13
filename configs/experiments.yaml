@@ -5,6 +5,12 @@
 # where each *_config is {path: <yaml path>, sha256: <hex>}, seeds is >= 3 distinct non-negative integers and
 # run_id is a NEW identifier per run (an existing run folder is never overwritten). Relative paths resolve from the
 # repository root. Validation only; no Test labels.
+# The six scoring configurations (Architecture 11.2: Popularity, Content, BPR-MF, CF + Topics, CF + Difficulty,
+# CF + Topics + Difficulty) run only with schema_version '0.2', which adds exactly one more key:
+#   hybrid_configs: {cf_topics, cf_difficulty, cf_topics_difficulty}, each {path: <yaml path>, sha256: <hex>}
+# Each hybrid config carries the hybrid block (components fixed by the scoring matrix, weights alpha/beta/gamma, tau,
+# normalizer) and the same challenge_band as profiles_config; the three normalizer blocks must be identical.
+# BPR is trained once per seed and shared by bpr and the three hybrid variants. Schema '0.1' keeps the three baselines.
 schema_version: '0.1'
 run_config: configs/g2/validation_run.yaml
 output_root: artifacts/runs
@@ -25,5 +31,11 @@ pending_user_approval:
   - bpr_config.bpr.iterations
   - bpr_config.bpr.num_threads
   - sub-config paths and sha256 (profiles_config, content_config, bpr_config)
+  - schema_version must be '0.2' to run the six-configuration matrix
+  - hybrid_configs.cf_topics, hybrid_configs.cf_difficulty, hybrid_configs.cf_topics_difficulty (path and sha256)
+  - hybrid_config.<variant>.hybrid.weights (alpha, beta, gamma; tuned per variant on Validation)
+  - hybrid_config.<variant>.hybrid.tau (tuned per variant on Validation)
+  - hybrid_config.<variant>.hybrid.normalizer.id (identical in all three variants)
+  - hybrid_config.<variant>.hybrid.normalizer.cold_gap (identical in all three variants)
   - seeds
   - run_id

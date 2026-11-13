@@ -1,11 +1,13 @@
-"""Validation experiment runner (Architecture 4 'experiments', 11.3, 11.5): Popularity, Content and BPR-MF on the
-same Validation features, through the guarded runner. Validation only; no Test labels, no parameter selection.
+"""Validation experiment runner (Architecture 4 'experiments', 11.2, 11.3, 11.5): Popularity, Content and BPR-MF on the
+same Validation features, through the guarded runner; schema 0.2 adds the three Hybrid ablation variants for the six
+scoring configurations of 11.2, with BPR trained once per seed. Validation only; no Test labels, no parameter selection.
 
 Callbacks given to pers.core.execution.execute_validation: train_and_score sees only ValidationFeatures; the
 evaluator is the only place future Validation labels appear. Per-seed reports stay side by side; nothing is
 aggregated across seeds, ranked or compared here (P09/P10 analysis plan). Timings and memory are bookkeeping only.
 """
 from collections.abc import Mapping
+import dataclasses
 from datetime import datetime, timezone
 import hashlib
 from importlib import metadata
@@ -28,6 +30,7 @@ from pers.data.freeze import _digest
 from pers.evaluation.metrics import K, _load_band, evaluate
 from pers.models.bpr import train_bpr
 from pers.models.content import train_content
+from pers.models.hybrid import SCORING_MATRIX, _load_config as _load_hybrid, train_hybrid
 from pers.models.popularity import train_popularity
 from pers.profiles import build_profiles
 from pers.recommendation.candidates import build_candidate_sets
@@ -36,12 +39,17 @@ from pers.recommendation.service import recommend_many
 KEYS = ('schema_version', 'run_config', 'profiles_config', 'content_config', 'bpr_config', 'seeds', 'run_id',
         'output_root')
 SUB_CONFIGS = ('profiles_config', 'content_config', 'bpr_config')
+VERSIONS = ('0.1', '0.2')
+HYBRID_VARIANTS = ('cf_topics', 'cf_difficulty', 'cf_topics_difficulty')  # the CF-only variant is the `bpr` label
 TIMING_NOTE = ('wall-clock seconds from time.perf_counter. train_seconds: the trainer call only (bpr: interaction matrix '
                'plus fit; content: catalog read; popularity: count query). score_seconds: recommend_many over all users '
                '(catalog read and ranking), not candidate-set building. features.profiles_seconds and '
                'features.candidate_sets_seconds: shared build_profiles and build_candidate_sets, counted once and '
                'included in no model train/score seconds. Per-model-run started_at/finished_at are UTC and span '
                'train plus score.')
+SHARED_BPR_NOTE = ('Schema 0.2: BPR is trained once per seed with no fallback; the bpr run and the Hybrid variants of '
+                   'that seed share its factors. That training time is counted in the bpr run train_seconds only; the '
+                   'Hybrid variants train_seconds cover building the Hybrid scorer.')
 DEFINITIONS = {
     'users_with_fallback': 'users whose top-k holds any score_source other than the model primary source; a list '
                            'with only a missing score (missing_score flag) also counts',
@@ -57,6 +65,16 @@ DEFINITIONS = {
     'per_user.fallback_flags': 'non-primary score sources in that user top-k, plus missing_score when an item has no score '
                                '(the service RecommendationResult flags)',
     'per_user.score_sources': 'score_source of each top-k item, aligned one to one with item_gaps (rank order)'}
+HYBRID_DEFINITIONS = {
+    'hybrid_score_sources': 'hybrid rows: hybrid, hybrid_cold_item (CF cold item) and hybrid_missing_<components> '
+                            '(components joined by +, e.g. hybrid_missing_cf+difficulty); cold and missing markers '
+                            'combine, e.g. hybrid_cold_item_missing_difficulty',
+    'hybrid_fallback_flags': 'per_user.fallback_flags of hybrid rows hold every score source other than hybrid '
+                             '(hybrid_cold_item and every hybrid_missing_*), plus missing_score when an item has no score',
+    'fallback_paths_differ': 'bpr keeps the Content fallback for users without an embedding (user_fallback_content*), '
+                             'while the Hybrid variants renormalise over the components still available instead; '
+                             'fallback paths therefore differ between variants, so ablation deltas are not the pure '
+                             'contribution of the scorer (Architecture 11.5)'}
 MEMORY_METHOD = ('windows_peak_working_set_bytes: process-lifetime peak read after each model run, '
                  'not a per-run peak; None on other platforms')
 
@@ -79,8 +97,9 @@ def _load_experiments(config_path: Path) -> dict:
     if isinstance(data, dict) and 'pending_user_approval' in data:
         raise ValueError('experiments config is a template with parameters pending user approval; '
                          'resolve and pin them before running Validation')
-    _exact_keys(data, KEYS, 'experiments config')
-    if data['schema_version'] != '0.1':
+    version = data.get('schema_version') if isinstance(data, dict) else None
+    _exact_keys(data, KEYS + (('hybrid_configs',) if version == '0.2' else ()), 'experiments config')
+    if version not in VERSIONS:
         raise ValueError('unsupported experiments config version')
     seeds = data['seeds']
     if (not isinstance(seeds, list) or len(seeds) < 3 or len(set(seeds)) != len(seeds)
@@ -202,15 +221,35 @@ def _environment(root: Path) -> dict:
             'working_tree_dirty': None if status is None else bool(status)}
 
 
+def _hybrid_check(profiles_path: Path, hybrid_paths: Mapping[str, Path]) -> None:
+    """Cross-config consistency of the Hybrid variants; fails before any heavy work."""
+    loaded = {variant: _load_hybrid(path) for variant, path in hybrid_paths.items()}
+    band = _load_band(profiles_path)
+    if any((hybrid_band['delta_low'], hybrid_band['delta_high']) != band for hybrid_band, _ in loaded.values()):
+        raise ValueError('hybrid configs and the profiles config must declare the same challenge_band')
+    if len({json.dumps(hybrid['normalizer'], sort_keys=True) for _, hybrid in loaded.values()}) != 1:
+        raise ValueError('hybrid configs must declare the same normalizer (id and cold_gap)')
+    for variant, (_, hybrid) in loaded.items():
+        if {name for name, enabled in hybrid['components'].items() if enabled} != SCORING_MATRIX[variant][1]:
+            raise ValueError(f'hybrid config {variant} components do not match the scoring matrix')
+
+
 def run_validation(config_path: Path) -> Path:
-    """Run Popularity, Content and BPR-MF on Validation features; return the new run manifest path."""
+    """Run Popularity, Content and BPR-MF (schema 0.2: plus the Hybrid variants) on Validation features; return the new
+    run manifest path."""
     config_path = Path(config_path).resolve()
     data = _load_experiments(config_path)  # a pending template stops here, before any path is resolved
     root = config_root(config_path)
     run_config = _path(root, data['run_config'])
     sub = {name: _reference(root, data[name], name) for name in SUB_CONFIGS}
+    hybrid = {}
+    if data['schema_version'] == '0.2':
+        _exact_keys(data['hybrid_configs'], HYBRID_VARIANTS, 'hybrid_configs')
+        hybrid = {variant: _reference(root, data['hybrid_configs'][variant], f'hybrid_configs.{variant}')
+                  for variant in HYBRID_VARIANTS}
+    hybrid_pins = {f'hybrid_config.{variant}': reference for variant, reference in hybrid.items()}
     pinned = {'experiments_config': (config_path, _digest(config_path)),
-              **{name: (path, digest) for name, (path, digest) in sub.items()}}
+              **{name: (path, digest) for name, (path, digest) in {**sub, **hybrid_pins}.items()}}
 
     def verify() -> None:
         for name, (path, digest) in pinned.items():
@@ -222,6 +261,8 @@ def run_validation(config_path: Path) -> Path:
     profiles_path, content_path, bpr_path = (sub[name][0] for name in SUB_CONFIGS)
     if _load_band(profiles_path) != _load_band(content_path):
         raise ValueError('profiles and content configs must declare the same challenge_band')
+    if hybrid:
+        _hybrid_check(profiles_path, {variant: path for variant, (path, _) in hybrid.items()})
     run_dir = _path(root, data['output_root']) / data['run_id']
     if run_dir.exists():
         raise ValueError(f'run folder already exists: {run_dir}')
@@ -262,8 +303,24 @@ def run_validation(config_path: Path) -> Path:
         content, records = run('content', None, lambda: train_content(as_of, profiles, content_path))
         yield from records
         for seed in data['seeds']:
-            _, records = run('bpr', seed, lambda: train_bpr(as_of, bpr_path, seed, fallback=content.scorer))
+            if not hybrid:
+                _, records = run('bpr', seed, lambda: train_bpr(as_of, bpr_path, seed, fallback=content.scorer))
+                yield from records
+                continue
+            shared = {}  # BPR is trained once per seed, without fallback; the bpr run only attaches the Content fallback
+
+            def train_cf():
+                shared['cf'] = cf = train_bpr(as_of, bpr_path, seed, fallback=None)
+                return dataclasses.replace(
+                    cf, scorer=dataclasses.replace(cf.scorer, fallback=content.scorer),
+                    artifacts={**cf.artifacts, 'has_user_fallback': True})
+
+            _, records = run('bpr', seed, train_cf)
             yield from records
+            for variant in HYBRID_VARIANTS:
+                _, records = run(variant, seed, lambda: train_hybrid(
+                    as_of, profiles, hybrid[variant][0], shared['cf'], model_id=variant))
+                yield from records
         verify()  # after the last record, so a change blocks the run before labels are loaded
 
     def evaluator(rankings, labels):
@@ -281,13 +338,19 @@ def run_validation(config_path: Path) -> Path:
     as_of = features.as_of
     models = [dict(run=_run_name(label, seed), model=label, seed=seed, **state['runs'][(label, seed)], fallback=fallback,
                    report=_report_summary(report)) for (label, seed), (report, fallback, _) in results.items()]
+    if hybrid:
+        for model in models:
+            model['variant'] = model['model']
+            if model['seed'] is not None:
+                model['shared_bpr'] = {'seed': model['seed'], 'trained_once_per_seed': True}
     manifest = {
-        'schema_version': '0.1', 'run_id': data['run_id'], 'stage': 'validation', 'test_labels_loaded': False,
+        'schema_version': data['schema_version'], 'run_id': data['run_id'], 'stage': 'validation', 'test_labels_loaded': False,
         'future_labels_used_by_trainers': False,
         'started_at': _utc(state['started']), 'finished_at': _utc(datetime.now(timezone.utc)),
         'configs': {'experiments_config': {'path': record_path(config_path, root), 'sha256': pinned['experiments_config'][1]},
                     'run_config': {'path': record_path(run_config, root), 'sha256': _digest(run_config)},
-                    **{name: {'path': record_path(path, root), 'sha256': digest} for name, (path, digest) in sub.items()}},
+                    **{name: {'path': record_path(path, root), 'sha256': digest}
+                       for name, (path, digest) in {**sub, **hybrid_pins}.items()}},
         'features': {'context_id': features.context_id, 'freeze_id': features.freeze_id,
                      'protocol_version': features.protocol_version, 'snapshot_id': as_of.snapshot_id,
                      'view_id': as_of.view_id, 'cutoff': _utc(as_of.cutoff), 'observed_through': _utc(as_of.observed_through),
@@ -295,10 +358,15 @@ def run_validation(config_path: Path) -> Path:
                      'candidates': _candidate_summary(state['candidate_counts']),
                      'profiles_seconds': state['profiles_seconds'],
                      'candidate_sets_seconds': state['candidate_sets_seconds']},
-        'seeds': data['seeds'], 'k': K, 'memory_method': MEMORY_METHOD, 'timing_note': TIMING_NOTE,
-        'definitions': DEFINITIONS,
+        'seeds': data['seeds'], 'k': K, 'memory_method': MEMORY_METHOD,
+        'timing_note': f'{TIMING_NOTE} {SHARED_BPR_NOTE}' if hybrid else TIMING_NOTE,
+        'definitions': {**DEFINITIONS, **HYBRID_DEFINITIONS} if hybrid else DEFINITIONS,
         'environment': dict(environment, bpr_num_threads=state['runs'][('bpr', data['seeds'][0])]['artifacts']['num_threads']),
         'models': models}
+    if hybrid:
+        manifest['scoring_matrix'] = [
+            {'name': name, 'run_label': 'bpr' if name == 'cf' else name, 'family': family, 'components': sorted(components)}
+            for name, (family, components) in SCORING_MATRIX.items()]
     per_user = {_run_name(label, seed): _user_rows(report, state['candidate_counts'], rows)
                 for (label, seed), (report, _, rows) in results.items()}
     # manifest.json goes last: its presence marks a complete run folder
