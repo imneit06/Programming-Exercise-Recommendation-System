@@ -1,0 +1,28 @@
+# P09 first Hybrid Validation run, values approved by the user on 2026-11-13 as ONE candidate configuration
+# (counts toward the Architecture 11.6 budget; final values are selected in P09 and locked at G3).
+# Schema 0.2: six scoring configurations, BPR trained once per seed and shared. Profiles/Content/BPR are the
+# unchanged p08-baselines-v1 files (same sha256). Validation only; no Test labels.
+schema_version: '0.2'
+run_config: configs/g2/validation_run.yaml
+profiles_config:
+  path: configs/experiments/p08-baselines-v1/profiles.yaml
+  sha256: 8891f7b09042f4882eb51e0811af92250994d90d17277859cfa513058350c0ac
+content_config:
+  path: configs/experiments/p08-baselines-v1/content.yaml
+  sha256: b6096965454e6853341a209b6652786561ed96fccb46977874c57920ec333162
+bpr_config:
+  path: configs/experiments/p08-baselines-v1/bpr.yaml
+  sha256: 22ee650844e702ebf26ef9e0780dda8172d891159623d2ee59370d46bcbffa99
+hybrid_configs:
+  cf_topics:
+    path: configs/experiments/p09-hybrid-v1/cf_topics.yaml
+    sha256: b8faeb7391a31c232ec3259064d800df32596a59145e1ff00da13ddebbee05e8
+  cf_difficulty:
+    path: configs/experiments/p09-hybrid-v1/cf_difficulty.yaml
+    sha256: ebdb55d1f1c855c6baee3c3f46ae44bdcc9bb9a0880b8308c20e2123e57eb8d6
+  cf_topics_difficulty:
+    path: configs/experiments/p09-hybrid-v1/cf_topics_difficulty.yaml
+    sha256: b903959a2bf6307fa8e1018ae4abc3b1d5fc1df04522266f6c71e41b6348085b
+seeds: [0, 1, 2]
+run_id: p09-validation-hybrid-v1
+output_root: artifacts/runs
