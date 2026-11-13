@@ -50,6 +50,7 @@ import sys
 import pers.models.base
 import pers.models.popularity
 import pers.models.content
+import pers.models.bpr
 import pers.recommendation.service
 loaded = [name for name in sys.modules if name.startswith('pers.')]
 assert not [name for name in loaded if name.startswith('pers.evaluation')], loaded

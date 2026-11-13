@@ -555,3 +555,230 @@ def test_content_config_rejects_non_mapping_files(content_view, tmp_path):
     path.write_text('- 1\n- 2\n', encoding='utf-8')
     with pytest.raises(ValueError):
         train_content(content_view, {}, path)
+
+
+
+# ---- BPR-MF baseline (P08c). Fixture hyperparameters below (factors, regularization, learning_rate, num_threads)
+# are NOT research choices; only iterations = 20 is the user's provisional value. ----
+
+BPR_POSITIVES = {('u1', '1/A'), ('u1', '1/B'), ('u2', '1/A'), ('u2', '1/B'), ('u2', '1/C'), ('u3', '1/A'),
+                 ('u4', '1/C'), ('u4', '1/F')}  # distinct train-eligible Accepted pairs of EVENTS; D/E/u6/u7 are not train
+
+
+def bpr_config(tmp_path, name='bpr-fixture.yaml', bpr=..., **changes):
+    config = dict(schema_version='0.1',
+                  bpr=dict(factors=4, regularization=0.01, learning_rate=0.05, iterations=20, num_threads=1)
+                  if bpr is ... else bpr)
+    config.update(changes)
+    path = tmp_path / name
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    return path
+
+
+def bpr_bundle(view, tmp_path, seed=7, **kwargs):
+    from pers.models.bpr import train_bpr
+    return train_bpr(view, bpr_config(tmp_path), seed, **kwargs)
+
+
+def test_bpr_binary_input_ignores_repeated_ac(view):
+    from pers.models.bpr import _interaction_matrix
+    matrix, user_index, item_index = _interaction_matrix(view)
+    assert set(user_index) == {'u1', 'u2', 'u3', 'u4'}  # u6/u7 only have VIRTUAL activity; u5 has none
+    assert set(item_index) == {'1/A', '1/B', '1/C', '1/F'}  # D/E were solved only by non-train events
+    assert matrix.shape == (4, 4) and matrix.nnz == len(BPR_POSITIVES) == 8
+    assert set(matrix.data.tolist()) == {1.0}  # u1 solved 1/A twice: still weight 1
+    pairs = {(user, item) for user, row in user_index.items() for item, col in item_index.items() if matrix[row, col]}
+    assert pairs == BPR_POSITIVES  # u1's WRONG_ANSWER on 1/C is not a positive
+    assert sorted(user_index.values()) == [0, 1, 2, 3] and sorted(item_index.values()) == [0, 1, 2, 3]
+
+
+def test_future_labels_do_not_filter_training_negatives(view, make_as_of, tmp_path):
+    import inspect
+    from pers.models.bpr import train_bpr
+    assert list(inspect.signature(train_bpr).parameters) == ['as_of', 'config_path', 'seed', 'model_id', 'fallback']
+    bundle = bpr_bundle(view, tmp_path)
+    assert bundle.artifacts['verify_negative_samples'] is True  # negatives: the backend's own sampling over train
+    assert set(bundle.artifacts['item_index']) == {'1/A', '1/B', '1/C', '1/F'}  # nothing outside the as-of events
+    later = make_as_of(EVENTS + [('u3', '1/D', 'OK', '2025-02-01', True)], PROBLEMS, view_id='view-with-future')
+    with pytest.raises(ValueError, match='future event'):
+        train_bpr(later, bpr_config(tmp_path), 7)  # a later Accepted is refused, never used or excluded
+
+
+def test_cold_item_uses_declared_floor_not_random_factors(view, tmp_path):
+    ids = ['1/C', '1/D', '1/E', '1/F']  # u1's candidates: C, F warm; D, E have no train positive
+    for seed in (1, 2):
+        scores = bpr_bundle(view, tmp_path, seed=seed).scorer.score('u1', ids)
+        warm = {pid: score for pid, (score, source) in scores.items() if source == 'bpr'}
+        assert set(warm) == {'1/C', '1/F'}
+        assert scores['1/D'] == scores['1/E'] == (min(warm.values()) - 1.0, 'cold_item')
+        assert all(scores[pid][0] < score for pid in ('1/D', '1/E') for score in warm.values())
+    assert bpr_bundle(view, tmp_path).scorer.score('u1', ['1/D', '1/E']) == {
+        '1/D': (0.0, 'cold_item'), '1/E': (0.0, 'cold_item')}  # no warm candidate for this user: floor 0.0
+
+
+def test_bpr_warm_scores_are_the_dot_product_of_stored_factors(view, tmp_path):
+    import numpy as np
+    bundle = bpr_bundle(view, tmp_path)
+    scorer = bundle.scorer
+    user_index, item_index = bundle.artifacts['user_index'], bundle.artifacts['item_index']
+    scores = scorer.score('u2', ['1/A', '1/F', '1/D'])
+    for pid in ('1/A', '1/F'):
+        expected = float(np.dot(scorer.user_factors[user_index['u2']], scorer.item_factors[item_index[pid]]))
+        assert scores[pid] == (pytest.approx(expected), 'bpr')
+    assert scorer.user_factors.shape[0] == 4 and scorer.item_factors.shape[0] == 4
+    assert scorer.user_factors.shape[1] == scorer.item_factors.shape[1]  # backend layout incl. its bias column
+
+
+def test_known_user_without_embedding_uses_flagged_content_fallback(view, tmp_path):
+    from pers.models.content import train_content
+    from pers.recommendation.service import recommend
+    content = train_content(view, {'u6': content_profile('u6')}, content_config(tmp_path))
+    bundle = bpr_bundle(view, tmp_path, fallback=content.scorer)
+    ids = ['1/A', '1/B', '1/C', '1/F']  # u6 solved D and E (VIRTUAL): not candidates; u6 has no train positive
+    inner = content.scorer.score('u6', ids)
+    assert bundle.scorer.score('u6', ids) == {pid: (score, 'user_fallback_' + source)
+                                             for pid, (score, source) in inner.items()}
+    result = recommend(request('u6', model_id='bpr'), bundle, view)
+    assert {i.problem_id for i in result.ranked.items} == set(ids)  # Accepted-at-cutoff problems stay excluded
+    assert all(i.score_source.startswith('user_fallback_content') for i in result.ranked.items)
+    assert result.fallback_flags == tuple(sorted({i.score_source for i in result.ranked.items}))
+    assert bundle.scorer.score('u1', ['1/C'])['1/C'][1] == 'bpr'  # a user with an embedding never uses the fallback
+
+
+def test_user_without_embedding_and_no_fallback_is_missing_not_zero(view, tmp_path):
+    from pers.recommendation.service import recommend
+    bundle = bpr_bundle(view, tmp_path)
+    assert bundle.scorer.score('u6', ['1/A', '1/D']) == {'1/A': (None, 'user_no_embedding'),
+                                                       '1/D': (None, 'user_no_embedding')}
+    result = recommend(request('u6', model_id='bpr'), bundle, view)
+    assert [(i.problem_id, i.score) for i in result.ranked.items] == [
+        ('1/A', None), ('1/B', None), ('1/C', None), ('1/F', None)]
+    assert result.fallback_flags == ('missing_score', 'user_no_embedding')
+
+
+def test_bpr_scorer_contract_and_immutable_bundle(view, tmp_path):
+    from types import MappingProxyType
+    bundle = bpr_bundle(view, tmp_path)
+    scorer = bundle.scorer
+    ids = ['1/F', '1/D', '1/A', '1/C']
+    first = scorer.score('u3', ids)
+    assert set(first) == set(ids) and len(first) == len(ids)
+    assert all(type(score) is float for score, _ in first.values())
+    assert scorer.score('u3', ids) == first  # no state mutated by scoring
+    assert scorer.score('u3', []) == {}
+    assert scorer.score('u3', ['9/NEVER-SEEN']) == {'9/NEVER-SEEN': (0.0, 'cold_item')}  # unknown to the matrix: cold
+    assert (bundle.model_id, bundle.family, bundle.primary_source) == ('bpr', 'bpr', 'bpr')
+    assert (bundle.view_id, bundle.snapshot_id, bundle.cutoff) == (view.view_id, view.snapshot_id, CUTOFF)
+    for name in ('user_index', 'item_index'):
+        assert isinstance(bundle.artifacts[name], MappingProxyType)
+        with pytest.raises(TypeError):
+            bundle.artifacts[name]['x'] = 0
+    with pytest.raises(TypeError):
+        bundle.artifacts['seed'] = 1
+    for factors in (scorer.user_factors, scorer.item_factors):
+        with pytest.raises(ValueError):
+            factors[0, 0] = 0.0  # read-only arrays
+    with pytest.raises(AttributeError):
+        scorer.user_factors = None  # frozen
+    assert bpr_bundle(view, tmp_path, model_id='bpr-x').model_id == 'bpr-x'
+
+
+def test_bpr_bundle_records_config_seed_backend_and_matrix(view, tmp_path):
+    import implicit
+    bundle = bpr_bundle(view, tmp_path, seed=11)
+    artifacts = bundle.artifacts
+    assert dict(artifacts['bpr']) == dict(factors=4, regularization=0.01, learning_rate=0.05, iterations=20,
+                                         num_threads=1)
+    assert (artifacts['seed'], artifacts['num_threads'], artifacts['implicit_version']) == (11, 1, implicit.__version__)
+    assert (artifacts['matrix_shape'], artifacts['matrix_nnz']) == ((4, 4), 8)
+    assert artifacts['verify_negative_samples'] is True
+    assert dict(artifacts['user_index']).keys() == {'u1', 'u2', 'u3', 'u4'}
+
+
+def test_bpr_same_seed_and_one_thread_gives_identical_scores(view, tmp_path):
+    ids = ['1/A', '1/B', '1/C', '1/F']
+    first = bpr_bundle(view, tmp_path, seed=5).scorer.score('u2', ids)
+    assert bpr_bundle(view, tmp_path, seed=5).scorer.score('u2', ids) == first
+    assert bpr_bundle(view, tmp_path, seed=6).scorer.score('u2', ids) != first  # the seed is actually used
+
+
+def test_bpr_rejects_a_non_as_of_input_and_bad_seeds(view, tmp_path):
+    from pers.models.bpr import train_bpr
+    with pytest.raises(ValueError):
+        train_bpr('labels', bpr_config(tmp_path), 7)
+    for seed in (True, 1.5, '1', None, -1):
+        with pytest.raises(ValueError, match='seed'):
+            train_bpr(view, bpr_config(tmp_path), seed)
+
+
+@pytest.mark.parametrize('change', [
+    dict(schema_version='0.2'),
+    dict(extra_block=1),
+    dict(bpr=None),
+    dict(bpr=[4]),
+    dict(bpr=dict(factors=4, regularization=0.01, learning_rate=0.05, iterations=20)),
+    dict(bpr=dict(factors=4, regularization=0.01, learning_rate=0.05, iterations=20, num_threads=1, extra=1)),
+    dict(bpr=dict(regularization=0.01, learning_rate=0.05, iterations=20, num_threads=1)),
+    dict(bpr=dict(factors=4, regularization=0.01, learning_rate=0.05, num_threads=1)),  # iterations has no default
+    dict(bpr=dict(factors=0, regularization=0.01, learning_rate=0.05, iterations=20, num_threads=1)),
+    dict(bpr=dict(factors=4.0, regularization=0.01, learning_rate=0.05, iterations=20, num_threads=1)),
+    dict(bpr=dict(factors=True, regularization=0.01, learning_rate=0.05, iterations=20, num_threads=1)),
+    dict(bpr=dict(factors=4, regularization=0.01, learning_rate=0.05, iterations=0, num_threads=1)),
+    dict(bpr=dict(factors=4, regularization=0.01, learning_rate=0.05, iterations=True, num_threads=1)),
+    dict(bpr=dict(factors=4, regularization=0.01, learning_rate=0.05, iterations=20, num_threads=0)),
+    dict(bpr=dict(factors=4, regularization=0.01, learning_rate=0.05, iterations=20, num_threads=-1)),
+    dict(bpr=dict(factors=4, regularization=0.0, learning_rate=0.05, iterations=20, num_threads=1)),
+    dict(bpr=dict(factors=4, regularization=-0.01, learning_rate=0.05, iterations=20, num_threads=1)),
+    dict(bpr=dict(factors=4, regularization=float('nan'), learning_rate=0.05, iterations=20, num_threads=1)),
+    dict(bpr=dict(factors=4, regularization=0.01, learning_rate=float('inf'), iterations=20, num_threads=1)),
+    dict(bpr=dict(factors=4, regularization=0.01, learning_rate=0, iterations=20, num_threads=1)),
+    dict(bpr=dict(factors=4, regularization=True, learning_rate=0.05, iterations=20, num_threads=1)),
+    dict(bpr=dict(factors=4, regularization='0.01', learning_rate=0.05, iterations=20, num_threads=1)),
+])
+def test_bpr_config_fails_closed(view, tmp_path, change):
+    from pers.models.bpr import train_bpr
+    with pytest.raises(ValueError):
+        train_bpr(view, bpr_config(tmp_path, **change), 7)
+
+
+@pytest.mark.parametrize('drop', ['schema_version', 'bpr'])
+def test_bpr_config_requires_every_top_level_key(view, tmp_path, drop):
+    from pers.models.bpr import train_bpr
+    path = bpr_config(tmp_path)
+    config = yaml.safe_load(path.read_text(encoding='utf-8'))
+    del config[drop]
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    with pytest.raises(ValueError):
+        train_bpr(view, path, 7)
+
+
+def test_bpr_config_rejects_non_mapping_files(view, tmp_path):
+    from pers.models.bpr import train_bpr
+    path = tmp_path / 'list-fixture.yaml'
+    path.write_text('- 1\n- 2\n', encoding='utf-8')
+    with pytest.raises(ValueError):
+        train_bpr(view, path, 7)
+
+
+def test_bpr_ranks_through_recommend_many_and_feeds_the_evaluator(view, tmp_path):
+    from pers.core.contracts import LabelSet
+    from pers.evaluation.metrics import evaluate
+    from pers.recommendation.service import recommend_many
+    bundle = bpr_bundle(view, tmp_path)
+    requests = [request('u1', k=3, filters={'rating_min': 1000}, model_id='bpr'), request('u5', k=10, model_id='bpr'),
+                request('u4', k=2, model_id='bpr')]
+    results = recommend_many(requests, bundle, view)
+    assert results == recommend_many(requests, bundle, view)
+    items = results[0].ranked.items
+    ids = [item.problem_id for item in items]
+    assert len(ids) == len(set(ids)) <= 3 and not {'1/A', '1/B'} & set(ids)  # u1 already solved A, B
+    assert all(item.rating >= 1000 for item in items)
+    warm = [item.problem_id for item in items if item.score_source == 'bpr']
+    assert ids[:len(warm)] == warm and set(warm) <= {'1/C', '1/F'}  # cold D/E (floor) only ever below warm C/F
+    assert {item.score_source for item in items[len(warm):]} <= {'cold_item'}
+    assert {i.score_source for i in results[1].ranked.items} == {'user_no_embedding'}  # u5: no train positive, no fallback
+    assert results[1].fallback_flags == ('missing_score', 'user_no_embedding')
+    labels = LabelSet('label-u4', results[2].ranked.candidate_set_id, 'u4', CUTOFF,
+                      datetime(2025, 3, 1, tzinfo=timezone.utc), ('1/B',), (), {})
+    report = evaluate([results[2].ranked], [labels], {'u4': content_profile('u4')}, content_config(tmp_path))
+    assert report.users[0].list_length == 2 and report.users[0].positives == 1
