@@ -1,0 +1,11 @@
+# P08 first Validation run, values approved by the user on 2026-11-13 as ONE candidate configuration
+# (counts toward the Architecture 11.6 budget; final values are selected in P09 and locked at G3).
+# challenge_band must equal the one in profiles.yaml (Architecture 11.3; the runner checks it).
+schema_version: '0.1'
+challenge_band:
+  delta_low: 0
+  delta_high: 200
+content:
+  weight_topic: 0.5
+  weight_difficulty: 0.5
+  tau: 100

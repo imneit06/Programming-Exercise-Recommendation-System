@@ -1,0 +1,17 @@
+# P08 first Validation run, values approved by the user on 2026-11-13 as ONE candidate configuration
+# (counts toward the Architecture 11.6 budget; final values are selected in P09 and locked at G3).
+# quantile/window/min_evidence are grid points of 11.6 row 1; quantile_method, skill_smoothing_strength and
+# tag_min_evidence are outside the grid (sensitivity in P09). challenge_band [0, 200] is a pre-declared CANDIDATE
+# band stated before seeing the Gap curve, not a selected band.
+schema_version: '0.1'
+estimator:
+  estimator_version: quantile-p08-baselines-v1
+  quantile: 0.8
+  window: all
+  min_evidence: 5
+  quantile_method: linear
+  skill_smoothing_strength: 5
+  tag_min_evidence: 2.0
+challenge_band:
+  delta_low: 0
+  delta_high: 200

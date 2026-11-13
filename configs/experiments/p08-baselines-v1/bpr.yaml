@@ -1,0 +1,10 @@
+# P08 first Validation run, values approved by the user on 2026-11-13 as ONE candidate configuration
+# (counts toward the Architecture 11.6 budget; final values are selected in P09 and locked at G3).
+# factors/regularization/learning_rate are grid points of 11.6 row 1; iterations = 20 approved 2026-11-13.
+schema_version: '0.1'
+bpr:
+  factors: 64
+  regularization: 0.01
+  learning_rate: 0.05
+  iterations: 20
+  num_threads: 1
