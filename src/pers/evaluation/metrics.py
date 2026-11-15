@@ -10,10 +10,10 @@ from typing import Mapping, Sequence
 import numpy as np
 import yaml
 
-from pers.core.contracts import EvaluationReport, LabelSet, RankedList, UserEvaluation, UserProfile
+from pers.core.contracts import MAX_RECOMMENDATIONS, EvaluationReport, LabelSet, RankedList, UserEvaluation, UserProfile
 from pers.profiles import effective_proficiency
 
-K = 10
+K = MAX_RECOMMENDATIONS
 GAP_QUANTILES = (0.1, 0.25, 0.5, 0.75, 0.9)  # reporting levels only; numpy default (linear) method
 
 

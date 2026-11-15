@@ -43,6 +43,7 @@ def _sha(data: bytes) -> str:
 
 @dataclass(frozen=True)
 class PilotConfig:
+    MAX_SAMPLE_SIZE = 300  # expansion adapter overrides the cap; legacy configs stay unchanged
     run_id: str
     output_root: Path
     seed: int
@@ -73,8 +74,8 @@ class PilotConfig:
                 raise ValueError(f"{name} must be finite and positive")
         if self.min_interval_seconds < 2 or self.overlap >= self.page_size:
             raise ValueError("interval must be >= 2 seconds and 0 < overlap < page_size")
-        if self.sample_size > 300 or self.max_scans < 2:
-            raise ValueError("sample_size must be <=300 and max_scans >=2")
+        if self.sample_size > self.MAX_SAMPLE_SIZE or self.max_scans < 2:
+            raise ValueError(f"sample_size must be <={self.MAX_SAMPLE_SIZE} and max_scans >=2")
 
     @classmethod
     def from_path(cls, path: Path) -> "PilotConfig":
@@ -370,6 +371,20 @@ class Collector:
                                   "https://codeforces.com/apiHelp/objects"],
         }
 
+    def _collect_user(self, handle: str) -> None:
+        rating = self.request("user.rating", {"handle": handle}, cache=True)
+        if not isinstance(rating, list):
+            raise CollectionError("invalid rating history schema")
+        state = self.scan_user(handle)
+        if state["status"] != "complete":
+            raise CollectionError(f"{handle}: history not verified complete")
+
+    def _completion_status(self) -> str:
+        return "complete"
+
+    def _publication_details(self) -> dict:
+        return {}
+
     def run(self) -> RawManifest:
         lock = self.run_dir / "writer.lock"
         try:
@@ -392,13 +407,8 @@ class Collector:
                 if not isinstance(catalog, dict) or not isinstance(catalog.get("problems"), list) or not isinstance(contests, list):
                     raise CollectionError("invalid catalog/contest schema")
                 for handle in handles:
-                    rating = self.request("user.rating", {"handle": handle}, cache=True)
-                    if not isinstance(rating, list):
-                        raise CollectionError("invalid rating history schema")
-                    state = self.scan_user(handle)
-                    if state["status"] != "complete":
-                        raise CollectionError(f"{handle}: history not verified complete; stopped before further users")
-                self.checkpoint["status"] = "complete"
+                    self._collect_user(handle)
+                self.checkpoint["status"] = self._completion_status()
             except (CollectionError, KeyboardInterrupt) as error:
                 self.checkpoint["status"] = "partial" if self.checkpoint["requests"] else "failed"
                 self.checkpoint["errors"].append({"at": _utc(), "message": str(error) or "interrupted"})
@@ -420,6 +430,7 @@ class Collector:
                                 "max_requests is cumulative; max_elapsed_seconds is per invocation",
                                 "no training, evaluation, source code or statement collection"],
             }
+            report.update(self._publication_details())
             with path.open("xb") as output:
                 output.write(_json_bytes(report))
             self.checkpoint["latest_manifest"] = path.name

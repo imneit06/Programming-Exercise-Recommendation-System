@@ -2,7 +2,7 @@
 
 - Phiên bản: **0.12**; cập nhật tiến độ 09/11/2026.
 - Mục tiêu: pipeline offline, ba Baseline, Difficulty-aware Hybrid/ablation, evaluation tái lập và demo React + Vite từ bundle chuẩn bị trước trong khung **6–7 tuần có điều kiện**.
-- Cơ sở: [PRD v0.5](PRD.md), [Architecture v0.7](ARCHITECTURE.md), [References v0.13](REFERENCES.md), [AGENTS.md](../AGENTS.md).
+- Cơ sở: [PRD v0.5](PRD.md), [Architecture v0.7](ARCHITECTURE.md), [References v0.14](REFERENCES.md), [AGENTS.md](../AGENTS.md).
 
 **Thay đổi v0.12:** tách checklist P01–P13 thành 8 file trong `docs/phases/`; giữ nguyên phạm vi, phụ thuộc, checkbox và G1–G4. PLAN chỉ điều phối tổng thể. Lịch sử sửa tài liệu tra bằng Git; bằng chứng chạy nằm trong artifacts, không chép toàn bộ vào PLAN.
 
@@ -12,13 +12,33 @@
 
 **Tiếp theo:** P09 (Hybrid, ablation, chọn tham số trên Validation). P07–P08 đã hiện thực và ba Baseline đã chạy Validation lần 1 với một cấu hình ứng viên ngày 13/11/2026, xem [Phase 4](phases/PHASE-04.md#handoff-p08). Tích hợp consumers thật vào guarded Validation runner; Proficiency/band/config/analysis plan khóa tại G3 trước mở Test. Không crawl bổ sung hoặc chọn tham số bằng Test từ phê duyệt G2 này.
 
+**Bổ sung Validation — 14/11/2026:** người dùng duyệt đánh giá thêm Attempted trên rankings train AC đã có, giữ Solved/protocol chính. Đã có 4.531 nhãn/267 user và đối chiếu với Solved trên user chung; báo cáo/kiểm chứng tại [Phase 5](phases/PHASE-05.md#5-trạng-thái-bàn-giao-và-bước-tiếp-theo). Không train lại, mở Test hoặc đánh dấu hoàn thành P09/G3.
+
+**Chẩn đoán BPR — 14/11/2026:** người dùng đã chạy `p08-bpr-reproduction-v1` có lưu factors/full scores và rank nhãn Solved trên toàn bộ candidates; tái lập top 10 và metrics P08 khớp cả ba seed, factors hữu hạn. Khoảng 44% cặp nhãn nằm sau hạng 1.000; trung vị hạng nhãn 686–720. Bằng chứng và giới hạn tại [Phase 5](phases/PHASE-05.md#5-trạng-thái-bàn-giao-và-bước-tiếp-theo); chưa kết luận hội tụ/nguyên nhân dữ liệu, không hoàn thành P09/G3.
+
+**Đối chiếu rank–support — 14/11/2026:** đã ghép các JSON audit sẵn có, không train/quét dataset. Bài ít tương tác thường xếp thấp, nhưng 61% lỗi sau hạng 1.000 vẫn ở item có ≥20 user AC; nhóm user ≥200 AC/item ≥100 user AC vẫn có 46–49% nhãn sau hạng 1.000. Phân tích mô tả bổ sung và giới hạn tại Phase 5; bước tiếp theo đề xuất là chọn cấu hình BPR theo lưới Validation đã khai báo, chưa tuning thêm hoặc hoàn thành P09/G3.
+
+**P09 đang làm — 14/11/2026:** đã tiếp nhận grid 12 điểm × 3 seed, 33 lượt train mới/3 reuse trên bộ 1.000. Ứng viên CF được chọn là 128 factors/regularization 0,01/learning rate 0,05 (20 epochs), mean NDCG 0,05851203 so với mốc 0,05643929; cải thiện mô tả +3,67% trên Validation, chưa là bằng chứng Test. Báo cáo/provenance và giới hạn tại [Phase 5](phases/PHASE-05.md#5-trạng-thái-bàn-giao-và-bước-tiếp-theo). Estimator/band/Hybrid/ablation, analysis plan và khóa G3 vẫn còn lại.
+
+**P09 Proficiency — 15/11/2026:** người dùng chạy xong 16 estimator, chưa mở nhãn Validation/Test. Đề xuất `q09-all-n5` để review trước stage band: rho 0,729274 trên 868 user chung, kém đỉnh 0,004381 trong epsilon 0,01 đã duyệt; phủ 951 user, P90 LOO hữu hạn 20. Bằng chứng, shortlist và trade-off tại [review estimator](phases/PHASE-05.md#proficiency-estimator-candidate). Chưa chạy curve/chọn band, Hybrid/ablation và G3 giữ đang làm.
+
+**P09 band — 15/11/2026:** người dùng đã chọn q09-all-n5 và chạy xong curve Validation; proposal **[0,400]** theo nửa đỉnh macro không âm, peak có 951 user. CF cố định có mean Band Ratio 28,92%; dịch band ±100 thay thành 48,39%/16,62%, cần giữ giới hạn độ nhạy khi review. NDCG/Recall giữ nguyên, chưa chạy Hybrid hoặc mở Test. [Bằng chứng và proposal chờ review](phases/PHASE-05.md#proficiency-band-candidate); G3 chưa hoàn tất.
+
+**P09 Hybrid chuẩn bị — 15/11/2026:** người dùng đã đồng ý q09-all-n5 + band [0,400]. Đã hiện thực/kiểm chứng scorer và runner hai stage full Hybrid → review transform → ablation, reuse factors ba seed. Regression 256 pass, thêm 22 Hybrid tests pass sau hoàn thiện provenance; [bằng chứng/lệnh chạy](phases/PHASE-05.md#hybrid-grid-preparation). Chưa chạy grid thật hoặc chọn weights/transform/tau; Test và G3 giữ nguyên trạng thái.
+
+**P09 Hybrid kết quả — 15/11/2026:** grid thật complete 288 config/818 lượt, 18 phút 31 giây, không train mới BPR. Đề xuất min–max cho ablation, chưa duyệt transform/weights/tau cuối: điểm NDCG lớn nhất 0,06115786 có Topics weight0, Recall thấp hơn CF; điểm đủ ba thành phần 0,06065734/Band Ratio51,48%. [Trade-off, seed sensitivity và giới hạn](phases/PHASE-05.md#hybrid-transform-candidate); ablation/warm/fallback/bootstrap/G3 còn mở, chưa đọc Test.
+
+**P09 ablation — 15/11/2026:** người dùng chọn min–max, run 35 config/103 lượt complete trong 6 phút 32 giây; 35 seed-report groups khớp các điểm/control trong grid trước. [Tổng hợp đủ sáu nhánh](phases/PHASE-05.md#validation-comparison-review): Topics chưa cải thiện trong grid; Difficulty có mean NDCG/Band Ratio cao hơn CF nhưng Recall thấp hơn, điểm Hybrid tối đa NDCG có beta0. Derived report giữ cả điểm có trọng số dương. Chưa chọn config/trade-off cuối; warm/fallback, sensitivity/analysis plan và G3 còn mở, Test chưa dùng.
+
+**Mở rộng raw độc lập — người dùng đồng ý 14/11/2026:** mục tiêu 5.000 handle tổng cộng, bổ sung 4.000 qua 8 batch 500 với nguồn contest trước cutoff và loại known handles. Người dùng đã khởi động batch 1, chưa tiếp nhận manifest hoàn tất; không sửa bộ 1.000/G2 cũ hoặc ghép dữ liệu mới vào grid đã chạy. Nguồn, trần thời gian/request, kiểm chứng và điều kiện review ở [Phase 3](phases/PHASE-03.md#1-mục-tiêu-và-điều-kiện-bắt-đầu), [lệnh chạy](../configs/README.md#cf5000-expansion). Dataset mở rộng chưa có Gate PASS.
+
 ### 1.1. Cách dùng bộ kế hoạch
 
 - Xem bảng dưới để chọn Phase, rồi đọc checklist tại file Phase tương ứng. Mỗi Pxx chỉ có một checklist chính.
 - PRD là nguồn yêu cầu; Architecture là nguồn thiết kế/policy; Phase mô tả cách thực hiện và kiểm chứng. Nếu có mâu thuẫn ảnh hưởng dữ liệu/mô hình/protocol, đưa ra review trước phần phụ thuộc.
 - Bố trí `src`/`tests` đã được nhóm lại ngày 09/11/2026 theo [Architecture §4](ARCHITECTURE.md#source-layout). Đường dẫn code/test trong file Phase theo checkout hiện hành; lệnh/hash trong bằng chứng lịch sử theo layout tại thời điểm chạy, được bảo toàn ở `artifacts/maintenance/source-layout-before-v1/` khi cần đối chiếu G2.
 - `configs/` đã chia nhóm hiện hành/lịch sử; dữ liệu cũ lưu lossless trong `data/archive/`. Khi tái lập run cũ cần khôi phục đường dẫn theo [config index](../configs/README.md) và [data index](../data/README.md); không sửa manifests cũ hoặc tự chạy config trong archive.
-- Artifacts hiện chia `runs/reviews/maintenance/archive`; tra [artifact index](../artifacts/README.md) và mapping cục bộ trước khi replay các đường dẫn lịch sử. Kết quả/metadata đang được pipeline dùng giữ tại chỗ, không suy tiến độ nghiên cứu hoặc Gate từ thao tác tổ chức này.
+- Artifacts hiện chia `runs/reviews/maintenance/archive`; tra [artifact index](../artifacts/README.md) và mapping cục bộ trước khi replay các đường dẫn lịch sử. Báo cáo và kết quả phân tích P08 chuyển sang [output](../output/README.md), mapping/checksums tại `output/relocations.json`; manifests và đầu vào Baselines đang được audit đọc giữ tại chỗ. Không suy tiến độ nghiên cứu hoặc Gate từ thao tác tổ chức này.
 - Trạng thái Phase: **Chưa bắt đầu → Đang làm → Chờ review → Hoàn thành**. Chỉ đổi checkbox khi có bằng chứng; không suy hoàn thành từ tuần dự kiến.
 - Khi triển khai dùng TDD cho logic domain theo AGENTS; kiểm chứng phù hợp cho tài liệu/cấu hình. Dùng skill `superpowers:executing-plans` cho gói đã được giao; duyệt tài liệu không tự cho phép code/crawl/thực nghiệm hay commit/push.
 - File Phase giữ checklist, kết luận bàn giao và run IDs/đường dẫn; artifacts giữ log, counts, hashes và báo cáo đầy đủ. Raw, handle mapping và artifacts lớn tiếp tục ngoài Git. Không thêm công cụ tracking hoặc tài liệu nhật ký riêng.
@@ -33,7 +53,7 @@
 | <a id="phase-2"></a>[2](phases/PHASE-02.md) | Pilot và tính khả thi — P02–P05 | Bắt đầu tuần 1, có thể tiếp sang tuần 2 | Smoke Test 10–20 user → kiểm tra temporal trên mẫu nhỏ → pilot 50–100 user, EDA/audit/coverage; G1 review bước thu thập tiếp, không mặc định Gate PASS | G1 đã review/duyệt thu tiếp có điều kiện; follow-up nguồn cùng cutoff còn theo dõi |
 | <a id="phase-3"></a>[3](phases/PHASE-03.md) | Dataset chính và protocol — P06 | Mục tiêu tuần 2, theo kết quả G1 | Thu thập theo phạm vi được duyệt; G2 review dataset/protocol và Gate PASS trước khi sang thực nghiệm chính | Hoàn thành: G2 đã duyệt, Gate PASS, protocol/dataset đã khóa và run inputs đã kiểm chứng |
 | <a id="phase-4"></a>[4](phases/PHASE-04.md) | Profiles, evaluator và Baselines — P07–P08 | Tuần 3 | Metrics đúng trên fixture; ba Baseline chạy Validation cùng protocol | Hoàn thành 13/11/2026 (P07–P08 đã hiện thực; Validation lần 1 với cấu hình ứng viên xong; tham số khóa ở P09/G3) |
-| <a id="phase-5"></a>[5](phases/PHASE-05.md) | Hybrid, ablation và khóa cấu hình — P09 | Tuần 4 | Sáu cấu hình scoring, phân tích Validation Proficiency/band và warm/fallback, trade-off và cấu hình/analysis plan đã khóa; G3 | Chưa bắt đầu |
+| <a id="phase-5"></a>[5](phases/PHASE-05.md) | Hybrid, ablation và khóa cấu hình — P09 | Tuần 4 | Sáu cấu hình scoring, phân tích Validation Proficiency/band và warm/fallback, trade-off và cấu hình/analysis plan đã khóa; G3 | Đang làm: đã chọn ứng viên CF 128/0,01/0,05 trên grid Validation; Proficiency/band, Hybrid/ablation và G3 chưa hoàn tất |
 | <a id="phase-6"></a>[6](phases/PHASE-06.md) | Test và phân tích kết quả — P10 | Tuần 5 | Kết quả Test theo plan đã khóa, phân tích warm/fallback, seed/bootstrap, giới hạn và artifacts tái lập | Chưa bắt đầu |
 | <a id="phase-7"></a>[7](phases/PHASE-07.md) | Bundle, API và demo React + Vite — P11–P12 | Chuẩn bị sau Phase 4; nghiệm thu tuần 5 | Demo đã build dùng bundle thật, API localhost và fallback đúng khi ngắt Internet | Chưa bắt đầu |
 | <a id="phase-8"></a>[8](phases/PHASE-08.md) | Hoàn thiện và bàn giao — P13 | Viết dần từ tuần 1; hoàn tất tuần 6 | Báo cáo, slide, hướng dẫn tái lập/demo; G4. Paper theo điều kiện đã xác nhận | Chưa bắt đầu |

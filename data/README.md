@@ -2,6 +2,10 @@
 
 **Dataset chính:** `cf1000-historical-v1` — 1.000 users, G2 đã duyệt, Gate PASS. Dữ liệu nằm cục bộ; Git chỉ theo dõi README này.
 
+**Raw bổ sung:** `cf5000-expansion-v1` — đã thu xong 4.000 handle mới trong 8 batch ngày 15/11/2026, cộng bộ cũ là 5.000 handle raw. Chưa normalize/audit hoặc duyệt dataset mở rộng; không thay dataset G2 hiện tại.
+
+Đã chuẩn bị [recipes chuẩn hóa tám batch](../configs/datasets/cf5000-expansion-v1/README.md); chưa chạy trên dữ liệu thật. Output dự kiến là `processed/p06-cf5000-b01-normalized-v1/` đến `p06-cf5000-b08-normalized-v1/`, giữ riêng bộ cũ trước audit/gộp.
+
 ## Bắt đầu ở đâu?
 
 | Bạn cần | Mở đường dẫn này |
@@ -9,6 +13,8 @@
 | Xem dataset nào đã được khóa và các nguồn liên quan | [frozen/cf1000-historical-v1/manifest.json](frozen/cf1000-historical-v1/manifest.json) |
 | Làm profiles và mô hình cho Validation | [splits/p06-g2-train-asof-v1/](splits/p06-g2-train-asof-v1/) — lịch sử trước 01/05/2025 |
 | Tra dữ liệu đã normalize để audit/xử lý dữ liệu | [processed/p06-external1000-normalized-v1/](processed/p06-external1000-normalized-v1/) — chứa cả lịch sử sau cutoff, không cấp trực tiếp cho trainer |
+| Xem raw mở rộng và trạng thái hoàn tất | [Báo cáo queue cuối](raw/cf5000-expansion-v1/queue-summary-f2b4257d105d418c916a7f9637b14efc.json) — 4.000 complete, không partial/chưa xử lý |
+| Tra kế hoạch chọn cohort mở rộng | `collection-plans/cf5000-expansion-v1/` — private plan và manifest; không đưa handles vào Git |
 
 Các run chính phải dùng feature loader/guarded runner qua [config Validation](../configs/g2/validation_run.yaml), không tự đọc toàn bộ normalized history để tạo feature. Candidates và nhãn Validation nằm ở `artifacts/runs/p06-g2-validation-practice-v1/`.
 
@@ -18,6 +24,8 @@ Các run chính phải dùng feature loader/guarded runner qua [config Validatio
 
 ```text
 data/
+├── collection-plans/   # Kế hoạch cohort bổ sung, private và ghim nguồn/config
+├── raw/                # Raw mới: 8 batch cf5000-expansion-v1, checkpoint và queue log
 ├── frozen/             # Bản khóa chính thức; bắt đầu đọc từ đây
 ├── splits/             # Views lịch sử trước cutoff cho pipeline
 ├── processed/          # Snapshot Parquet đã normalize, phục vụ dựng views/audit
@@ -33,6 +41,8 @@ data/
 | `external/archives/drive-download-20261105T091505Z-1-001.zip` | ZIP bàn giao gốc; chứa đủ bytes để khôi phục các bản giải nén đã gỡ |
 | `protocol-drafts/g2-v1/` | Hai file cohort/policy đã duyệt. Tên thư mục là lịch sử; nguồn này vẫn được recipe/frozen manifest ghim, nên không xóa dù đã có bản sao trong frozen |
 | `archive/legacy-pre-g2-v1.zip` | Raw/splits/processed cũ của smoke, pilot và đợt thu gián đoạn; giữ để tái lập bằng chứng lịch sử |
+| `raw/cf5000-expansion-v1/` | Tám batch đã complete, responses/checkpoints/manifests và log/summary queue. Summary stopped cũ là lịch sử dừng/resume, không phải lỗi còn tồn tại trong lần hoàn tất |
+| `collection-plans/cf5000-expansion-v1/` | Cohort đã chọn và nguồn/config/code hashes; giữ cùng raw để audit trước khi tích hợp |
 
 ## Những gì đã dọn
 

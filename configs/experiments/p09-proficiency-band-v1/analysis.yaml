@@ -1,0 +1,19 @@
+# P09 thresholds approved by the user on 2026-11-15 before the first real-data run.
+# This approves the selection rules, not an estimator/band or G3 completion.
+schema_version: '0.1'
+run_id: p09-proficiency-band-v1
+output_root: output/validation/proficiency-band
+run_config:
+  path: configs/g2/validation_run.yaml
+  sha256: a301b709e0ae331553bba5db2db59a68092e02198bcaa19f1fe0e1de8bb3c5be
+reference_profiles:
+  path: configs/experiments/p08-baselines-v1/profiles.yaml
+  sha256: 8891f7b09042f4882eb51e0811af92250994d90d17277859cfa513058350c0ac
+ranking_manifest:
+  path: output/validation/bpr-selection/p09-bpr-grid-v1/manifest.json
+  sha256: 42b5450a53f4a7ac2555e141614a989946b1c7bc72537acbf7cc5e091b73d74f
+decision_policy:
+  status: approved
+  review_reference: docs/phases/PHASE-05.md#proficiency-thresholds-approved
+  spearman_epsilon: 0.01
+  band_peak_fraction: 0.5

@@ -1,8 +1,8 @@
 # References — Programming Exercise Recommendation System
 
-- **Phiên bản:** 0.13 — ghi Wayback snapshot và archive Denk là nguồn dữ liệu của evidence policy v1.
-- **Cập nhật:** 25/10/2026. Bổ sung ghi chú audit A1/A3 dưới D03; giữ nguyên 28 nguồn được đánh mã và mã R1–R9.
-- **Phạm vi:** [PRD v0.5](PRD.md), [Architecture v0.7](ARCHITECTURE.md), [PLAN v0.12](PLAN.md) và các file Phase được liên kết trong PLAN. Danh mục được đánh mã có **28 nguồn**: 9 Related Work, 3 nền tảng phương pháp, 6 nguồn đánh giá, 3 nguồn dữ liệu, 7 tài liệu kỹ thuật. Liên kết audit bổ trợ dưới D03 không thêm paper hoặc mô hình vào phạm vi.
+- **Phiên bản:** 0.14 — bổ sung R10, cơ sở đánh giá Attempted/Solved do người dùng duyệt.
+- **Cập nhật:** 14/11/2026. Thêm Zhao et al. (TOIS 2018), giữ mã R1–R9 và các nguồn trước đây.
+- **Phạm vi:** [PRD v0.5](PRD.md), [Architecture v0.7](ARCHITECTURE.md), [PLAN v0.12](PLAN.md) và các file Phase được liên kết trong PLAN. Danh mục được đánh mã có **29 nguồn**: 10 Related Work, 3 nền tảng phương pháp, 6 nguồn đánh giá, 3 nguồn dữ liệu, 7 tài liệu kỹ thuật. R10 phục vụ đánh giá bổ sung trên rankings train AC, không thêm mô hình vào MVP.
 
 **Tra cứu:** [Related Work](#related-work) · [Xếp hạng venue](#venue-ranking) · [Phương pháp](#methods) · [Đánh giá](#evaluation) · [Codeforces API](#data) · [Công nghệ](#technical) · [Lưu ý khi viết paper](#writing-notes).
 
@@ -12,7 +12,7 @@
 
 ## 1. Related Work
 
-Đánh số theo thứ tự xuất hiện: **R1–R4 là nhóm chính**, **R5–R9 là nhóm bổ trợ**. Mã D/M/E/T giữ nguyên.
+Đánh số theo thứ tự xuất hiện: **R1–R4 là nhóm chính**, **R5–R10 là nhóm bổ trợ**. Mã D/M/E/T giữ nguyên.
 
 ### 1.1. Nhóm chính — ưu tiên đọc sâu
 
@@ -72,6 +72,16 @@ User/problem similarity + voting trên Acepta el Reto; poster nêu Precision/Rec
 **Xu, Y.; Ni, Q.; Liu, S.; Mi, Y.; Yu, Y.; Hao, Y. (2022).** *Learning Style Integrated Deep Reinforcement Learning Framework for Programming Problem Recommendation in Online Judge System*. International Journal of Computational Intelligence Systems, 15, Article 114. DOI: 10.1007/s44196-022-00176-4. [Toàn văn nhà xuất bản](https://link.springer.com/article/10.1007/s44196-022-00176-4).
 
 DRLP kết hợp learning style, biểu diễn bài đa chiều, reward khám phá/ôn tập và smoothness kiến thức/độ khó; mô phỏng trên LUOGU, đánh giá HR/MRR/Novelty. **Mức đọc:** metadata/abstract và phần liên quan §§5.4–5.5, §6.1/§6.5; chưa audit toàn bộ protocol. Difficulty smoothness khác challenge band theo Proficiency.
+
+<a id="r10-attempted-solved"></a>
+
+#### R10 — Topics/difficulty và hai ground truth Attempted/Solved
+
+**Zhao, W. X.; Zhang, W.; He, Y.; Xie, X.; Wen, J.-R. (2018).** *Automatically Learning Topics and Difficulty Levels of Problems in Online Judge Systems*. ACM Transactions on Information Systems, 36(3), Article 27, 34 pages. DOI: [10.1145/3158670](https://doi.org/10.1145/3158670). [Metadata WRAP](https://wrap.warwick.ac.uk/id/eprint/108978/); [bản tác giả](https://wrap.warwick.ac.uk/id/eprint/108978/7/WRAP-automatically-learning-topics-difficulty-levels-problems-online-judge-systems-He-2018.pdf).
+
+- **Mức đọc:** §§2 và 5.3 bản tác giả; metadata WRAP đối chiếu 14/11/2026. Chưa audit toàn bộ paper hoặc bản ACM cuối.
+- **Liên quan:** đánh giá cả Attempted và Solved; overall recommendation chia ngẫu nhiên bài mỗi user 4:1, Precision/Recall@10; next-basket giữ 10 bài cuối, hit@10.
+- **Áp dụng:** nguồn tham khảo cho nhãn Attempted bổ sung; đồ án giữ global temporal cutoffs, Practice/candidates và mô hình train AC. Đây là adaptation, không tái lập nguyên protocol hoặc so trực tiếp điểm với paper.
 
 ### 1.3. Related Work Comparison — nhóm chính
 

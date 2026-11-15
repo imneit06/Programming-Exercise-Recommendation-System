@@ -1,0 +1,17 @@
+schema_version: '0.1'
+run_config: configs/g2/validation_run.yaml
+profiles_config:
+  path: configs/experiments/p08-baselines-v1/profiles.yaml
+  sha256: 8891f7b09042f4882eb51e0811af92250994d90d17277859cfa513058350c0ac
+content_config:
+  path: configs/experiments/p08-baselines-v1/content.yaml
+  sha256: b6096965454e6853341a209b6652786561ed96fccb46977874c57920ec333162
+bpr_config:
+  path: configs/experiments/p08-baselines-v1/bpr.yaml
+  sha256: 22ee650844e702ebf26ef9e0780dda8172d891159623d2ee59370d46bcbffa99
+seeds:
+- 0
+- 1
+- 2
+run_id: p08-bpr-reproduction-v1
+output_root: output/validation/analyses

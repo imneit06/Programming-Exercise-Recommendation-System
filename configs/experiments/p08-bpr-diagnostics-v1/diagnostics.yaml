@@ -1,0 +1,10 @@
+schema_version: '0.1'
+experiments_config:
+  path: configs/experiments/p08-bpr-diagnostics-v1/experiments.yaml
+  sha256: 8c478d1b0f030ce720481370665222ef84fed8ae684542b4c04ccf0e06f20f22
+baseline_manifest:
+  path: artifacts/runs/p08-validation-baselines-v1/manifest.json
+  sha256: 22b9e2a44b49a366d7e29cf510cb657c2b0eb8b210b6c0128addad610ed8924c
+baseline_per_user:
+  path: artifacts/runs/p08-validation-baselines-v1/per_user.json
+  sha256: 626a0cadfbca479cb574addf8adb7bca7930d337cffa4b46d9b27dbb53df3bce

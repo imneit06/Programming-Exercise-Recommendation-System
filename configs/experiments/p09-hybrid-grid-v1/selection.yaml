@@ -1,0 +1,18 @@
+# Profile/band and declared grid approved by user 2026-11-15.
+# No automatic trade-off winner, no Test/G3 freeze. Run stage hybrid first.
+schema_version: '0.1'
+run_id: p09-hybrid-grid-v1
+output_root: output/validation/hybrid-selection
+review_reference: docs/phases/PHASE-05.md#hybrid-grid-preparation
+run_config:
+  path: configs/g2/validation_run.yaml
+  sha256: a301b709e0ae331553bba5db2db59a68092e02198bcaa19f1fe0e1de8bb3c5be
+profiles_config:
+  path: output/validation/proficiency-band/p09-proficiency-band-v1-band/configs/proposed.yaml
+  sha256: 96322f44c89e8f3105d7f377a16bd9a957b956db3d9334647c2556c70904df11
+cf_manifest:
+  path: output/validation/bpr-selection/p09-bpr-grid-v1/manifest.json
+  sha256: 42b5450a53f4a7ac2555e141614a989946b1c7bc72537acbf7cc5e091b73d74f
+band_manifest:
+  path: output/validation/proficiency-band/p09-proficiency-band-v1-band/manifest.json
+  sha256: 9b555652ee5145f231fa90ab121717142afc0abbfabf57fbcbd8cd8632cb5aab

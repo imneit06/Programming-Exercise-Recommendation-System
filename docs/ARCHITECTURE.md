@@ -2,6 +2,7 @@
 
 - Phiên bản: **0.7 — ghi evidence policy v1 cho metadata, Practice Availability, verdict và team đã được duyệt**.
 - Ngày cập nhật: 25/10/2026 cho thiết kế v0.7; các ghi chú triển khai/tiến độ cập nhật đến 10/11/2026 không đổi thiết kế mô hình, protocol hoặc metrics. Ngày 11/11/2026 bổ sung [mục 11.6](#validation-selection-plan): kế hoạch chọn cấu hình Validation khai báo trước, cụ thể hóa các quyết định mở, không đổi mô hình/protocol/metrics.
+- Bổ sung được người dùng duyệt ngày 14/11/2026: [đánh giá Attempted trên rankings train AC](#attempted-supplement); nhánh Solved chính và protocol/dataset đã khóa giữ nguyên.
 - Cơ sở yêu cầu: [PRD v0.5](PRD.md), kế thừa các quyết định nghiên cứu và các phần thiết kế đã được người dùng review.
 - Phạm vi tài liệu: kiến trúc MVP và thiết kế thực nghiệm; chưa phải mã nguồn, kết quả pilot hay kế hoạch triển khai chi tiết.
 - Khung nguồn lực: 6 tuần thực hiện, tuần 7 dự phòng; chưa xác nhận số thành viên và số giờ mỗi tuần.
@@ -474,6 +475,12 @@ Một bài là ground truth nếu thuộc ứng viên tại `t`, Accepted đầu
 | Chưa Accepted trước `t`; Accepted đầu tiên là Practice trong cửa sổ | Có nếu đủ điều kiện khác | Có |
 | Bài chỉ mở Practice sau `t` | Không | Không cho dự đoán tại `t` |
 | Thiếu lịch sử hoặc không xác định được Accepted đầu tiên | Theo quy tắc loại đã khóa | Không tự nhận là nhãn dương |
+
+<a id="attempted-supplement"></a>
+
+**Đánh giá bổ sung Attempted — duyệt 14/11/2026:** giữ nguyên mô hình train bằng AC, rankings P08, cohort, candidates và cửa sổ Validation. Nhãn Attempted là bài thuộc candidates tại cutoff có ít nhất một submission cá nhân `PRACTICE` hợp lệ trong cửa sổ, attribution xác minh, không explicit ghost=True; AC hoặc thất bại đều được tính, lặp cùng cặp user–problem chỉ đếm một lần. Không yêu cầu first attempt: bài từng thử trước cutoff nhưng chưa AC vẫn là ứng viên và có thể là nhãn. Giữ xử lý bảo thủ lịch sử thiếu problem identity và trường hợp thiếu/mơ hồ event/verdict/attribution; không dùng nhãn tương lai để lọc cohort train. `SKIPPED` chứng minh đã submit nên tính vào Attempted, đồng thời báo riêng và phân tích độ nhạy nhãn loại cặp có SKIPPED/candidate sensitivity trên rankings cố định. Đây không phải thay đổi nhãn first-AC Practice chính hoặc policy dataset đã freeze.
+
+Nguồn tham khảo [R10](REFERENCES.md#r10-attempted-solved); khác với random split/next-basket của paper, phần bổ sung dùng temporal protocol hiện hành. Báo NDCG@10/Recall@10 và số user/nhãn/hit cho từng relevance, kèm đối chiếu trên user chung; không diễn giải đổi điểm/mẫu số thành cải thiện mô hình. Challenge metrics không đổi vì danh sách, profile và band không đổi. Nhãn bổ sung chỉ ở audit/evaluator, không vào trainer/profile/scorer. Chưa áp dụng phần này cho Test; cần khóa phạm vi ở G3/P10 trước khi mở nhãn Test.
 
 ### 8.3. Participant types và dữ liệu đội
 

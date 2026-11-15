@@ -3,17 +3,46 @@
 [← PLAN tổng](../PLAN.md) · [Phase 2](PHASE-02.md) · [Phase 4](PHASE-04.md)
 
 - Phiên bản bộ kế hoạch: **0.12**; cập nhật tiến độ 09/11/2026.
-- **Trạng thái:** Hoàn thành P06. Người dùng duyệt G2 ngày 09/11/2026, Gate PASS; protocol chính locked, dataset thật freeze `cf1000-historical-v1`, `check-run-inputs` thành công. Giữ các giới hạn dữ liệu đã duyệt, không mở Test hoặc chạy models/crawl thêm. Chi tiết tại [quyết định G2](#g2-approved).
+- **Trạng thái:** Hoàn thành P06 cho bộ 1.000. Người dùng duyệt G2 ngày 09/11/2026, Gate PASS; protocol chính locked, dataset freeze `cf1000-historical-v1`, `check-run-inputs` thành công. Phạm vi G2 này không bao gồm thu thêm hoặc mở Test. Gói raw mở rộng được người dùng giao riêng 14/11/2026 ở dưới; chưa thay dataset chính hoặc làm dataset mới đạt Gate. Chi tiết bộ cũ tại [G2](#g2-approved).
 - **Cơ sở:** [PRD](../PRD.md), [Architecture](../ARCHITECTURE.md), [References](../REFERENCES.md). Đọc cùng [AGENTS.md](../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
 
 ## 1. Mục tiêu và điều kiện bắt đầu
+
+### Mở rộng bổ sung lên mục tiêu 5.000 user — người dùng duyệt phạm vi 14/11/2026
+
+Đây là gói thu bổ sung độc lập: tối đa 4.000 handle mới, chia 8 batch tối đa 500; không thay `cf1000-historical-v1`, G2 hiện tại, nguồn grid đang chạy hoặc nhãn Test. Dữ liệu bổ sung chưa có Gate PASS; normalize/audit/review G2 cho snapshot mới là bước sau thu, không gộp tự động.
+
+Kế hoạch triển khai trong `pers.data.expansion`: chọn mẫu offline từ raw `contest.ratingChanges` contest 2000 và `contest.list` đã lưu của bộ 1.000, kiểm tra contest/rating-update trước cutoff 01/05/2025, loại known handles không phân biệt hoa/thường; seed 42 và chia cohort một lần. Không chọn theo rating hiện tại, nhãn Validation/Test hoặc kết quả model. Có thiên lệch cohort rated-contest/current visibility và giới hạn alias/đổi handle cần audit riêng.
+
+Ngân sách vận hành cấu hình riêng: 2,1 giây/request ([API chính thức](https://codeforces.com/apiHelp) kiểm tra 14/11/2026: tối đa 1 request/2 giây), tối đa 4.000 request và 10.800 giây elapsed được ghi nhận/batch; không quá 8 batch, không chạy song song hoặc tự renew budget. Hai full scans ID ổn định vẫn bắt buộc để đánh dấu user complete. Batch giữ trạng thái partial và lỗi từng user nếu chưa đầy đủ; cho phép thu tiếp user khác khi còn budget. Chưa gọi API trong gói chuẩn bị.
+
+- [x] Fixture RED→GREEN: loại trùng/chia batch/cutoff, integrity raw, giới hạn 500 riêng với legacy vẫn 300; thu lỗi từng user và elapsed/request budget không reset khi resume.
+- [x] Config/script độc lập, private plan tại `data/collection-plans/`, raw tại `data/raw/cf5000-expansion-v1/`, khóa một network collector; không sửa các source/config/data mà grid BPR ghim.
+- [x] Kiểm chứng collector cũ/mới, ghi nguồn API và chuẩn bị lệnh offline-plan/thu batch theo `.claude/rules/heavy-commands.md`, tại [config index](../../configs/README.md#cf5000-expansion).
+- [x] Người dùng chạy plan và thu các batch; tiếp nhận ngày 15/11/2026: 8/8 batch complete, 4.000 handle mới, không partial/chưa xử lý trong queue summary cuối. Cộng bộ cũ là 5.000 handle raw; chưa kết luận chất lượng hoặc tích hợp dữ liệu mở rộng.
+
+**Tiếp nhận crawl và tổ chức thư mục — 15/11/2026:** checkpoint cả tám batch có 500 user complete; [queue summary cuối](../../data/raw/cf5000-expansion-v1/queue-summary-f2b4257d105d418c916a7f9637b14efc.json) ghi complete lúc 06:13:37 UTC (13:13 giờ Việt Nam), không error, không còn user partial/chưa xử lý. Lỗi interrupted cũ ở batch 6 được giữ như lịch sử resume. Đây là kiểm tra metadata/checkpoint/log, chưa quét responses để audit nội dung. Hướng dẫn vận hành được tách sang [configs/collection](../../configs/collection/README.md); raw, plan, checkpoint và manifests giữ nguyên đường dẫn/bytes. Bước normalize/audit/G2 cho bộ mở rộng còn mở.
+
+**Điều phối qua đêm — lịch sử triển khai 15/11/2026:** từng thêm `pers.data.expansion_queue`, chỉ điều phối 8 batch đã có, không sửa `ingestion.py`/`expansion.py` hoặc descriptor/plan đang dùng khi batch 1 chạy. Chờ collector hiện tại, kiểm manifest/cùng plan rồi bỏ qua batch đã thử; mỗi batch mới gọi `collect_batch(..., resume=False)` một lần. Partial được ghi rồi đi tiếp khi có user complete; không auto-resume/renew budget hoặc thay cohort. Lỗi source/config, mất checkpoint, batch không có user complete, stale lock quá budget+600 giây hoặc Ctrl+C thì dừng. Có queue lock, log JSON lines và summary UUID tại raw namespace; vẫn raw/G2 mới chưa review. Sau crawl hoàn tất, người dùng yêu cầu gỡ module và test riêng; [trạng thái ngừng sử dụng](../../configs/README.md#cf5000-queue). Bản source đúng SHA-256 `6f77d63b…` giữ tại `artifacts/archive/expansion-queue-v1.py`; log, raw và summary không đổi. Các số test queue bên dưới là bằng chứng tại thời điểm triển khai, không phải suite hiện hành.
+
+Kiểm chứng queue: fixture RED→GREEN cho chờ batch hiện tại, skip complete, partial không resume, stale lock, interrupted, hai queue và báo cáo dữ liệu chưa công bố. Integration dùng collector thật với MockTransport giữ nguyên manifest batch 1 và chỉ gọi batch 2. Review phát hiện thư mục cũ thiếu checkpoint có thể bị coi là batch mới; đã tái hiện lỗi, thêm guard dừng trước collector, fixture GREEN và review lại **9 tests pass**. Regression cuối `test_expansion_queue.py`, `test_expansion.py`, `test_ingestion.py`, `test_nested_configs.py`, `test_environment_cli.py`, `test_validation_boundary.py`: **78 pass** trong 32,25 giây. Không gọi queue/API thật trong kiểm chứng; config/plan/cohort và hai source collector đang ghim được giữ nguyên.
+
+**Bằng chứng chuẩn bị:** partition fixture RED→GREEN, sau đó test raw integrity/cutoff, partial-user continuation, resume-budget và legacy cap. Review phát hiện race checkpoint xuất hiện trước khi lấy global lock và mô tả elapsed chưa đúng; đã tái hiện hai fixture thất bại, sửa kiểm tra resume bên trong lock và ghi cumulative elapsed trong manifest, cả hai GREEN. Review kiểm tra lại không còn findings đã nêu; expansion + legacy **44 tests pass**. Regression cuối `.venv/Scripts/python.exe -B -m pytest -p no:cacheprovider -q tests/data/test_expansion.py tests/data/test_ingestion.py tests/data/test_nested_configs.py tests/integration/test_environment_cli.py tests/integration/test_validation_boundary.py`: **68 pass** trong 30,07 giây, hoàn toàn fixture/MockTransport. `--help`, `git diff --check` và `check-run-inputs` pass; context cũ `ef434367…`/1.000 users. Đã kiểm tra cả 9 source hashes trong run-plan grid BPR vẫn nguyên; sửa collector chỉ thêm adapter hooks ngoài những file grid ghim. Config thực giữ CRLF và pin raw manifest nguồn; chưa chạy plan thật, chưa giải nén/quét responses thực hoặc gọi API thu mới. Các thư mục plan/raw mới chưa được tạo. Trần config 3 giờ/4.000 request mỗi batch là giới hạn vận hành cần đọc trước khi chạy; không tuyên bố user đã hoàn tất thu hoặc Gate mới PASS.
 
 **Mục tiêu:** Đóng băng dữ liệu/protocol đủ tin cậy cho so sánh mô hình, đồng thời giữ Test ngoài quá trình chọn thiết kế.
 
 **Điều kiện bắt đầu:** G1 đã review tính khả thi và cho phép kế hoạch thu thập tiếp với quy mô/nguồn evidence có cơ sở từ pilot. Nếu Gate chưa PASS, chỉ thực hiện phần thu thập bổ sung/audit để kiểm chứng trong phạm vi được duyệt; chưa khóa dataset/protocol như đã đạt Gate và chưa chạy thực nghiệm chính.
 
 **Công việc:** P06. Chi tiết và đầu ra từng gói ở dưới.
+
+<a id="cf5000-normalization"></a>
+
+### Chuẩn bị xử lý raw mở rộng — 15/11/2026
+
+Người dùng giao xử lý bộ raw sau khi thu hoàn tất. Bước đầu dùng normalizer hiện có, một manifest mỗi lần: thêm tám recipes tại `configs/datasets/cf5000-expansion-v1/b01.yaml`–`b08.yaml`, trỏ manifest complete theo queue summary cuối và output IDs riêng `p06-cf5000-bXX-normalized-v1`. Metadata snapshots/evidence policy/reference cutoff giữ đúng recipe normalize bộ cũ; dùng lại snapshot 1.000 user đã có, không sửa frozen bundle hoặc tạo nhãn Test.
+
+Kiểm chứng: thêm integration fixture collector expansion qua MockTransport → normalizer hiện có → Parquet/manifest complete, đủ hai user fixture và raw manifest không đổi. Test ban đầu dùng sai thuộc tính của `SnapshotManifest`; sửa test đọc output theo `snapshot_id`, không đổi production code. `python -B -m pytest -p no:cacheprovider -q tests/data/test_expansion.py tests/data/test_datasets.py tests/data/test_nested_configs.py tests/integration/test_environment_cli.py --tb=short`: **40 pass, 9,97 giây**. CLI `prepare --help` xác nhận command có thật. Chưa chạy normalize/gộp/audit trên raw thật; người dùng chạy [lệnh, output và giới hạn](../../configs/datasets/cf5000-expansion-v1/README.md) theo quy định lệnh nặng. Sau kết quả mới tiếp nhận chất lượng và chuẩn bị audit/gộp; G2 bộ mở rộng vẫn chưa được duyệt.
 
 ## 2. Các gói việc
 

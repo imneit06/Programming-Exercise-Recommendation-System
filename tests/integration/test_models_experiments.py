@@ -1033,6 +1033,18 @@ def test_an_existing_run_folder_is_never_overwritten(experiments):
     assert {file.name: file.read_bytes() for file in manifest.parent.iterdir()} == before
 
 
+@pytest.mark.parametrize('absolute', [False, True])
+def test_validation_output_must_stay_inside_workspace(experiments, tmp_path, monkeypatch, absolute):
+    import pers.experiments as module
+    path, _, write, _ = experiments
+    outside = tmp_path.parent / (tmp_path.name + '-outside')
+    write(output_root=str(outside) if absolute else '../' + outside.name)
+    monkeypatch.setattr(module, 'execute_validation', lambda *a, **kw: pytest.fail('reached dataset loading'))
+    with pytest.raises(ValueError, match='output.*workspace'):
+        module.run_validation(path)
+    assert not outside.exists()
+
+
 @pytest.mark.parametrize('seeds', [[1, 2], [1, 1, 2], [True, 2, 3], [1, 2, -3], [1, 2, '3'], [1.0, 2, 3], 'abc', None])
 def test_seeds_must_be_three_distinct_non_negative_integers(experiments, monkeypatch, seeds):
     import pers.experiments as module
@@ -1191,3 +1203,185 @@ def test_environment_lookup_failure_fails_before_any_trainer_or_the_guarded_runn
         monkeypatch.setattr(module, name, lambda *a, **k: pytest.fail('reached heavy work after a failed environment lookup'))
     with pytest.raises(metadata.PackageNotFoundError):
         module.run_validation(experiments[0])
+
+
+def test_bpr_diagnostics_reproduces_and_persists_before_labels(multi_experiments, tmp_path, monkeypatch):
+    import json
+    import numpy as np
+    from pathlib import Path
+    from pers.experiments import run_validation
+    from pers.bpr_diagnostics import run_diagnostics
+    import pers.evaluation.run_inputs as label_module
+
+    path, config, _, _ = multi_experiments
+    baseline = run_validation(path)
+    baseline_per_user = baseline.parent / 'per_user.json'
+    original_hashes = (_sha(baseline), _sha(baseline_per_user))
+    rerun = _write_yaml(tmp_path / 'configs' / 'rerun.yaml',
+                        {**config, 'run_id': 'fixture-reproduction', 'output_root': 'out/diagnostics'})
+    diagnostic = _write_yaml(tmp_path / 'configs' / 'diagnostics.yaml', dict(
+        schema_version='0.1', **{name: dict(path=str(p), sha256=_sha(p)) for name, p in [
+            ('experiments_config', rerun), ('baseline_manifest', baseline),
+            ('baseline_per_user', baseline_per_user)]}))
+    stage = tmp_path / 'out/diagnostics/.fixture-reproduction-diagnostics-incomplete'
+    load = label_module.load_validation_labels
+    label_state = {'loaded': False}
+    original_read = Path.read_text
+
+    def forbid_early_outcomes(self, *args, **kwargs):
+        if self.resolve() == baseline_per_user.resolve():
+            assert label_state['loaded'], 'baseline per-user outcomes parsed before evaluator'
+        return original_read(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'read_text', forbid_early_outcomes)
+
+    def check_before_labels(*args, **kwargs):
+        for seed in config['seeds']:
+            assert (stage / f'seed-{seed}-factors.npz').exists()
+            assert (stage / f'seed-{seed}-scores.npz').exists()
+        labels = load(*args, **kwargs)
+        label_state['loaded'] = True
+        return labels
+
+    monkeypatch.setattr(label_module, 'load_validation_labels', check_before_labels)
+    final = run_diagnostics(diagnostic)
+    manifest = _strict_json(final)
+    assert manifest['status'] == 'complete' and manifest['test_labels_loaded'] is False
+    source_root = Path(__file__).resolve().parents[2]
+    for name in ('src/pers/core/contracts.py', 'src/pers/evaluation/metrics.py'):
+        assert manifest['source_sha256'][name] == _sha(source_root / name)
+    summary = _strict_json(final.parent / 'diagnostics-summary.json')
+    assert len(summary['seeds']) == 3
+    for row in summary['seeds']:
+        assert row['top10_mismatch_users'] == []
+        assert row['metrics_match']
+        assert sum(row['rank_bins'].values()) == row['positive_pairs']
+        with np.load(final.parent / f"seed-{row['seed']}-factors.npz", allow_pickle=False) as saved:
+            assert np.isfinite(saved['user_factors']).all()
+            assert np.isfinite(saved['item_factors']).all()
+            assert saved['user_factors'].shape[0] == len(saved['users'])
+            users = {uid: i for i, uid in enumerate(saved['users'])}
+            items = {pid: i for i, pid in enumerate(saved['items'])}
+            uf, itf = saved['user_factors'], saved['item_factors']
+        with np.load(final.parent / f"seed-{row['seed']}-scores.npz", allow_pickle=False) as saved:
+            assert len(saved['scores']) == summary['candidate_pairs']
+            scores = saved['scores']
+        with np.load(final.parent / 'candidates.npz', allow_pickle=False) as saved:
+            for i, uid in enumerate(saved['users']):
+                start, end = saved['offsets'][i:i+2]
+                ids = saved['problems'][saved['indices'][start:end]]
+                for j, pid in enumerate(ids, start=int(start)):
+                    if uid in users and pid in items:
+                        assert scores[j] == pytest.approx(float(np.dot(uf[users[uid]], itf[items[pid]])), abs=1e-7)
+    for name, digest in manifest['outputs'].items():
+        assert _sha(final.parent / name) == digest
+    assert (_sha(baseline), _sha(baseline_per_user)) == original_hashes
+    assert not stage.exists()
+    with pytest.raises(ValueError, match='already exists'):
+        run_diagnostics(diagnostic)
+
+
+def test_bpr_diagnostics_rejects_bad_reference_before_training(tmp_path, monkeypatch):
+    import pers.bpr_diagnostics as module
+    reference = tmp_path / 'source.json'
+    reference.write_text('{}', encoding='utf-8')
+    path = _write_yaml(tmp_path / 'bad.yaml', dict(schema_version='0.1',
+        **{name: dict(path=str(reference), sha256='0' * 64) for name in
+           ['experiments_config', 'baseline_manifest', 'baseline_per_user']}))
+    monkeypatch.setattr(module, 'run_validation', lambda *a, **k: pytest.fail('training reached'))
+    with pytest.raises(ValueError, match='checksum'):
+        module.run_diagnostics(path)
+
+
+def test_bpr_grid_reuses_one_point_without_early_labels(multi_experiments, tmp_path, monkeypatch):
+    from pathlib import Path
+    import gzip
+    import numpy as np
+    import pers.bpr_selection as module
+    import pers.evaluation.run_inputs as label_module
+    from pers.experiments import run_validation
+    from pers.bpr_diagnostics import run_diagnostics
+
+    path, config, _, _ = multi_experiments
+    baseline = run_validation(path)
+    rerun = _write_yaml(tmp_path/'configs'/'reproduction.yaml', {**config, 'run_id': 'reproduction'})
+    diagnostics = _write_yaml(tmp_path/'configs'/'diagnostics.yaml', dict(schema_version='0.1',
+        **{k: dict(path=str(p), sha256=_sha(p)) for k,p in [
+            ('experiments_config',rerun), ('baseline_manifest',baseline),
+            ('baseline_per_user',baseline.parent/'per_user.json')]}))
+    reuse = run_diagnostics(diagnostics)
+    original_hash = _sha(reuse)
+    select = _write_yaml(tmp_path/'configs'/'selection.yaml', dict(schema_version='0.1',
+        grid_id=module.GRID_ID, run_id='selection', output_root='out/selection',
+        experiments_config=dict(path=str(path), sha256=_sha(path)),
+        reuse_manifest=dict(path=str(reuse), sha256=_sha(reuse))))
+    # Two fixture points only. The separate unit test enforces the real 12-point grid.
+    points = [dict(factors=4, regularization=0.01, learning_rate=0.05),
+              dict(factors=2, regularization=0.01, learning_rate=0.05)]
+    monkeypatch.setattr(module, 'grid_points', lambda: points)
+    trained = []
+    train = module.train_bpr
+
+    def capture(*args, **kwargs):
+        trained.append(args[2])
+        return train(*args, **kwargs)
+
+    monkeypatch.setattr(module, 'train_bpr', capture)
+    destination = tmp_path/'out/selection/selection'
+    load = label_module.load_validation_labels
+    original_read = Path.read_text
+    label_state = {'loaded': False}
+
+    def read_after_labels(self, *args, **kwargs):
+        if self.resolve() == (reuse.parent/'per_user.json').resolve():
+            assert label_state['loaded'], 'old outcome records reached training phase'
+        return original_read(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'read_text', read_after_labels)
+
+    def load_after_scoring(*args, **kwargs):
+        assert sorted(trained) == config['seeds']
+        assert len(list((destination/'rankings').glob('*.gz'))) == 6
+        assert len(list((destination/'factors').glob('*.npz'))) == 3
+        result = load(*args, **kwargs)
+        label_state['loaded'] = True
+        return result
+
+    monkeypatch.setattr(label_module, 'load_validation_labels', load_after_scoring)
+    result = module.run_selection(select)
+    manifest = _strict_json(result)
+    assert manifest['source_sha256']['src/pers/core/contracts.py'] == _sha(
+        Path(__file__).resolve().parents[2] / 'src/pers/core/contracts.py')
+    assert manifest['configs'] == 2 and manifest['newly_trained_runs'] == 3 and manifest['reused_runs'] == 3
+    assert manifest['status'] == 'complete' and manifest['g3_locked'] is False
+    assert manifest['test_labels_loaded'] is False and manifest['future_labels_used_by_trainers'] is False
+    table = _strict_json(result.parent/'scoreboard.json')
+    selected = _strict_json(result.parent/'selection.json')
+    assert selected['config_id'] == table[0]['config_id']
+    assert table[0]['mean_ndcg'] >= table[1]['mean_ndcg']
+    assert all(len(row['seeds']) == 3 for row in table)
+    with gzip.open(result.parent/'per_user.json.gz', 'rt', encoding='utf-8') as stream:
+        import json
+        users = json.load(stream)
+    assert len(users) == 6
+    for row in table:
+        for seed in row['seeds']:
+            p = Path(seed['factor']['path'])
+            p = p if p.is_absolute() else tmp_path/p
+            with np.load(p, allow_pickle=False) as factors:
+                assert factors['user_factors'].shape[1] == row['parameters']['factors'] + 1
+                assert np.isfinite(factors['item_factors']).all()
+    for name, digest in manifest['outputs'].items(): assert _sha(result.parent/name) == digest
+    assert _sha(reuse) == original_hash
+    with pytest.raises(ValueError, match='already exists'): module.run_selection(select)
+
+
+def test_bpr_grid_bad_pins_stop_before_features(tmp_path, monkeypatch):
+    import pers.bpr_selection as module
+    p = tmp_path/'ref.yaml'
+    p.write_text('{}', encoding='utf-8')
+    config = _write_yaml(tmp_path/'selection.yaml', dict(schema_version='0.1', grid_id=module.GRID_ID,
+        run_id='bad-pins', output_root='out', **{key:dict(path=str(p),sha256='0'*64)
+            for key in ['experiments_config','reuse_manifest']}))
+    monkeypatch.setattr(module, 'execute_validation', lambda *a, **k: pytest.fail('features reached'))
+    with pytest.raises(ValueError, match='checksum'): module.run_selection(config)

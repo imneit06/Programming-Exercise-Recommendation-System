@@ -1,0 +1,23 @@
+schema_version: '0.1'
+expansion_id: cf5000-expansion-v1
+source_manifest:
+  path: data/external/cf1000-handoff-v1/cf-observed-1000-v1/raw/manifest-1d620d7768f74f968fc4ad96020a449d.json
+  sha256: 225dc58bb4a646d21493b9a889c8b36da2508a8ac1bc0e35108515f91e91eeaf
+source_contest_id: 2000
+train_cutoff: '2025-05-01T00:00:00Z'
+expected_existing_users: 1000
+additional_users: 4000
+batch_size: 500
+seed: 42
+plan_root: data/collection-plans
+raw_output_root: data/raw/cf5000-expansion-v1
+collector:
+  page_size: 500
+  overlap: 50
+  min_interval_seconds: 2.1
+  max_attempts: 3
+  timeout_seconds: 30
+  max_pages_per_scan: 100
+  max_scans: 3
+  max_requests: 4000
+  max_elapsed_seconds: 10800

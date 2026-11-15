@@ -1,6 +1,8 @@
 # Tóm tắt hướng làm — Programming Exercise Recommendation System
 
-Cập nhật: **10/11/2026**, theo tài liệu và trạng thái workspace hiện tại. Đây là bản đọc nhanh; yêu cầu theo [PRD](PRD.md), thiết kế theo [Architecture](ARCHITECTURE.md), tiến độ/checklist theo [PLAN](PLAN.md). Bản tóm tắt không chốt thêm tham số, protocol hoặc phạm vi.
+Cập nhật: **15/11/2026**, theo tài liệu và trạng thái workspace hiện tại. Đây là bản đọc nhanh; yêu cầu theo [PRD](PRD.md), thiết kế theo [Architecture](ARCHITECTURE.md), tiến độ/checklist theo [PLAN](PLAN.md). Bản tóm tắt không chốt thêm tham số, protocol hoặc phạm vi.
+
+**Đọc nhanh hiện trạng:** dataset G2 vẫn là bộ 1.000 user. P08 và các lượt Validation P09 BPR/Proficiency/band/Hybrid/ablation đã chạy; [kết quả](../output/README.md). Raw bổ sung lên tổng 5.000 handle đã thu xong 8 batch, chưa audit/tích hợp vào dataset chính. Hướng dẫn đã tách thành [thu thập](../configs/collection/README.md) và [thực nghiệm](../configs/experiments/README.md); G3 và nhãn Test chưa mở.
 
 ## 1. Mình đang làm đồ án gì?
 
@@ -102,7 +104,8 @@ Câu hỏi nghiên cứu dự kiến: **bổ sung Topics và Difficulty vào CF 
 | Metadata lịch sử | Đã kiểm chứng snapshot 16/11/2024, 28/04/2025 và 20/06/2025; cutoffs chính 01/05 và 01/07/2025 đã khóa tại G2 |
 | Phase 3/P06 | Đã kiểm tra ZIP/raw bộ 1.000 users, nhập nguyên gói vào `data/external/cf1000-handoff-v1/`, normalize lại, dựng as-of/candidates/nhãn và EDA phát triển. Đợt 300 gián đoạn giữ nguyên, không resume/crawl thêm |
 | Kiểm chứng | **183 tests pass** sau triển khai `freeze-data` và consumer guards/Validation runner; **198 tests pass** ngày 10/11 sau khi manifest dùng đường dẫn tương đối (repo chạy được ở thư mục bất kỳ); 7.173 tham chiếu/checksum dữ liệu hiện hành giữ nguyên. Dữ liệu lịch sử được lưu lossless; không thay kết quả G2/raw/SQL đã công bố |
-| Gate và thực nghiệm | Validation tháng 5–6 có **4.239 nhãn/255 users**, đạt các ngưỡng định lượng đề xuất. G2 đã duyệt, Gate PASS; dataset thật freeze `cf1000-historical-v1`, run inputs đã kiểm chứng; chưa train mô hình hoặc mở nhãn Test |
+| Gate và thực nghiệm | Validation tháng 5–6 có **4.239 nhãn/255 users**. G2 đã duyệt cho `cf1000-historical-v1`; Baselines và các grid P09 đã chạy. Còn chọn cấu hình cuối, phân tích warm/fallback và khóa analysis plan/G3; chưa mở nhãn Test |
+| Raw mở rộng | 4.000 handle mới complete trong 8 batch, cộng bộ cũ là 5.000 handle raw; chưa normalize/audit hoặc duyệt G2 cho dataset mở rộng |
 
 Pilot có **1.155 nhãn Practice trên 23/50 users** trong cửa sổ phát triển; 27 users không có nhãn, 5 users chiếm khoảng 59,57% số nhãn. Đây là mô tả pilot, không phải kết quả mô hình và không bảo đảm tỷ lệ tương tự khi mở rộng. Coverage ≈97,52% chỉ trong catalog snapshot ghim, không đại diện toàn catalog thực tại cutoff.
 
@@ -110,8 +113,8 @@ Bộ 1.000 users đã audit cùng cửa sổ phát triển `[01/01,01/07/2025)`:
 
 Thứ tự tiếp theo:
 
-1. P07–P08: profiles, evaluator và ba Baseline trên dataset/protocol đã khóa; dùng guarded Validation inputs/runner.
-2. P09: Hybrid/ablation và phân tích Validation về Proficiency/band/warm/fallback, khóa **G3**.
+1. Audit/chuẩn hóa raw mở rộng trong namespace riêng trước khi review dataset mới; giữ bộ 1.000 user hiện tại để đối chiếu.
+2. Hoàn tất phần P09 còn thiếu trên bộ 1.000: cấu hình/trade-off cuối, phân tích warm/fallback, các sensitivity còn mở và analysis plan, rồi review **G3**. Không tự chuyển kết quả hiện có thành kết quả 5.000 user.
 3. P10: Test theo analysis plan đã khóa; P11–P12: bundle và demo; P13/**G4**: báo cáo, slides, tái lập và trạng thái paper.
 
 Quyết định và bằng chứng khóa dữ liệu tại [G2 đã phê duyệt](phases/PHASE-03.md#g2-approved). Chưa cần crawl thêm chỉ để tăng số handles; việc chấp thuận G2 không cho phép mở Test trước G3.

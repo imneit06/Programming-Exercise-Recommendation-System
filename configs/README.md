@@ -2,11 +2,35 @@
 
 [← Repository](../README.md) · [Dữ liệu](../data/README.md) · [P06](../docs/phases/PHASE-03.md)
 
+## Tìm cấu hình theo công việc
+
+| Công việc | Hướng dẫn |
+| --- | --- |
+| Thu bổ sung, checkpoint và queue | [Thu thập dữ liệu](collection/README.md) — đã hoàn thành 8 batch, không cần chạy lại |
+| Chuẩn hóa 4.000 handle raw mới | [Tám config normalize](datasets/cf5000-expansion-v1/README.md) — bước xử lý đầu tiên; chưa tạo dataset G2 mới |
+| Baselines, BPR, Proficiency/band, Hybrid và ablation | [Thực nghiệm Validation](experiments/README.md) — trên dataset 1.000 user đã khóa |
+| Dữ liệu và protocol G2 | Bảng cấu hình bên dưới |
+| Xem kết quả đã chạy | [Output](../output/README.md) |
+
+Hướng dẫn được tách theo công việc ngày 15/11/2026; YAML, run IDs và đường dẫn module giữ nguyên vì đã được manifest ghim. Các lệnh trong hướng dẫn mô tả cách chạy/tái lập; không chạy lại vào output đã tồn tại.
+
 ## 1. Cấu trúc hiện tại
 
 ```text
 configs/
 ├── protocol.yaml             # Protocol chính, locked/PASS sau G2
+├── profiles.yaml             # Template hồ sơ; cấu hình từng run ở experiments/
+├── experiments.yaml          # Template thực nghiệm, chưa phải config G3 đã khóa
+├── collection/               # Hướng dẫn và config thu raw bổ sung
+│   ├── README.md
+│   └── cf5000-expansion-v1/
+├── experiments/              # Hướng dẫn và recipes P08/P09 theo run ID
+│   ├── README.md
+│   ├── p08-baselines-v1/
+│   ├── p08-bpr-diagnostics-v1/
+│   ├── p09-bpr-grid-v1/
+│   ├── p09-proficiency-band-v1/
+│   └── p09-hybrid-grid-v1/
 ├── datasets/
 │   └── external1000.yaml      # Normalize nguồn 1.000 users
 ├── g2/
@@ -29,7 +53,7 @@ configs/
     └── relocations.json      # Đường dẫn cũ → mới và SHA-256
 ```
 
-## 2. Config dùng cho công việc hiện hành
+## 2. Cấu hình dữ liệu và protocol
 
 | File | Vai trò |
 | --- | --- |
@@ -38,7 +62,7 @@ configs/
 | [g2/protocol.yaml](g2/protocol.yaml) | Cutoffs/ngưỡng đã đồng ý để kiểm chứng; chưa phải phê duyệt G2 cuối |
 | [g2/protocol_candidate.yaml](g2/protocol_candidate.yaml) | Bản cụ thể đưa ra review G2 cuối, version dự kiến và review paths; vẫn draft/PENDING |
 | [g2/freeze_inputs.yaml](g2/freeze_inputs.yaml) | Recipe đã duyệt, đã dùng freeze bộ 1.000 users; không chạy lại cùng freeze ID |
-| [g2/validation_run.yaml](g2/validation_run.yaml) | Config feature-only đã ghim hash frozen manifest thật; check-run-inputs thành công, chưa chạy models hoặc mở Test |
+| [g2/validation_run.yaml](g2/validation_run.yaml) | Config feature-only đã ghim hash frozen manifest thật; dùng cho các run Validation P08/P09; Test chưa mở |
 | [g2/train_as_of.yaml](g2/train_as_of.yaml), [g2/test_cutoff_asof.yaml](g2/test_cutoff_asof.yaml) | Hai views G2 hiện có; không tạo nhãn Test |
 | [g2/validation.yaml](g2/validation.yaml) | Candidates/labels Validation đã công bố, không mở Test |
 | [g2/analysis.yaml](g2/analysis.yaml) | Bản thao tác theo layout mới: trỏ protocol mới và dùng run ID mới `p06-g2-validation-eda-layout-v1`; **chưa chạy**, không thay báo cáo G2 cũ |
@@ -55,3 +79,31 @@ CLI **từ chối chạy config trong `configs/archive/`** để tránh tạo l�
 Các recipes hiện hành đã ghim output IDs. Muốn chạy lại cần ID/output mới và review phù hợp; không hiểu việc tổ chức thư mục là cho phép crawl, mở Test hoặc Gate PASS. Không có config nhãn Test trong nhóm G2.
 
 Sau phê duyệt G2 ngày 09/11, `protocol.yaml` chính được cập nhật có chủ đích thành locked/PASS; bản trước phê duyệt lưu tại `artifacts/reviews/g2-approval-v1/protocol-before.yaml`. Các draft/candidate và manifests lịch sử không bị sửa.
+
+## Liên kết cũ
+
+Giữ các anchor đã được tài liệu và review tham chiếu; hướng dẫn đầy đủ nằm tại các trang con.
+
+<a id="cf5000-expansion"></a>
+
+[Thu bổ sung lên tổng 5.000 user](collection/README.md#cf5000-expansion).
+
+<a id="cf5000-queue"></a>
+
+[Queue đã ngừng sử dụng và bằng chứng lịch sử](collection/README.md#cf5000-queue).
+
+<a id="bpr-selection"></a>
+
+[Chọn tham số BPR](experiments/README.md#bpr-selection).
+
+<a id="bpr-diagnostics"></a>
+
+[Chẩn đoán và tái lập BPR](experiments/README.md#bpr-diagnostics).
+
+<a id="proficiency-band"></a>
+
+[Phân tích Proficiency và challenge band](experiments/README.md#proficiency-band).
+
+<a id="hybrid-grid"></a>
+
+[Hybrid và ablation](experiments/README.md#hybrid-grid).

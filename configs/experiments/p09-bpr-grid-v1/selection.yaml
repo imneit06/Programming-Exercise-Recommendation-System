@@ -1,0 +1,10 @@
+schema_version: '0.1'
+grid_id: architecture-11.6-bpr-v1
+experiments_config:
+  path: configs/experiments/p08-baselines-v1/experiments.yaml
+  sha256: 56a031d6d68bcfa630f4c5f23ed7ad0dc2b0b38392a14bb846bc38f885e74068
+reuse_manifest:
+  path: output/validation/analyses/p08-bpr-reproduction-v1/diagnostics-manifest.json
+  sha256: 1cd28695b495764ce9d7886db5115067b245ae5a3f63091f123d8ac2931ae436
+run_id: p09-bpr-grid-v1
+output_root: output/validation/bpr-selection

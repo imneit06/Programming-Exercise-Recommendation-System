@@ -6,19 +6,20 @@
 
 ## Tiến độ hiện tại
 
-Cập nhật **10/11/2026** — **Phase 3 / P06 đã hoàn tất** sau phê duyệt G2 và freeze dữ liệu; repository đã chạy được ở thư mục bất kỳ sau bàn giao.
+Cập nhật **15/11/2026** — **Phase 4 / P07–P08 đã hoàn tất**. P09 đã chạy BPR grid, phân tích Proficiency/band, Hybrid và ablation; còn chọn cấu hình cuối, phân tích warm/fallback và khóa analysis plan/G3. Raw mở rộng lên tổng 5.000 handle đã thu xong, chưa tích hợp vào dataset chính.
 
 | Hạng mục | Trạng thái |
 | --- | --- |
 | Môi trường và pilot | Đã kiểm chứng stack Python/BPR CPU, hoàn thành pilot 50 users; G1 cho phép thu tiếp có điều kiện |
 | Dataset | Đã tích hợp bộ **1.000 users / 685.948 submission IDs**, normalize, dựng views tại cutoff và audit dữ liệu |
+| Thu bổ sung | [Đã hoàn thành 8 batch × 500 handle mới](configs/collection/README.md), cộng bộ cũ là 5.000 handle raw; chưa audit/tích hợp hoặc thay dataset đã khóa |
 | Kiểm chứng G2 | Validation có **4.239 nhãn trên 255 users**, đạt các ngưỡng định lượng đề xuất; G2 đã được người dùng phê duyệt ngày 09/11/2026 |
 | Khóa dữ liệu và chống leakage | Đã triển khai `freeze-data`, consumer guards và runner tách nhãn khỏi đầu vào mô hình; kiểm chứng bằng fixtures và đã freeze dataset thật |
-| Mô hình và demo | Chưa train Baselines/Hybrid, chưa mở nhãn Test, chưa triển khai API/demo |
+| Mô hình và demo | Đã chạy Baselines, tái lập và grid BPR 12 điểm × 3 seed; chọn ứng viên 128/0,01/0,05 trên Validation, chưa khóa G3. Hybrid/API/demo chưa hoàn tất, chưa mở Test |
 
-**G2 đã duyệt, Gate `PASS`, protocol chính đã khóa.** Dataset được ghim tại `data/frozen/cf1000-historical-v1/`; nhãn Test vẫn giữ kín đến G3/P10. Quyết định và bằng chứng tại [G2 đã khóa](docs/phases/PHASE-03.md#g2-approved). Kết quả kiểm chứng gần nhất: **198 tests pass** (10/11/2026, sau khi manifest dùng đường dẫn tương đối); chi tiết tại [Phase 3 — bảo trì sau bàn giao](docs/phases/PHASE-03.md#post-handoff-paths).
+**G2 đã duyệt, Gate `PASS`, protocol chính đã khóa.** Dataset được ghim tại `data/frozen/cf1000-historical-v1/`; nhãn Test vẫn giữ kín đến G3/P10. Quyết định và bằng chứng tại [G2 đã khóa](docs/phases/PHASE-03.md#g2-approved). Kiểm chứng G2 sau bàn giao: **198 tests pass** (10/11/2026, sau khi manifest dùng đường dẫn tương đối), chi tiết tại [Phase 3](docs/phases/PHASE-03.md#post-handoff-paths); kiểm chứng runner/chẩn đoán mới và phạm vi test tại [Phase 5](docs/phases/PHASE-05.md#5-trạng-thái-bàn-giao-và-bước-tiếp-theo).
 
-**Bước tiếp theo:** P07–P08: profiles, evaluator và ba Baseline, dùng feature context/guarded runner đã kiểm chứng. Phase 4 chưa bắt đầu.
+**Bước tiếp theo:** tiếp tục Proficiency/band, Hybrid/ablation và review G3 theo P09 với [ứng viên CF đã chọn](output/validation/bpr-selection/p09-bpr-grid-v1/selection.json). Luồng raw bổ sung 5.000 handle thu riêng; giữ ground truth Solved chính, Attempted là phân tích bổ sung.
 
 ## Hướng nghiên cứu
 
@@ -70,9 +71,11 @@ Các config YAML được ghim checksum dưới dạng CRLF; `.gitattributes` gi
 | `freeze-data --config <protocol.yaml> --inputs <recipe.yaml>` | Ghim dữ liệu/protocol sau phê duyệt Gate/G2; từ chối khi chưa đủ điều kiện |
 | `check-run-inputs --config <file.yaml>` | Kiểm tra feature context Validation; không nạp nhãn hoặc chạy mô hình |
 
-Chọn config theo [chỉ mục configs](configs/README.md). Các recipes đã công bố ghim output IDs và không ghi đè kết quả cũ; tái chạy cần config/run ID mới. Config trong `configs/archive/` chỉ dùng tra cứu/khôi phục lịch sử, CLI không cho chạy trực tiếp. Config Validation đã ghim frozen manifest được duyệt; `check-run-inputs` đã chạy thành công. Thay đổi protocol/review/input không khớp vẫn bị chặn; chưa có lệnh train mô hình hoặc mở Test.
+Chọn config theo [chỉ mục configs](configs/README.md). Các recipes đã công bố ghim output IDs và không ghi đè kết quả cũ; tái chạy cần config/run ID mới. Config trong `configs/archive/` chỉ dùng tra cứu/khôi phục lịch sử, CLI không cho chạy trực tiếp. Config Validation đã ghim frozen manifest được duyệt; `check-run-inputs` đã chạy thành công. Thay đổi protocol/review/input không khớp vẫn bị chặn. Các module chạy Validation/chẩn đoán/chọn BPR được hướng dẫn tại config index; Test chưa được mở.
 
 ## Tài liệu nên đọc
+
+**Xem kết quả đã chạy:** mở [output/README.md](output/README.md). Báo cáo và số liệu phân tích chia theo Validation/Baselines/phân tích; [artifacts](artifacts/README.md) giữ manifests, scripts và đầu vào cần kiểm chứng. Mapping cục bộ trong `output/relocations.json` ghi vị trí mới của các output đã chuyển.
 
 | Nhu cầu | Tài liệu |
 | --- | --- |
@@ -80,7 +83,7 @@ Chọn config theo [chỉ mục configs](configs/README.md). Các recipes đã c
 | Hiểu mục tiêu, phạm vi MVP và nghiệm thu | [PRD](docs/PRD.md) |
 | Hiểu dữ liệu, temporal protocol, mô hình và evaluation | [ARCHITECTURE](docs/ARCHITECTURE.md) |
 | Theo dõi tiến độ, phụ thuộc và G1–G4 | [PLAN](docs/PLAN.md), [checklist từng Phase](docs/PLAN.md#phase-index) |
-| Tiếp tục công việc hiện tại | [Phase 4 / P07–P08](docs/phases/PHASE-04.md) |
+| Tiếp tục công việc hiện tại | [Phase 5 / P09](docs/phases/PHASE-05.md) |
 | Đọc Related Work và nguồn tham khảo | [REFERENCES](docs/REFERENCES.md) |
 | Tìm config, dữ liệu hoặc bằng chứng chạy | [configs](configs/README.md), [data](data/README.md), [artifacts](artifacts/README.md) |
 | Làm việc với agent trong repository | [AGENTS.md](AGENTS.md) |
@@ -94,13 +97,17 @@ docs/                    # PRD, Architecture, References, PLAN và bản tóm t�
 src/pers/
   core/                  # Contracts, config và guarded Validation dispatch
   data/                  # Thu thập, normalize, as-of, freeze và feature inputs
-  recommendation/        # Candidate policy; scoring/service triển khai ở Phase sau
+  recommendation/        # Candidate policy và shared ranking service
   evaluation/            # Nhãn, EDA/Gate review và evaluator-only inputs
+  models/                # Popularity, Content, BPR và Hybrid scorers
+  *_selection.py         # Runner chọn cấu hình Validation; giữ tên module đã ghim
+  proficiency_analysis.py # Runner phân tích hồ sơ và band
   cli.py                 # Điểm vào CLI
   environment.py         # Kiểm tra stack bằng fixture
 tests/                   # Fixtures chung và tests theo core/data/evaluation/integration
 data/                    # Dataset cục bộ; xem data/README.md
-artifacts/               # Run outputs, review và bằng chứng kiểm chứng cục bộ
+artifacts/               # Đầu vào đánh giá, review, scripts và bằng chứng lịch sử
+output/                  # Kết quả Validation P08/P09, factors/rankings và manifests riêng
 AGENTS.md                # Quy tắc triển khai và ràng buộc nghiên cứu
 pyproject.toml           # Package, dependencies và cấu hình pytest
 uv.lock                  # Dependency lockfile

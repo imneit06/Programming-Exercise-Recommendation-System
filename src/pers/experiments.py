@@ -83,8 +83,9 @@ def _load_experiments(config_path: Path) -> dict:
     if data['schema_version'] != '0.1':
         raise ValueError('unsupported experiments config version')
     seeds = data['seeds']
-    if (not isinstance(seeds, list) or len(seeds) < 3 or len(set(seeds)) != len(seeds)
-            or any(type(seed) is not int or seed < 0 for seed in seeds)):
+    if (not isinstance(seeds, list) or len(seeds) < 3
+            or any(type(seed) is not int or seed < 0 for seed in seeds)
+            or len(set(seeds)) != len(seeds)):
         raise ValueError('seeds must be at least 3 distinct non-negative integers')
     if not isinstance(data['run_id'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', data['run_id']):
         raise ValueError('invalid run_id')
@@ -202,7 +203,7 @@ def _environment(root: Path) -> dict:
             'working_tree_dirty': None if status is None else bool(status)}
 
 
-def run_validation(config_path: Path) -> Path:
+def run_validation(config_path: Path, *, diagnostics=None) -> Path:
     """Run Popularity, Content and BPR-MF on Validation features; return the new run manifest path."""
     config_path = Path(config_path).resolve()
     data = _load_experiments(config_path)  # a pending template stops here, before any path is resolved
@@ -223,6 +224,8 @@ def run_validation(config_path: Path) -> Path:
     if _load_band(profiles_path) != _load_band(content_path):
         raise ValueError('profiles and content configs must declare the same challenge_band')
     run_dir = _path(root, data['output_root']) / data['run_id']
+    if not run_dir.resolve().is_relative_to(root.resolve()):
+        raise ValueError('Validation output must stay inside the workspace')
     if run_dir.exists():
         raise ValueError(f'run folder already exists: {run_dir}')
 
@@ -239,15 +242,21 @@ def run_validation(config_path: Path) -> Path:
         state.update(features=features, profiles=profiles, profiles_seconds=profiles_seconds,
                      candidate_sets_seconds=time.perf_counter() - began,
                      candidate_counts={candidate_set.user_id: len(candidate_set.problem_ids) for candidate_set in candidate_sets})
+        if diagnostics is not None:
+            diagnostics.prepare(features, candidate_sets)
 
         def run(label, seed, train):
             started = datetime.now(timezone.utc)
             began = time.perf_counter()
             bundle = train()
             trained = time.perf_counter()
+            if diagnostics is not None:
+                bundle = diagnostics.wrap(bundle, label, seed)
             requests = [RecommendationRequest(user, K, {}, bundle.model_id) for user in features.user_ids]
             results = recommend_many(requests, bundle, as_of, candidate_sets)
             scored = time.perf_counter()
+            if diagnostics is not None:
+                diagnostics.after_score(label, seed)
             finished = datetime.now(timezone.utc)
             state['runs'][(label, seed)] = dict(
                 model_id=bundle.model_id, family=bundle.family, primary_source=bundle.primary_source,
@@ -273,6 +282,8 @@ def run_validation(config_path: Path) -> Path:
             groups.setdefault((label, seed), []).append((ranked, flags))
         results = {key: (evaluate([ranked for ranked, _ in rows], labels.labels, state['profiles'], profiles_path),
                          _fallback_stats(rows), rows) for key, rows in groups.items()}
+        if diagnostics is not None:
+            diagnostics.evaluate(results, labels)
         verify()  # evaluate() re-read the profiles config for every group
         return results
 

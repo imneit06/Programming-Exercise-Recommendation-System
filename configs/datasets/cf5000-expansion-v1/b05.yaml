@@ -1,0 +1,26 @@
+# Expansion batch normalization only; not a merged/as-of/G2-approved dataset.
+schema_version: '0.1'
+policy_id: temporal-evidence-v1
+raw_manifest: data/raw/cf5000-expansion-v1/cf5000-expansion-v1-b05/manifest-0d9675210dd24ed1be025d96032e2b4b.json
+output_root: data/processed
+snapshot_id: p06-cf5000-b05-normalized-v1
+reference_cutoff: '2025-07-01T00:00:00Z'
+metadata_snapshots:
+- path: artifacts/runs/p02-temporal-evidence-02/wayback-snapshot.gz
+  timestamp: '20241116133254'
+  observed_at: '2026-10-25T12:30:52.135352Z'
+  cdx_digest: L45FXBJKMAZ74GPMG5X2SJV5VZWJ5H4Y
+  stored_sha256: 8d4e31af94e69f9e9229b86425670b4982b2994250eb09d7e9cc324b5c85d2ed
+  body_sha256: e2d27a57c070df673c37184f5ac9c9361b30dab84aadbefaed5f2fb1bda7850b
+- path: artifacts/runs/p06-metadata-evidence-v1/snapshot-20250428230145-1.gz
+  timestamp: '20250428230145'
+  observed_at: '2026-10-29T16:47:08.752625+00:00'
+  cdx_digest: SUX4CHHPEBMUPN3FQL2L6CNEW4XHT6NY
+  stored_sha256: ef87803a089e13bcf1fb675c91819825bff3adc0715af19a0738501e2afb6fac
+  body_sha256: 70c20fe2190ea5f550f7fabb3d60b7bb703bc7f85a78d2abe0c49dbfe72a4b92
+- path: artifacts/runs/p06-metadata-evidence-v1/snapshot-20250620144013-1.gz
+  timestamp: '20250620144013'
+  observed_at: '2026-10-29T16:47:12.919409+00:00'
+  cdx_digest: EVARIKXIWBYTGCSMTJLYP3C7YOZVHFKC
+  stored_sha256: 65860d0c8d10e25b003f3cc79150a46e87a6de63ebafaaa12009668bbe2e6940
+  body_sha256: e05a6fe4f28697808aeb8367c26fcbc3bf5fd6d26bf05c9fbbb362cb57ad7931
