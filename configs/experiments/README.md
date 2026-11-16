@@ -11,8 +11,11 @@ Các run dưới đây dùng dataset **1.000 user đã khóa**; raw bổ sung l�
 | Kiểm tra factors và thứ hạng | [BPR diagnostics](#bpr-diagnostics) |
 | Hồ sơ và challenge band | [Proficiency/band](#proficiency-band) |
 | Trọng số, transform và ablation | [Hybrid](#hybrid-grid) |
+| Đánh giá cả Solved / Attempted trên rankings đã lưu | [Bước dual evaluation](p09-main-models-dual-v1/README.md) — báo cáo mới gồm hai ground truth, không train lại |
 
 Chạy các lệnh PowerShell từ **gốc repository**, không phải thư mục chứa README này.
+
+**Đánh giá từ yêu cầu 15/11/2026:** sau khi có ranking export hoàn chỉnh, chạy bước [Solved + Attempted](p09-main-models-dual-v1/README.md) để xuất `report.md` song song. Các runners P08/P09 gốc vẫn giữ kết quả Solved và selection rule cũ; không tự thay nhãn tuning hoặc ghi lại báo cáo đã công bố. Report kép mới là đầu ra tổng hợp để xem hai relevance.
 
 <a id="bpr-selection"></a>
 

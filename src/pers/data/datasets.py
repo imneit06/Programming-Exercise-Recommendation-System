@@ -19,7 +19,7 @@ import uuid
 import duckdb
 import yaml
 
-from pers.core.paths import config_root, record_path
+from pers.core.paths import config_root, record_path, resolve_path, relocation_config
 from pers.core.contracts import RawManifest, SnapshotManifest, utc_datetime
 
 
@@ -113,8 +113,7 @@ def _load_policy(path: Path):
 
 
 def _path(root: Path, value: str) -> Path:
-    path = Path(value)
-    return path.resolve() if path.is_absolute() else (root / path).resolve()
+    return resolve_path(root,value)
 
 
 def prepare(policy_path: Path) -> SnapshotManifest:
@@ -308,6 +307,9 @@ def _normalize(raw: RawManifest, policy_path: Path, working: Path, stack) -> Sna
     provenance = {str(path.relative_to(root)): _sha(path.read_bytes())
                   for folder, pattern in [('src', '*.py'), ('tests', '*.py'), ('configs', '*.yaml')]
                   for path in sorted((root / folder).rglob(pattern))}
+    registry=relocation_config(root)
+    if registry is not None:
+        provenance[record_path(registry,root)]=_sha(registry.read_bytes())
     quality.update(unique_submission_ids=len(submission_ids), users=len(report['users']))
     output.mkdir(parents=True, exist_ok=False)
     outputs = {}

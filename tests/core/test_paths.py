@@ -80,3 +80,60 @@ def test_relative_recorded_path_resolves_in_current_checkout(tmp_path):
     from pers.core.paths import rebase_recorded
     assert rebase_recorded('configs/protocol.yaml','.',tmp_path)==(tmp_path/'configs/protocol.yaml').resolve()
     assert rebase_recorded('.','.',tmp_path)==tmp_path.resolve()
+
+
+def relocation_registry(tmp_path, aliases=None):
+    import json
+    path=tmp_path/'configs/path-relocations.json'
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text(json.dumps(dict(schema_version='0.1',aliases=aliases or [dict(
+        source='data/external/fixture',target='data/raw/fixture')])))
+    return path
+
+
+def test_missing_legacy_path_maps_to_raw_for_relative_and_rebased_records(tmp_path):
+    from pers.data.datasets import _path
+    from pers.core.paths import rebase_recorded
+    relocation_registry(tmp_path)
+    target=tmp_path/'data/raw/fixture/manifest.json'
+    target.parent.mkdir(parents=True)
+    target.write_text('immutable fixture')
+    legacy='data/external/fixture/manifest.json'
+    assert _path(tmp_path,legacy)==target
+    assert _path(tmp_path,str(tmp_path/legacy))==target
+    assert rebase_recorded(legacy,'.',tmp_path)==target
+    assert rebase_recorded(FOREIGN_ROOT+'\\'+legacy.replace('/','\\'),FOREIGN_ROOT,tmp_path)==target
+    assert not (tmp_path/'data/external').exists()
+
+
+def test_relocation_does_not_match_neighbor_prefix_or_other_repository(tmp_path):
+    from pers.data.datasets import _path
+    relocation_registry(tmp_path)
+    assert _path(tmp_path,'data/external/fixture-copy/file')==tmp_path/'data/external/fixture-copy/file'
+    outside=tmp_path.parent/'unrelated/data/external/fixture/file'
+    assert _path(tmp_path,str(outside))==outside.resolve()
+
+
+@pytest.mark.parametrize('source,target',[
+    ('../outside','data/raw/fixture'),('data/external/fixture','../outside'),
+    ('data/external/fixture','C:/outside'),('/absolute','data/raw/fixture'),
+    ('data/external/fixture','data/external/fixture')])
+def test_unsafe_relocations_fail_closed(tmp_path,source,target):
+    from pers.data.datasets import _path
+    relocation_registry(tmp_path,[dict(source=source,target=target)])
+    with pytest.raises(ValueError):_path(tmp_path,'data/external/fixture/file')
+
+
+def test_alias_targets_cannot_contain_another_legacy_source(tmp_path):
+    from pers.data.datasets import _path
+    relocation_registry(tmp_path,[dict(source='data/legacy',target='data/raw'),
+        dict(source='data/raw/nested',target='data/new')])
+    with pytest.raises(ValueError,match='chained'):_path(tmp_path,'data/legacy/nested/file')
+
+
+def test_relocated_missing_child_resolution_is_idempotent(tmp_path):
+    from pers.core.paths import resolve_path, record_path
+    relocation_registry(tmp_path)
+    result=resolve_path(tmp_path,'data/external/fixture/missing.json')
+    assert resolve_path(tmp_path,result)==result
+    assert record_path(result,tmp_path)=='data/raw/fixture/missing.json'

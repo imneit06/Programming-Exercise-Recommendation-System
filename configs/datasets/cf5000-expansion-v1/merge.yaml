@@ -1,0 +1,54 @@
+# Staging/audit only. Exact row union; no alias repair, labels, G2 approval or training.
+schema_version: '0.1'
+merge_id: cf5000-merge-audit-v1
+snapshot_id: p06-cf5000-merged-v1
+output_root: data/processed
+audit_root: output/data-preparation
+expected_users: 5000
+reference_cutoff: '2025-05-01T00:00:00Z'
+sources:
+- name: original-1000
+  manifest:
+    path: data/processed/p06-external1000-normalized-v1/manifest.json
+    sha256: 5a93a52bb07344de6513b34bc923eb70b60dfafdc56362b4e2ab688829e2b48d
+  expected_users: 1000
+- name: new-b01
+  manifest:
+    path: data/processed/p06-cf5000-b01-normalized-v1/manifest.json
+    sha256: 75055ebf03b81e886de400674907cd98c2da422a0aeef884f09b1747e244fb40
+  expected_users: 500
+- name: new-b02
+  manifest:
+    path: data/processed/p06-cf5000-b02-normalized-v1/manifest.json
+    sha256: 7259443442dadaf31c0abdefeaca8a09eb9ddb11b326c926bd85bcbdc96135f8
+  expected_users: 500
+- name: new-b03
+  manifest:
+    path: data/processed/p06-cf5000-b03-normalized-v1/manifest.json
+    sha256: 5945e42644167c9fc71a368af33523b2cf702cdc8343ccc469feb6c4e46e3497
+  expected_users: 500
+- name: new-b04
+  manifest:
+    path: data/processed/p06-cf5000-b04-normalized-v1/manifest.json
+    sha256: dd266c8b457a28655ad5736f18909e8f083f7fb32e4a25fab9dbc9f9fd2b7453
+  expected_users: 500
+- name: new-b05
+  manifest:
+    path: data/processed/p06-cf5000-b05-normalized-v1/manifest.json
+    sha256: 99c07834e88cf94fb530fcef51f7591b0324218bb9cc65958d70b0edfefd131b
+  expected_users: 500
+- name: new-b06
+  manifest:
+    path: data/processed/p06-cf5000-b06-normalized-v1/manifest.json
+    sha256: aa869079330ac48a3299b49216688a52c5641b613e4bd28476037b3e50288312
+  expected_users: 500
+- name: new-b07
+  manifest:
+    path: data/processed/p06-cf5000-b07-normalized-v1/manifest.json
+    sha256: 780c6abdf5c668bf70b57f5a8e1d5f245a241bd247b14b567aa71d59fae2864e
+  expected_users: 500
+- name: new-b08
+  manifest:
+    path: data/processed/p06-cf5000-b08-normalized-v1/manifest.json
+    sha256: 99ab27ee0ae6717b647c68135f4d4e1b8ba2a43ce3beb634b38945c1cc7339da
+  expected_users: 500

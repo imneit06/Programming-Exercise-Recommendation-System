@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from datetime import timedelta
 import json
 from pathlib import Path
+import tempfile
 
 import duckdb
 
@@ -24,6 +25,7 @@ def load_as_of(path: Path, *, include_events=True) -> AsOfDataset:
 
 
 def _read_view(view, *, include_events=True):
+    from pers.data.freeze import _digest
     if not isinstance(view, AsOfDataset):
         raise ValueError('candidates require AsOfDataset, never labels or unfiltered snapshot')
     directory = view.views['events'].parent
@@ -38,7 +40,7 @@ def _read_view(view, *, include_events=True):
     if set(manifest['outputs'])!=expected:
         raise ValueError('unexpected as-of outputs')
     for name,digest in manifest['outputs'].items():
-        if _sha((directory/name).read_bytes())!=digest:
+        if _digest(directory/name)!=digest:
             raise ValueError('as-of output checksum mismatch')
     for name,path in view.views.items():
         if path.resolve()!=(directory/(name+'.parquet')).resolve():
@@ -66,14 +68,17 @@ def build_candidates(as_of: AsOfDataset, user_id: str, filters: Mapping | None =
 def build_candidate_sets(as_of: AsOfDataset, user_ids):
     """Batch reads cutoff-only tables once; future histories are not accepted."""
     tables=_read_view(as_of,include_events=False)
-    by_user={}
-    with duckdb.connect() as db:
-        groups=db.execute("SELECT user_id,verdict,list(DISTINCT problem_id) FROM read_parquet(?) WHERE verdict IN ('OK','SKIPPED') GROUP BY user_id,verdict",
-            [str(as_of.views['events'])]).fetchall()
-    for user,verdict,ids in groups:
-        by_user.setdefault(user,[]).extend(dict(user_id=user,verdict=verdict,problem_id=pid) for pid in ids)
-    for user_id in user_ids:
-        yield _build_candidates(as_of,user_id,None,{**tables,'events':by_user.get(user_id,[])})
+    with tempfile.TemporaryDirectory(prefix='pers-candidates-') as working,duckdb.connect(str(Path(working)/'history.duckdb')) as db:
+        db.execute("SET memory_limit='512MB'")
+        db.execute('SET threads=1')
+        db.execute('SET preserve_insertion_order=false')
+        db.execute('''CREATE TABLE history AS SELECT DISTINCT user_id,verdict,problem_id
+            FROM read_parquet(?) WHERE verdict IN ('OK','SKIPPED')''',[str(as_of.views['events'])])
+        db.execute('CREATE INDEX candidate_users ON history(user_id)')
+        for user_id in user_ids:
+            rows=db.execute('SELECT verdict,problem_id FROM history WHERE user_id=?',[user_id]).fetchall()
+            events=[dict(user_id=user_id,verdict=verdict,problem_id=pid) for verdict,pid in rows]
+            yield _build_candidates(as_of,user_id,None,{**tables,'events':events})
 
 
 def _build_candidates(as_of,user_id,filters,tables):

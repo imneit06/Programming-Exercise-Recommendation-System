@@ -21,6 +21,7 @@ import yaml
 from pers.core.paths import config_root, record_path
 from pers.core.contracts import AsOfDataset, SnapshotManifest, TemporalAudit, utc_datetime
 from pers.data.datasets import SCHEMAS, _RowsOnDisk, _exact_keys, _json, _path, _sha
+from pers.data.sources import read_normalized_sources
 
 
 EVENT_SCHEMA = {
@@ -116,6 +117,18 @@ def _choose(rows, cutoff):
     return latest[0], bool(known)
 
 
+def _choose_calendar(rows, cutoff):
+    """Equivalent calendar observations may have distinct raw provenance paths."""
+    known=[row for row in rows if _timestamp(row,'observed_time')<cutoff]
+    pool=known or rows
+    last=max(_timestamp(row,'observed_time') for row in pool)
+    latest=[row for row in pool if _timestamp(row,'observed_time')==last]
+    fields=set(CONTEST_SCHEMA)-{'source_reference','calendar_basis'}
+    if len({_json({k:row.get(k) for k in sorted(fields)}) for row in latest})!=1:
+        raise ValueError('ambiguous calendar observations at the same observed time')
+    return min(latest,key=lambda row:row.get('source_reference') or ''),bool(known)
+
+
 def prepare_as_of(policy_path: Path) -> tuple[AsOfDataset, TemporalAudit]:
     path = policy_path.resolve()
     config = _config(path)
@@ -131,7 +144,9 @@ def build_as_of(snapshot: SnapshotManifest, cutoff: datetime, policy_path: Path)
 
 
 def _build_as_of(snapshot,cutoff,policy_path,working,stack):
+    from pers.data.freeze import _digest
     policy_path = policy_path.resolve()
+    policy_digest=_digest(policy_path)
     config = _config(policy_path)
     cutoff = utc_datetime(cutoff, 'cutoff')
     if cutoff != utc_datetime(config['cutoff'], 'configured cutoff'):
@@ -144,17 +159,29 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
         raise FileExistsError(f'as-of directory already exists: {output}')
     publication_bytes = manifest_path.read_bytes()
     publication = json.loads(publication_bytes)
-    if (publication.get('status') != 'complete'
-            or publication.get('artifact_kind') != 'normalized_observations_not_as_of'
-            or publication['contract'] != snapshot.to_dict()
+    verified=None
+    if publication.get('artifact_kind')=='merged_normalized_observations_not_as_of':
+        verified=read_normalized_sources(manifest_path,root=root,observed_through=boundary)
+        if _sha(publication_bytes)!=verified.inputs[manifest_path]:
+            raise ValueError('normalized manifest changed during temporal initial load')
+        verified.require_complete_history_at_boundary(boundary)
+        input_pins=verified.inputs
+    else:
+        if publication.get('artifact_kind')!='normalized_observations_not_as_of':
+            raise ValueError('matching completed normalized snapshot required')
+        expected={name+'.parquet' for name in SCHEMAS}|{'quality.json'}
+        if set(publication['outputs'])!=expected:
+            raise ValueError('normalized snapshot must declare all expected outputs')
+        input_pins={manifest_path:_sha(publication_bytes)}
+        from pers.data.freeze import _digest
+        for name,digest in publication['outputs'].items():
+            file=manifest_path.parent/name
+            if _digest(file)!=digest:raise ValueError(f'normalized output checksum mismatch: {name}')
+            input_pins[file]=digest
+    if (publication.get('status')!='complete' or publication['contract'] != snapshot.to_dict()
             or snapshot.policy_versions.get('evidence') != config['policy_id']):
         raise ValueError('matching completed normalized snapshot required')
-    expected = {name + '.parquet' for name in SCHEMAS} | {'quality.json'}
-    if set(publication['outputs']) != expected:
-        raise ValueError('normalized snapshot must declare all expected outputs')
-    for name, digest in publication['outputs'].items():
-        if _sha((manifest_path.parent / name).read_bytes()) != digest:
-            raise ValueError(f'normalized output checksum mismatch: {name}')
+    input_pins[policy_path]=policy_digest
     with duckdb.connect() as db:
         tables = {name: _rows(db, manifest_path.parent / (name+'.parquet')) for name in ('problem_versions','contest_versions')}
 
@@ -168,7 +195,8 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
     if not eligible_snapshots:
         raise ValueError('no historical metadata snapshot before cutoff')
     capture, selected_source = max(eligible_snapshots, key=lambda pair: pair[0])
-    metadata, seen = [], set()
+    metadata_by_id = {}
+    collapsed_historical_rows = 0
     for row in tables['problem_versions']:
         if row['source_kind'] != 'wayback' or row['snapshot_timestamp'] != selected_source['timestamp']:
             continue
@@ -177,10 +205,25 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
         if (row['cdx_digest'] != selected_source['cdx_digest']
                 or _timestamp(row, 'available_time') != capture):
             raise ValueError('historical metadata provenance mismatch')
-        if not row['problem_id'] or row['problem_id'] in seen:
-            raise ValueError('missing or duplicate historical problem ID')
-        seen.add(row['problem_id'])
-        metadata.append(row)
+        pid=row['problem_id']
+        if not pid:
+            raise ValueError('missing historical problem ID in snapshot '+selected_source['timestamp'])
+        previous=metadata_by_id.get(pid)
+        if previous is not None:
+            if verified is None:
+                raise ValueError('duplicate historical problem ID: '+pid)
+            # Exact union deliberately retains distinct provenance paths. Only
+            # identical metadata/evidence may share one cutoff catalog entry.
+            differences=[key for key in SCHEMAS['problem_versions']
+                if key!='source_reference' and previous.get(key)!=row.get(key)]
+            if differences:
+                raise ValueError('conflicting historical metadata for '+pid+': '+', '.join(differences))
+            collapsed_historical_rows+=1
+            if (row.get('source_reference') or '') < (previous.get('source_reference') or ''):
+                metadata_by_id[pid]=row
+        else:
+            metadata_by_id[pid]=row
+    metadata=list(metadata_by_id.values())
     if not metadata:
         raise ValueError('selected historical snapshot has no catalog rows')
     metadata.sort(key=lambda row: row['problem_id'])
@@ -221,7 +264,7 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
             calendar_groups[row['contest_id']].append(row)
     contests = []
     for identifier in sorted(calendar_groups):
-        row, known = _choose(calendar_groups[identifier], cutoff)
+        row, known = _choose_calendar(calendar_groups[identifier], cutoff)
         contests.append({**{key: row.get(key) for key in CONTEST_SCHEMA},
                          'calendar_basis': 'observed_before_cutoff' if known else 'current_calendar_proxy'})
 
@@ -233,6 +276,7 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
         'scope': 'P03 development as-of audit; no candidates, labels, model metrics or Gate decision',
         'metadata': {'snapshot_timestamp': selected_source['timestamp'], 'cdx_digest': selected_source['cdx_digest'],
             'source_reference': selected_source['path'], 'catalog_rows': len(metadata),
+            'collapsed_equivalent_historical_rows': collapsed_historical_rows,
             'snapshot_gap_seconds': (cutoff-capture).total_seconds(),
             'current_api_rows_not_used': sum(r['source_kind']=='current_api' for r in tables['problem_versions']),
             'other_historical_rows_not_used': sum(r['source_kind']=='wayback' and r['snapshot_timestamp']!=selected_source['timestamp'] for r in tables['problem_versions']),
@@ -286,7 +330,7 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
             relation.write_parquet(str(dest))
             if not rows:
                 db.execute('DROP TABLE empty_rows')
-            outputs[dest.name] = _sha(dest.read_bytes())
+            outputs[dest.name] = _digest(dest)
     audit_path = output/'temporal-audit.json'
     audit_path.write_text(_json(report)+'\n', encoding='utf-8')
     outputs[audit_path.name] = _sha(audit_path.read_bytes())
@@ -298,7 +342,13 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
         'code_revision': revision.stdout.strip() if revision.returncode == 0 else 'unversioned-fixture',
         'runtime': {'python': platform.python_version(), 'duckdb': duckdb.__version__},
         'lockfile_sha256': _sha((root/'uv.lock').read_bytes()) if (root/'uv.lock').exists() else None,
-        'outputs': outputs, 'research_gate': 'PENDING', 'created_at': datetime.now(timezone.utc).isoformat()}
+        'outputs': outputs, 'research_gate': 'PENDING', 'created_at': datetime.now(timezone.utc).isoformat(),
+        'inputs': {record_path(p, root): h for p,h in input_pins.items()},
+        'source_manifests': [record_path(p, root) for p in verified.source_manifests] if verified else [record_path(manifest_path,root)],
+        'raw_manifests': [record_path(p, root) for p in verified.raw_manifests] if verified else []}
+    from pers.data.freeze import _digest
+    for file,digest in input_pins.items():
+        if _digest(file)!=digest:raise ValueError('temporal input changed before publication')
     with (output/'manifest.json').open('x', encoding='utf-8') as stream:
         stream.write(_json(result)+'\n')
     return (AsOfDataset(view_id, snapshot.snapshot_id, cutoff, boundary, result['policy_versions'],

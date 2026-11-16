@@ -20,6 +20,7 @@ from pers.recommendation.candidates import build_candidates, build_candidate_set
 from pers.core.contracts import CandidateSet, LabelSet, SnapshotManifest, utc_datetime
 from pers.data.datasets import SCHEMAS, _exact_keys, _json, _path, _sha, _user
 from pers.data.temporal import _choose, _query_rows, _rows
+from pers.data.sources import read_normalized_sources
 
 
 def _config(path):
@@ -35,31 +36,17 @@ def _config(path):
     return config,root
 
 
-def _label_input(snapshot,path,boundary, *, root, load_rows=True):
-    publication=json.loads(path.read_text(encoding='utf-8'))
-    if (publication.get('status')!='complete' or publication.get('artifact_kind')!='normalized_observations_not_as_of'
-            or publication['contract']!=snapshot.to_dict()):
+def _verified_label_sources(snapshot,path,boundary, *, root):
+    verified=read_normalized_sources(path,root=root,observed_through=boundary)
+    verified.require_complete_history_at_boundary(boundary)
+    if verified.publication['contract']!=snapshot.to_dict():
         raise ValueError('matching completed normalized snapshot required')
-    if set(publication['outputs'])!={name+'.parquet' for name in SCHEMAS}|{'quality.json'}:
-        raise ValueError('invalid normalized outputs')
-    for name,digest in publication['outputs'].items():
-        if _sha((path.parent/name).read_bytes())!=digest:
-            raise ValueError('normalized checksum mismatch')
-    raw_source=publication['raw_sources'][0]
-    raw_path=_path(root,raw_source['path'])
-    if _sha(raw_path.read_bytes())!=raw_source['sha256']:
-        raise ValueError('raw manifest checksum mismatch')
-    raw=json.loads(raw_path.read_text(encoding='utf-8'))
-    complete={_user(handle):info['status']=='complete' for handle,info in raw['users'].items()}
-    observed_until={}
-    for request in raw['requests']:
-        if request['method']=='user.status' and request['outcome']=='ok':
-            observed=utc_datetime(request['received_at'],'received_at')
-            if observed<=boundary:
-                uid=_user(request['params']['handle'])
-                observed_until[uid]=max(observed,observed_until.get(uid,observed))
-    if raw['status']!='complete':
-        raise ValueError('incomplete collected history')
+    return verified
+
+
+def _label_input(snapshot,path,boundary, *, root, load_rows=True):
+    verified=_verified_label_sources(snapshot,path,boundary,root=root)
+    complete,observed_until=verified.complete,verified.observed_until
     if not load_rows:
         return complete,observed_until
     with duckdb.connect() as db:
@@ -94,10 +81,12 @@ def _label_reader(snapshot,cutoff,window_end,policy_path):
     view_manifest=json.loads(_path(root,config['as_of_manifest']).read_text(encoding='utf-8'))
     if _sha(normalized_path.read_bytes())!=view_manifest['input_manifest_sha256']:
         raise ValueError('label snapshot provenance differs from as-of source')
-    complete,observed_until=_label_input(snapshot,normalized_path,view.observed_through,root=root,load_rows=False)
+    verified=_verified_label_sources(snapshot,normalized_path,view.observed_through,root=root)
+    complete,observed_until=verified.complete,verified.observed_until
     with tempfile.TemporaryDirectory(prefix='pers-labels-') as working,duckdb.connect(str(Path(working)/'labels.duckdb')) as db:
         db.execute("SET memory_limit='512MB'")
-        db.execute('SET threads=2')
+        db.execute('SET threads=1')
+        db.execute('SET preserve_insertion_order=false')
         for table in ('submission_versions','submission_observations'):
             db.read_parquet(str(normalized_path.parent/(table+'.parquet'))).create_view(table)
         broken=db.sql('''SELECT count(*) FROM submission_observations o
@@ -111,7 +100,7 @@ def _label_reader(snapshot,cutoff,window_end,policy_path):
             WHERE v.observed_time<=?::TIMESTAMPTZ AND (v.event_time IS NULL OR v.event_time<?::TIMESTAMPTZ)''',
             [view.observed_through.isoformat(),window_end.isoformat()])
         db.execute('CREATE INDEX label_users ON label_rows(user_id)')
-        def build(candidates):
+        def build(candidates, *, relevance='solved'):
             if (not isinstance(candidates,CandidateSet) or candidates.view_id!=view.view_id
                     or candidates.snapshot_id!=snapshot.snapshot_id or candidates.cutoff!=cutoff):
                 raise ValueError('candidate/snapshot/cutoff mismatch')
@@ -120,8 +109,15 @@ def _label_reader(snapshot,cutoff,window_end,policy_path):
             if candidates.user_id not in observed_until or window_end>observed_until[candidates.user_id]:
                 raise ValueError('label window exceeds observed collection horizon for user')
             rows=_query_rows(db,'SELECT to_json(t) FROM (SELECT * FROM label_rows WHERE user_id=?) t',[candidates.user_id])
+            if relevance=='attempted':
+                from pers.evaluation.relevance import attempted_from_rows
+                return attempted_from_rows(rows,cutoff,window_end,set(candidates.problem_ids),set(candidates.sensitivity_problem_ids))
+            if relevance!='solved':
+                raise ValueError('unsupported relevance policy')
             return _labels_from_rows(rows,cutoff,window_end,candidates)
+        build.sources=verified
         yield view,complete,build
+        verified.verify_unchanged()
 
 
 def _labels_from_rows(rows,cutoff,window_end,candidates):

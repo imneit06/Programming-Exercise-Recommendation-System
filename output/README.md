@@ -2,6 +2,8 @@
 
 `output/` lưu kết quả Validation P08/P09 trên dataset **1.000 user đã khóa**. Mở [chỉ mục Validation](validation/README.md) hoặc [bảng tổng hợp sáu nhánh](validation/hybrid-selection/p09-validation-comparison-v1/report.md). Raw bổ sung lên 5.000 handle nằm ở `data/`, chưa có kết quả mô hình tương ứng. G3 chưa hoàn tất, Test chưa mở.
 
+`data-preparation/` dành cho báo cáo audit dữ liệu mở rộng, tách khỏi kết quả mô hình trong `validation/`. [Bước audit/gộp 9 snapshot](../configs/datasets/cf5000-expansion-v1/README.md#cf5000-merge) đã được chuẩn bị; chưa có kết quả chạy thật.
+
 | Bạn cần | Mở |
 | --- | --- |
 | So sánh sáu nhánh và hiểu giới hạn của endpoint trọng số 0 | [Tổng hợp P09](validation/hybrid-selection/p09-validation-comparison-v1/report.md) |
@@ -9,6 +11,7 @@
 | Tra estimator và challenge band | [Proficiency](validation/proficiency-band/p09-proficiency-band-v1-profiles/report.md), [band](validation/proficiency-band/p09-proficiency-band-v1-band/report.md) |
 | Tra grid trọng số/transform hoặc ablation | [Hybrid](validation/hybrid-selection/p09-hybrid-grid-v1-hybrid/report.md), [ablation](validation/hybrid-selection/p09-hybrid-grid-v1-ablations/report.md) |
 | Điều tra kết quả Baselines ban đầu | [Baselines và các audit](validation/README.md) |
+| Xem cả Solved và Attempted trên mỗi model/config | [Bước đánh giá kép](../configs/experiments/p09-main-models-dual-v1/README.md) — đã chuẩn bị, chưa chạy dữ liệu thật |
 
 ```text
 output/

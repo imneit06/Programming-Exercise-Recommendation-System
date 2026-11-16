@@ -1,5 +1,6 @@
 """Resolve config-relative roots consistently for flat and nested config groups."""
 from pathlib import Path, PurePosixPath, PureWindowsPath
+import json
 
 
 def _recorded(value: str):
@@ -7,9 +8,59 @@ def _recorded(value: str):
     return windows if windows.drive or '\\' in value else PurePosixPath(value)
 
 
+def relocation_config(root: Path) -> Path | None:
+    """Optional checkout-owned data layout map, separate from immutable manifests."""
+    root=Path(root).resolve()
+    path=root/'configs/path-relocations.json'
+    if not path.is_file():return None
+    if not path.resolve().is_relative_to(root):raise ValueError('relocation config escapes workspace')
+    return path
+
+
+def resolve_path(root: Path, value: str | Path) -> Path:
+    """Resolve missing legacy data paths through explicit one-hop prefix aliases.
+
+    Existing files and paths outside this checkout retain normal Path semantics.
+    Callers still verify the pinned checksum of the returned file.
+    """
+    root=Path(root).resolve()
+    path=Path(value)
+    path=(path if path.is_absolute() else root/path).resolve()
+    registry=relocation_config(root)
+    if registry is None:return path
+    data=json.loads(registry.read_text(encoding='utf-8'))
+    if not isinstance(data,dict) or set(data)!={'schema_version','aliases'} or data['schema_version']!='0.1' or not isinstance(data['aliases'],list):
+        raise ValueError('invalid path relocation config')
+    def prefix(value):
+        if (not isinstance(value,str) or '\\' in value or PureWindowsPath(value).drive
+                or PurePosixPath(value).is_absolute() or any(p in ('','.','..') for p in value.split('/'))
+                or len(PurePosixPath(value).parts)<2 or PurePosixPath(value).parts[0]!='data'):
+            raise ValueError('relocation prefixes must be safe repository-relative data paths')
+        return root.joinpath(*PurePosixPath(value).parts)
+    aliases=[]
+    for row in data['aliases']:
+        if not isinstance(row,dict) or set(row)!={'source','target'}:raise ValueError('invalid relocation fields')
+        source,target=prefix(row['source']),prefix(row['target'])
+        if source==target:raise ValueError('relocation cannot point to itself')
+        if any(source.is_relative_to(s) or s.is_relative_to(source) for s,_ in aliases):
+            raise ValueError('overlapping relocation sources')
+        aliases.append((source,target))
+    if any(target.is_relative_to(source) or source.is_relative_to(target) for _,target in aliases for source,_ in aliases):
+        raise ValueError('chained/cyclic relocations are not supported')
+    if path.exists() or not path.is_relative_to(root):return path
+    for source,target in aliases:
+        if path.is_relative_to(source):
+            target=target.resolve()
+            relocated=(target/path.relative_to(source)).resolve()
+            if not target.is_relative_to(root) or not relocated.is_relative_to(target):
+                raise ValueError('relocated data path escapes its workspace target')
+            return relocated
+    return path
+
+
 def record_path(path: Path, root: Path) -> str:
     """Path text for a new publication: POSIX repository-relative when inside root."""
-    path, root = Path(path).resolve(), Path(root).resolve()
+    path, root = resolve_path(root,path), Path(root).resolve()
     if path.is_relative_to(root):
         return path.relative_to(root).as_posix() or '.'
     return str(path)
@@ -26,12 +77,14 @@ def rebase_recorded(recorded: str, recorded_root: str, current_root: Path) -> Pa
     """
     path, root = _recorded(recorded), _recorded(recorded_root)
     if not path.is_absolute():
-        return Path(current_root).joinpath(*path.parts).resolve()
+        return resolve_path(current_root,Path(current_root).joinpath(*path.parts))
     if type(path) is type(root) and path.is_relative_to(root):
         parts = path.relative_to(root).parts
         if '..' not in parts:
-            return Path(current_root).joinpath(*parts).resolve()
-    return Path(recorded).resolve()
+            return resolve_path(current_root,Path(current_root).joinpath(*parts))
+    native=Path(recorded)
+    # An unmatched foreign absolute path must not become root-relative on another OS.
+    return resolve_path(current_root,native) if native.is_absolute() else native.resolve()
 
 
 def config_root(path: Path, *, fallback_levels: int = 0) -> Path:

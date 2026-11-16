@@ -222,10 +222,11 @@ src/pers/                # các module Python ở mục 4, gồm demo_api
 frontend/                # React + Vite (TypeScript), cùng repository
 tests/                   # kiểm chứng dữ liệu, scoring, evaluation, demo
 data/raw/                # response gốc + manifest theo crawl
-data/external/           # raw handoff đang dùng; archives/ giữ ZIP nguồn đầy đủ
+data/raw/                # raw handoff 1.000 và các batch mở rộng, giữ provenance
 data/processed/          # Parquet theo snapshot
 data/splits/             # views/IDs theo cutoff; labels tách riêng
 data/archive/            # bản ZIP lossless và mapping khôi phục layout lịch sử
+configs/path-relocations.json # mapping đường dẫn raw lịch sử sang vị trí vật lý hiện tại
 artifacts/models/        # bundle bất biến
 artifacts/runs/          # kết quả hiện hành và nguồn metadata đã ghim đường dẫn
 artifacts/reviews/       # gói review G2 và audit intake dữ liệu
@@ -239,7 +240,7 @@ Không đưa raw data, khóa ánh xạ handle hoặc artifact lớn vào Git the
 
 **Bố trí hiện hành 09/11:** raw handoff 1.000 users, snapshot normalize và hai views G2 giữ đường dẫn/bytes cũ. Các run raw/processed/splits lịch sử được lưu lossless trong `data/archive/legacy-pre-g2-v1.zip`, có checksum từng member và chỉ mục khôi phục; manifests cũ không bị viết lại. 22 YAML gốc giữ nguyên bytes tại vị trí mới theo `configs/archive/relocations.json`; riêng recipe EDA thao tác mới đổi đường dẫn protocol và output ID, chưa chạy. `core.paths.config_root` hỗ trợ mọi thư mục con `configs/` tính path từ gốc repository; CLI từ chối chạy config thuộc `configs/archive/` để tránh vô tình tạo lại run cũ. Xem [configs](../configs/README.md) và [data](../data/README.md) trước tái lập; không suy Gate PASS từ việc dọn layout.
 
-Artifacts được tổ chức thành `runs`, `reviews`, `maintenance`, `archive` theo [chỉ mục artifacts](../artifacts/README.md). Năm gói đang cấp dữ liệu/kết quả hiện hành giữ vị trí; review/source snapshots chỉ đổi prefix; 2.354 files lịch sử lưu lossless và bảy Parquet inspection trùng khôi phục được từ ZIP nguồn. `artifacts/relocations.json` ghi mapping, không tự sửa hoặc redirect manifests đã công bố. Kiểm tra sau di chuyển xác nhận toàn bộ 7.173 tham chiếu/checksum dữ liệu hiện hành không đổi; không sửa source/config hoặc mở nhãn Test trong đợt này.
+Artifacts được tổ chức thành `runs`, `reviews`, `maintenance`, `archive` theo [chỉ mục artifacts](../artifacts/README.md). Năm gói đang cấp dữ liệu/kết quả hiện hành giữ vị trí; review/source snapshots chỉ đổi prefix; 2.354 files lịch sử lưu lossless và bảy Parquet inspection trùng từng giữ trong ZIP nguồn. Ngày 15/11/2026 người dùng xác nhận xóa ZIP và export lịch sử, nên không còn nguồn khôi phục bảy file đó; raw/snapshots hiện hành vẫn giữ. `artifacts/relocations.json` ghi mapping, không tự sửa hoặc redirect manifests đã công bố. Kiểm tra sau di chuyển xác nhận toàn bộ 7.173 tham chiếu/checksum dữ liệu hiện hành không đổi; không sửa source/config hoặc mở nhãn Test trong đợt này.
 
 <a id="portable-paths"></a>
 
@@ -481,6 +482,8 @@ Một bài là ground truth nếu thuộc ứng viên tại `t`, Accepted đầu
 **Đánh giá bổ sung Attempted — duyệt 14/11/2026:** giữ nguyên mô hình train bằng AC, rankings P08, cohort, candidates và cửa sổ Validation. Nhãn Attempted là bài thuộc candidates tại cutoff có ít nhất một submission cá nhân `PRACTICE` hợp lệ trong cửa sổ, attribution xác minh, không explicit ghost=True; AC hoặc thất bại đều được tính, lặp cùng cặp user–problem chỉ đếm một lần. Không yêu cầu first attempt: bài từng thử trước cutoff nhưng chưa AC vẫn là ứng viên và có thể là nhãn. Giữ xử lý bảo thủ lịch sử thiếu problem identity và trường hợp thiếu/mơ hồ event/verdict/attribution; không dùng nhãn tương lai để lọc cohort train. `SKIPPED` chứng minh đã submit nên tính vào Attempted, đồng thời báo riêng và phân tích độ nhạy nhãn loại cặp có SKIPPED/candidate sensitivity trên rankings cố định. Đây không phải thay đổi nhãn first-AC Practice chính hoặc policy dataset đã freeze.
 
 Nguồn tham khảo [R10](REFERENCES.md#r10-attempted-solved); khác với random split/next-basket của paper, phần bổ sung dùng temporal protocol hiện hành. Báo NDCG@10/Recall@10 và số user/nhãn/hit cho từng relevance, kèm đối chiếu trên user chung; không diễn giải đổi điểm/mẫu số thành cải thiện mô hình. Challenge metrics không đổi vì danh sách, profile và band không đổi. Nhãn bổ sung chỉ ở audit/evaluator, không vào trainer/profile/scorer. Chưa áp dụng phần này cho Test; cần khóa phạm vi ở G3/P10 trước khi mở nhãn Test.
+
+**Yêu cầu báo cáo 15/11/2026:** hiển thị song song Solved và Attempted cho các phương pháp chính, không tự đánh giá toàn bộ grid tuning. Bước evaluator-only `pers.dual_evaluation` dùng lại rankings bất biến của config IDs được chỉ định rõ, tạo `report.md` mới với hai bảng mean ± SD, mẫu số/hits riêng và user chung; summary/per-user giữ cả sensitivity. Recipe hiện hành chỉ có Popularity/Content/BPR/Hybrid, ablation là báo cáo riêng. Không sửa published reports, train AC, source rankings hoặc selection rule Solved. Nhãn Solved được tái dựng/đối chiếu và metric phải replay đúng nguồn. Xem [recipe/hướng dẫn](../configs/experiments/p09-main-models-dual-v1/README.md). Phạm vi Test vẫn cần khóa riêng ở G3/P10.
 
 ### 8.3. Participant types và dữ liệu đội
 

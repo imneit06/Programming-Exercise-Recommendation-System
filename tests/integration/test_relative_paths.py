@@ -54,6 +54,47 @@ def test_relative_publications_still_pass_validation_guards(validation_run):
     assert execute_validation(path, lambda features: ['synthetic-ranking'], evaluate) == 'evaluated'
 
 
+def test_relocated_raw_keeps_normalized_label_reader_working_without_junction(inputs,tmp_path):
+    import shutil
+    from pers.data.datasets import prepare, _user
+    from pers.data.temporal import prepare_as_of
+    from pers.recommendation.candidates import build_candidate_sets
+    from pers.evaluation.labels import build_labels
+    from pers.core.contracts import utc_datetime
+    config,_,save=inputs
+    normalization=save()
+    old=tmp_path/'data/external/fixture'
+    old.parent.mkdir(parents=True)
+    shutil.move(str(tmp_path/'raw'),str(old))
+    config['raw_manifest']='data/external/fixture/manifest.json'
+    normalization.write_text(yaml.safe_dump(config))
+    registry=tmp_path/'configs/path-relocations.json'
+    registry.parent.mkdir()
+    registry.write_text(json.dumps(dict(schema_version='0.1',aliases=[dict(
+        source='data/external/fixture',target='data/raw/fixture')])))
+    snapshot=prepare(normalization)
+    manifest=Path(config['output_root'])/config['snapshot_id']/'manifest.json'
+    from pers.data.freeze import _digest
+    assert json.loads(manifest.read_text())['source_checksums']['configs/path-relocations.json']==_digest(registry)
+    asof=tmp_path/'temporal.yaml'
+    asof.write_text(yaml.safe_dump(dict(schema_version='0.1',policy_id='temporal-evidence-v1',
+        normalized_manifest=str(manifest),output_root=str(tmp_path/'views'),view_id='relocation-view',
+        cutoff='2025-01-01T00:00:00Z',observed_through='2026-01-03T00:00:00Z')))
+    view,_=prepare_as_of(asof)
+    candidate=next(iter(build_candidate_sets(view,[_user('Alice')])))
+    policy=tmp_path/'labels.yaml'
+    policy.write_text(yaml.safe_dump(dict(schema_version='0.1',policy_id='temporal-evidence-v1',
+        as_of_manifest=str(tmp_path/'views/relocation-view/manifest.json'),normalized_manifest=str(manifest),
+        window_end='2025-03-01T00:00:00Z',output_root=str(tmp_path/'audits'),run_id='label-relocation')))
+    end=utc_datetime('2025-03-01T00:00:00Z','end')
+    expected=build_labels(snapshot,view.cutoff,end,candidate,policy)
+    new=tmp_path/'data/raw/fixture'
+    new.parent.mkdir(parents=True)
+    old.rename(new)
+    assert not old.exists()
+    assert build_labels(snapshot,view.cutoff,end,candidate,policy)==expected
+
+
 def test_pilot_review_records_repository_relative_paths(tmp_path, case):
     from pers.evaluation.labels import run_development
     from pers.evaluation.pilot import analyze_pilot, check_gate

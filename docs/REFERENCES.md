@@ -224,7 +224,7 @@ Schema Problem/Submission/Party/Contest/RatingChange; giữ `participantType`, t
 | Mã | Tài liệu | Phần sử dụng / lưu ý |
 | --- | --- | --- |
 | T01 | [Implicit — CPU BayesianPersonalizedRanking](https://benfred.github.io/implicit/api/models/cpu/bpr.html) | Backend BPR: nonzero là tương tác nhị phân, không dùng độ lớn làm trọng số; kiểm chứng Windows/negative sampling |
-| T02 | [DuckDB — Concurrency](https://duckdb.org/docs/lts/connect/concurrency) | MVP chọn một writer batch; in-process có thể có nhiều writer threads, không suy thành giới hạn cho mọi chế độ DuckDB |
+| T02 | [DuckDB — Concurrency](https://duckdb.org/docs/lts/connect/concurrency); [1.5 OOM](https://duckdb.org/docs/1.5/guides/troubleshooting/oom_errors); [1.5 Partitioned Writes](https://duckdb.org/docs/1.5/data/partitioning/partitioned_writes) | MVP chọn một writer batch; in-process có thể có nhiều writer threads. Đọc hai trang 1.5 ngày 15/11/2026 cho runtime 1.5.6: spill không bảo đảm mọi query vừa RAM; partitioned writes dùng làm I/O staging, không đổi full-row equality hoặc thuật toán mô hình |
 | T03 | [React — Build a React app from Scratch](https://react.dev/learn/build-a-react-app-from-scratch) | React UI gọi API Python cục bộ; browser không nhận model factors hoặc chứa bản sao scoring |
 | T04 | [NumPy — numpy.quantile](https://numpy.org/doc/stable/reference/generated/numpy.quantile.html) | Phép tính quantile, method/version; không xác thực Accepted-rating quantile là năng lực |
 | T05 | [HTTPX — Clients](https://www.python-httpx.org/advanced/clients/) | HTTP client; limiter, retry, checkpoint và phân trang do pipeline quản lý |

@@ -1,0 +1,8 @@
+# Candidate/label audit for G2 review; no model training, metrics or Test.
+schema_version: '0.1'
+policy_id: temporal-evidence-v1
+as_of_manifest: data/processed/p06-cf5000-train-asof-v1/manifest.json
+normalized_manifest: data/processed/p06-cf5000-merged-v1/manifest.json
+window_end: '2025-07-01T00:00:00Z'
+output_root: output/data-preparation
+run_id: p06-cf5000-validation-v1

@@ -8,11 +8,14 @@
 | --- | --- |
 | Thu bổ sung, checkpoint và queue | [Thu thập dữ liệu](collection/README.md) — đã hoàn thành 8 batch, không cần chạy lại |
 | Chuẩn hóa 4.000 handle raw mới | [Tám config normalize](datasets/cf5000-expansion-v1/README.md) — bước xử lý đầu tiên; chưa tạo dataset G2 mới |
+| Audit/gộp 9 snapshot | [Merge staging](datasets/cf5000-expansion-v1/README.md#cf5000-merge) — đã chuẩn bị, chặn công bố khi có xung đột |
 | Baselines, BPR, Proficiency/band, Hybrid và ablation | [Thực nghiệm Validation](experiments/README.md) — trên dataset 1.000 user đã khóa |
 | Dữ liệu và protocol G2 | Bảng cấu hình bên dưới |
 | Xem kết quả đã chạy | [Output](../output/README.md) |
 
 Hướng dẫn được tách theo công việc ngày 15/11/2026; YAML, run IDs và đường dẫn module giữ nguyên vì đã được manifest ghim. Các lệnh trong hướng dẫn mô tả cách chạy/tái lập; không chạy lại vào output đã tồn tại.
+
+[path-relocations.json](path-relocations.json) là mapping layout dữ liệu: bộ đọc hiện tại chuyển tham chiếu thiếu dưới `data/external/cf1000-handoff-v1` sang `data/raw/cf1000-handoff-v1`. Thư mục `external/` đã xóa; không cần junction. Registry chỉ cho prefix dữ liệu trong workspace, không hỗ trợ chaining và không thay kiểm tra checksum. Các recipes thu thập cũ đã complete vẫn là bằng chứng lịch sử; không dùng chúng để crawl lại hoặc tự đổi config/hash của private plan.
 
 ## 1. Cấu trúc hiện tại
 

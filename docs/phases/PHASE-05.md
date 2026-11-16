@@ -19,6 +19,20 @@
 
 **Công việc:** P09. Chi tiết và đầu ra từng gói ở dưới.
 
+<a id="dual-ground-truth-report"></a>
+
+### Báo cáo Solved / Attempted cho phương pháp chính
+
+Giữ train AC và policy Attempted đã duyệt tại Architecture; `pers.dual_evaluation` dùng lại top-10 bất biến để xuất hai bảng, mẫu số/hits riêng, mean ± SD và đối chiếu user chung. Nhãn Solved phải tái dựng đúng frozen labels và metric phải replay đúng nguồn. Không đổi tiêu chí chọn tham số Solved, G3 hoặc Test.
+
+- [x] Recipe [p09-main-models-dual-v1](../../configs/experiments/p09-main-models-dual-v1/README.md) chỉ định rõ **4 phương pháp / 8 lượt**: Popularity, Content, BPR và Hybrid; BPR/Hybrid giữ ba seed. Ablation và grid tuning không vào báo cáo này.
+- [x] Dùng chung q09-all-n5 + band [0,400] từ run Hybrid đã complete. Content 0,5/0,5/tau100; Hybrid 0,8/0,1/0,1/minmax/tau200 là điểm đại diện Validation đủ ba trọng số dương, **chưa khóa lựa chọn G3**.
+- [x] Hai module hiện hành: `src/pers/dual_evaluation.py` (reader/evaluator/report) và `evaluation/relevance.py` (policy/metrics). Đã bỏ adapter Baselines JSON/BPR gzip và test riêng của bản nháp; reader chỉ lấy các config IDs được chỉ định từ run chung. Thiếu/trùng/ID không tồn tại bị chặn; không tự đánh giá cả grid.
+- [x] Fixture TDD bao phủ policy Attempted, parity evaluator, tám lượt đại diện, source/context/candidate/checksum/metric guards, Test bị chặn, output bất biến và trial không được chọn bị bỏ qua. Relevance/dual integration/Validation boundary: **48 pass, 51,81 giây** sau khi rút gọn. CLI help, recipe/source IDs và diff được kiểm tra; không chạy dữ liệu thật bởi agent.
+- [ ] Người dùng chạy recipe 8 lượt và tiếp nhận report/manifest; chưa có output main-models hoặc quyết định G3 mới.
+
+**Dọn bản đánh giá rộng theo yêu cầu người dùng:** bản 962 lượt đã được người dùng chạy hoàn tất nhưng không thuộc phạm vi báo cáo chính. Sau xác nhận không có tiến trình `pers.dual_evaluation` đang chạy, đã xóa riêng sáu file trong `output/validation/dual-ground-truth/p09-dual-ground-truth-v1/` (72.551.657 bytes); giữ manifest byte-identical tại `artifacts/maintenance/retired-dual-grid-v1.manifest.json` (336.665 bytes), không giữ report/summary/per-user dư. Đổi tên thư mục recipe nháp sang `p09-main-models-dual-v1` và sửa liên kết. Raw, frozen inputs và rankings/report nguồn của BPR/Hybrid/ablation giữ nguyên.
+
 ## 2. Các gói việc
 
 <a id="p09"></a>

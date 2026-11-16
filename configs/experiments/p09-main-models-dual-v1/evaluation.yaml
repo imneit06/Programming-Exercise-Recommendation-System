@@ -1,0 +1,18 @@
+# Four representative main methods only; fixed AC-trained rankings, no tuning/Test.
+# Hybrid 0.8/0.1/0.1 is a descriptive Validation representative, not G3-locked.
+schema_version: '0.1'
+run_id: p09-main-models-dual-v1
+output_root: output/validation/dual-ground-truth
+run_config:
+  path: configs/g2/validation_run.yaml
+  sha256: a301b709e0ae331553bba5db2db59a68092e02198bcaa19f1fe0e1de8bb3c5be
+sources:
+- name: main-models
+  manifest:
+    path: output/validation/hybrid-selection/p09-hybrid-grid-v1-hybrid/manifest.json
+    sha256: 29dc0f801cf65711cfc2acaedf67346b2bca34f2a735b642c88a0cb73a43cac4
+  config_ids:
+  - popularity-none-t100-a00-b00-g00
+  - content-none-t100-a00-b05-g05
+  - cf-raw-t100-a10-b00-g00
+  - hybrid-minmax-t200-a08-b01-g01

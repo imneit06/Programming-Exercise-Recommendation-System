@@ -75,8 +75,8 @@ Từ đợt dọn 14/11/2026, các đường dẫn trong bảng dưới là **v�
 ## 4. Đã lưu trữ và phần đã xóa bản sao
 
 - **2.354 files** từ 21 thư mục lịch sử nằm lossless trong `archive/legacy-pre-g2-v1.zip`, khoảng **55,29 MiB**. Bao gồm smoke/pilot, các lần công bố cũ, development Jan–Jul, sự cố thu 300, đối chiếu equivalence và metadata inspection. Kiểm tra từng SHA-256/CRC trước khi xóa các bản materialized.
-- **7 Parquet copies** trong gói inspection, khoảng **330,71 MiB**, đã xóa bản trùng. Từng file khớp chính xác member còn giữ trong `data/external/archives/drive-download-20261105T091505Z-1-001.zip`. Report/script/checksum inspection vẫn nằm trong archive lịch sử; muốn khôi phục packet inspection đầy đủ cần thêm bảy members từ ZIP nguồn, không chỉ giải nén archive artifacts.
-- Các source snapshots, reports, manifests và bản ghi review không bị sửa nội dung. Toàn bộ **4.549 files gốc** được đối chiếu vào đúng một nhóm: 2.030 giữ tại chỗ, 158 chuyển nhóm, 2.354 trong archive và 7 bản trùng khôi phục từ ZIP nguồn.
+- **7 Parquet copies** trong gói inspection, khoảng **330,71 MiB**, đã xóa bản trùng sau khi đối chiếu ZIP nguồn. Ngày 15/11/2026 người dùng xác nhận xóa luôn ZIP và các export lịch sử bên trong; bảy members này không còn nguồn khôi phục cục bộ được giữ. Report/script/checksum inspection vẫn nằm trong archive lịch sử; chúng không thay thế các Parquet đã bỏ và không tái tạo packet inspection đầy đủ.
+- Tại thời điểm dọn trước đây, toàn bộ **4.549 files gốc** đã được đối chiếu: 2.030 giữ tại chỗ, 158 chuyển nhóm, 2.354 trong archive và 7 bản trùng trong ZIP nguồn. Việc xóa ZIP theo xác nhận mới làm mất nguồn khôi phục của bảy export, không sửa các manifests/checksums lịch sử để che thay đổi lưu giữ này. Raw và các normalized/frozen/splits hiện hành vẫn giữ.
 
 ## 5. Tái lập lịch sử
 
