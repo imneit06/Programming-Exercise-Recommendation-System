@@ -1,0 +1,12 @@
+schema_version: '0.1'
+estimator:
+  estimator_version: quantile-p09-q09-all-n5
+  quantile: 0.9
+  window: all
+  min_evidence: 5
+  quantile_method: linear
+  skill_smoothing_strength: 5
+  tag_min_evidence: 2.0
+challenge_band:
+  delta_low: 0
+  delta_high: 400

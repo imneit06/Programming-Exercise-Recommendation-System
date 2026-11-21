@@ -1,0 +1,7 @@
+schema_version: '0.1'
+bpr:
+  factors: 128
+  regularization: 0.01
+  learning_rate: 0.05
+  iterations: 20
+  num_threads: 1

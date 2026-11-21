@@ -30,13 +30,17 @@ def _read_view(view, *, include_events=True):
         raise ValueError('candidates require AsOfDataset, never labels or unfiltered snapshot')
     directory = view.views['events'].parent
     manifest = json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
-    if (manifest.get('status')!='complete' or manifest.get('artifact_kind')!='as_of_development_views'
+    random_view = (manifest.get('artifact_kind')=='random_pair_feature_views'
+        and manifest.get('protocol_kind')=='random-ac-pairs-v1'
+        and view.policy_versions.get('random_mask')=='random-ac-pairs-v1')
+    if (manifest.get('status')!='complete' or (manifest.get('artifact_kind')!='as_of_development_views' and not random_view)
             or manifest['view_id']!=view.view_id or manifest['snapshot_id']!=view.snapshot_id
             or utc_datetime(manifest['cutoff'],'cutoff')!=view.cutoff
             or utc_datetime(manifest['observed_through'],'observed_through')!=view.observed_through
             or manifest['policy_versions']!=dict(view.policy_versions)):
         raise ValueError('as-of contract mismatch')
-    expected={name+'.parquet' for name in ('events','problems','contests')} | {'temporal-audit.json'}
+    expected={name+'.parquet' for name in ('events','problems','contests')} | {
+        'split-audit.json' if random_view else 'temporal-audit.json'}
     if set(manifest['outputs'])!=expected:
         raise ValueError('unexpected as-of outputs')
     for name,digest in manifest['outputs'].items():

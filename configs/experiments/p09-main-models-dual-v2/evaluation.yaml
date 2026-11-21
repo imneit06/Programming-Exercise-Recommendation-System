@@ -1,0 +1,19 @@
+# User-approved Hit Rate@10/MRR@10 addition, 2026-11-21.
+# Same four representative methods and fixed AC-trained rankings as v1.
+# New output only; no retraining, rescoring, tuning or Test labels.
+schema_version: '0.1'
+run_id: p09-main-models-dual-v2
+output_root: output/validation/cf1000/dual-ground-truth
+run_config:
+  path: configs/g2/validation_run.yaml
+  sha256: a301b709e0ae331553bba5db2db59a68092e02198bcaa19f1fe0e1de8bb3c5be
+sources:
+- name: main-models
+  manifest:
+    path: output/validation/cf1000/hybrid-selection/p09-hybrid-grid-v1-hybrid/manifest.json
+    sha256: 29dc0f801cf65711cfc2acaedf67346b2bca34f2a735b642c88a0cb73a43cac4
+  config_ids:
+  - popularity-none-t100-a00-b00-g00
+  - content-none-t100-a00-b05-g05
+  - cf-raw-t100-a10-b00-g00
+  - hybrid-minmax-t200-a08-b01-g01

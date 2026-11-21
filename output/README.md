@@ -1,44 +1,63 @@
-# Kết quả để đọc nhanh
+# Kết quả và đầu ra pipeline
 
-`output/` lưu kết quả Validation P08/P09 trên dataset **1.000 user đã khóa**. Mở [chỉ mục Validation](validation/README.md) hoặc [bảng tổng hợp sáu nhánh](validation/hybrid-selection/p09-validation-comparison-v1/report.md). Raw bổ sung lên 5.000 handle nằm ở `data/`, chưa có kết quả mô hình tương ứng. G3 chưa hoàn tất, Test chưa mở.
+[← Repository](../README.md) · [Recipes](../configs/experiments/README.md) · [Dữ liệu](../data/README.md)
 
-`data-preparation/` dành cho báo cáo audit dữ liệu mở rộng, tách khỏi kết quả mô hình trong `validation/`. [Bước audit/gộp 9 snapshot](../configs/datasets/cf5000-expansion-v1/README.md#cf5000-merge) đã được chuẩn bị; chưa có kết quả chạy thật.
+Cập nhật **21/11/2026**. Kết quả được tổ chức theo **protocol → dataset → run**. Mỗi run giữ nguyên report, summary, manifest và các file cần tái lập. Bộ 1.000/5.000 và temporal/random khác phạm vi; không gộp chúng như cùng cohort/task. **Test temporal chưa mở**; random Test bộ 1.000 đã chạy riêng.
 
-| Bạn cần | Mở |
+Chỉ README này được theo dõi trong `output/`. Chỉ mục con, reports, factors và generated configs giữ cục bộ, nên liên kết tới chúng có thể không tồn tại trên một clone Git mới.
+
+## Mở kết quả nào?
+
+| Nhu cầu | Kết quả / hướng dẫn |
 | --- | --- |
-| So sánh sáu nhánh và hiểu giới hạn của endpoint trọng số 0 | [Tổng hợp P09](validation/hybrid-selection/p09-validation-comparison-v1/report.md) |
-| Tra cấu hình CF và factors đã chọn trên Validation | [BPR selection](validation/bpr-selection/p09-bpr-grid-v1/report.md) |
-| Tra estimator và challenge band | [Proficiency](validation/proficiency-band/p09-proficiency-band-v1-profiles/report.md), [band](validation/proficiency-band/p09-proficiency-band-v1-band/report.md) |
-| Tra grid trọng số/transform hoặc ablation | [Hybrid](validation/hybrid-selection/p09-hybrid-grid-v1-hybrid/report.md), [ablation](validation/hybrid-selection/p09-hybrid-grid-v1-ablations/report.md) |
-| Điều tra kết quả Baselines ban đầu | [Baselines và các audit](validation/README.md) |
-| Xem cả Solved và Attempted trên mỗi model/config | [Bước đánh giá kép](../configs/experiments/p09-main-models-dual-v1/README.md) — đã chuẩn bị, chưa chạy dữ liệu thật |
+| Bốn phương pháp temporal bộ 1.000, full metrics | [Report Solved/Attempted](validation/cf1000/main-models/cf1000-four-methods-full-v1/report.md), [recipe](../configs/experiments/cf1000-four-methods-full-v1/README.md) |
+| Random A bộ 1.000: Validation và random Test | [Report](benchmarks/random/cf1000/cf1000-random-ac-v1/report.md), [recipe](../configs/experiments/cf1000-random-ac-v1/README.md) |
+| Sáu nhánh scoring bộ 1.000 | [P09 comparison](validation/cf1000/hybrid-selection/p09-validation-comparison-v1/report.md) |
+| Baselines, grids, profile/band và audits bộ 1.000 | [Chỉ mục bộ 1.000](validation/cf1000/README.md) |
+| Popularity/Content và BPR bộ 5.000 | [Baselines](validation/cf5000/popularity-content-v1/report.md), [BPR](validation/cf5000/bpr-v1/report.md) |
+| Tách cohort gốc/bổ sung trong run 5.000 | [Report cohort](validation/cf5000/cohort-analysis-v1/report.md), [recipe](../configs/experiments/cf5000-cohort-analysis-v1/README.md) |
+| Audit gộp và candidates/nhãn bộ 5.000 | [Data preparation](data-preparation/README.md) |
+| HR/MRR bằng replay rankings nguồn cũ | [Dual v2 recipe](../configs/experiments/p09-main-models-dual-v2/README.md) — chưa có run hoàn tất tại output này; full-metrics mới đã có ở dòng đầu |
+| Liên kết hiện hành của source/report bộ 1.000 | [Bảng tham chiếu](validation/cf1000/references.md) |
+
+## Bố cục hiện hành
 
 ```text
 output/
 ├── README.md
-├── export-manifest.json       # Nguồn, checksum và cách xuất từng file
-├── relocations.json           # Đường dẫn cũ → mới và checksum gốc
-├── relocation-original-reports-v1.zip # Bản gốc báo cáo trước điều chỉnh liên kết
-└── validation/
-    ├── README.md             # Chỉ mục kết quả hiện có
-    ├── baselines/
-    │   └── p08-validation-baselines-v1/
-    ├── analyses/             # Audit P08, tái lập factors/scores và Attempted bổ sung
-    ├── bpr-selection/        # Grid CF, configs, factors và rankings từng seed
-    ├── proficiency-band/     # Hai stage profiles/band và configs đã xuất
-    └── hybrid-selection/     # Grid Hybrid, ablation và tổng hợp sáu nhánh
+├── data-preparation/cf5000/
+│   ├── cf5000-merge-audit-v1/
+│   └── p06-cf5000-validation-v1/
+├── validation/
+│   ├── cf1000/
+│   │   ├── baselines/
+│   │   ├── analyses/
+│   │   ├── bpr-selection/
+│   │   ├── proficiency-band/
+│   │   ├── hybrid-selection/
+│   │   └── main-models/cf1000-four-methods-full-v1/
+│   └── cf5000/
+│       ├── popularity-content-v1/
+│       ├── bpr-v1/
+│       └── cohort-analysis-v1/
+└── benchmarks/random/cf1000/cf1000-random-ac-v1/
+    ├── report.md, summary.json, manifest.json
+    ├── validation/
+    └── test/                 # Random Test, không phải Test temporal
 ```
 
-Mỗi gói có `report.md` để đọc, `summary.json` và kết quả từng user nếu có; `source.md` liên kết tới vị trí hiện hành của từng file. Bản tổng hợp Baselines trích report của từng model từ manifest gốc, không tính lại metrics. Báo cáo, summary, per-user và các đầu ra phân tích P08 đã chuyển khỏi `artifacts/`; không còn giữ bản trùng tại đó. Những báo cáo đã điều chỉnh liên kết được giữ thêm bản gốc nén để đối chiếu checksum lịch sử.
+Các file export/mapping/ZIP lịch sử tại gốc output giữ nguyên; cây trên tập trung các nhóm kết quả đang dùng.
 
-`artifacts/` giữ manifests, nhãn, policy, scripts/tests và `per_user.json` Baselines mà các audit đang đọc làm đầu vào. Manifests lịch sử giữ nguyên; dùng `relocations.json` để đối chiếu các output đã chuyển. Scripts lịch sử vẫn mô tả layout lúc chạy, không tự đổi thành runner cho layout mới. Khi tái lập cần khôi phục các đường dẫn theo mapping trong một workspace riêng; không chạy ghi đè run đã công bố.
+## Đọc số liệu đúng phạm vi
 
-Không chỉnh số liệu trực tiếp trong `output/`. Runner P09 ghi trực tiếp vào các thư mục theo run ID và có manifest riêng; các bản xuất P08 dùng export/relocation manifest. **Chỉ mục README không tự cập nhật** khi chạy pipeline. Run mới cần vị trí/run ID mới. Không gộp seed thành model mới hoặc coi Attempted là kết quả Solved chính.
+Run full-metrics temporal bộ 1.000 có 255 user/4.239 nhãn Solved và 267 user/4.531 nhãn Attempted. Random A có 967 user/31.569 nhãn Validation, 982 user/31.244 nhãn Test; nhãn là AC cá nhân Contest + Practice bị giữ lại. Chênh lệch metric giữa các task không chứng minh xử lý temporal sai hoặc dự đoán tương lai tốt hơn.
 
-Giữ nguyên nhóm run đã công bố để không gãy đường dẫn/checksums; bảng tổng hợp P09 là gói dẫn xuất nằm cùng nguồn Hybrid, không phải lần train thứ ba. Factors, rankings, per-user và generated configs là đầu vào tái lập/phân tích tiếp, không phải file tạm để xóa sau khi xem report. Dùng chỉ mục để đọc nhanh thay vì di chuyển riêng report ra khỏi manifest của run.
+HR/MRR chỉ có khi report thực sự được tạo với các metric này. Bổ sung evaluator không sửa report cũ. Solved/Attempted dùng cùng rankings nhưng mẫu số khác; user không nhãn là N/A. Challenge metrics cần cùng reference estimator/band khi so sánh. SD giữa seed không phải CI theo user, không ghép các seed thành ensemble.
 
-Riêng runner chẩn đoán BPR bước 2–3 ghi trực tiếp vào `output/validation/analyses/p08-bpr-reproduction-v1/`; xem [lệnh chạy và dấu hiệu hoàn thành](../configs/README.md#bpr-diagnostics). Người dùng đã chạy và kết quả đã được tiếp nhận ngày 14/11/2026; top 10/metrics khớp P08 cả ba seed. Run này có `diagnostics-manifest.json` riêng, không phải bản sao của export ban đầu.
+## Giữ nguyên gói run
 
-Lượt chọn cấu hình P09 đã hoàn tất tại `output/validation/bpr-selection/p09-bpr-grid-v1/`; xem [báo cáo](validation/bpr-selection/p09-bpr-grid-v1/report.md) và [hướng dẫn/provenance](../configs/README.md#bpr-selection). Ứng viên CF được chọn là 128/0,01/0,05 trên Validation; chưa khóa G3. Run có manifest riêng; factors reuse được tham chiếu bằng đường dẫn/checksum, giữ run nguồn khi các run sau còn dùng.
+Không xóa/tách factors, rankings, candidates, labels, per-user hoặc generated configs khỏi run vì các manifest và run phụ thuộc còn tham chiếu. `data-preparation/` có nhãn/candidates được freeze ghim; đó cũng là đầu vào cần giữ, không chỉ báo cáo để đọc.
 
-Chỉ README này được đưa vào Git. Báo cáo/số liệu xuất và export manifest giữ cục bộ như artifacts; chúng không đi kèm một checkout mới. Đợt xuất đầu: 14/11/2026, chỉ gồm kết quả Validation P08 đã có, không chạy lại mô hình hoặc mở Test.
+Đợt chuyển layout ngày 18/11/2026 gom nguyên 16 gói, bảo toàn SHA-256 của 15.190 file. [Registry tương thích](../configs/artifact-relocations.json) ánh xạ đường dẫn cũ tới vị trí cuối; nguồn/mapping các đợt cũ ở `export-manifest.json`, `relocations.json` và `artifacts/maintenance/output-layout-v2/`. Không sửa manifest/report lịch sử để phản ánh việc di chuyển. Scripts cũ không qua resolver có thể cần workspace tái lập theo layout cũ.
+
+Thư mục output tồn tại không đủ chứng minh thành công. Kiểm publication marker/schema của runner và checksums tương ứng; giữ partial output để điều tra. Lượt mới dùng run ID mới, không chạy lại đè kết quả đã công bố. Provenance/review/script bổ sung tra ở [artifacts](../artifacts/README.md).

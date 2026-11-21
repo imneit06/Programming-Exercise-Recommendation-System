@@ -1,0 +1,21 @@
+schema_version: '0.1'
+freeze_id: cf5000-historical-v1
+output_root: data/frozen
+normalized_manifest:
+  path: data/processed/p06-cf5000-merged-v1/manifest.json
+  sha256: c94d4a211774463fe3eeea014ca7254e687689c5b8eaa8729e9272ef5b242908
+train_as_of_manifest:
+  path: data/processed/p06-cf5000-train-asof-v1/manifest.json
+  sha256: f009deb2b26c72fdd06c2a40d4c2ec40f650f44297c0c88cae74851e09acbf42
+test_as_of_manifest:
+  path: data/processed/p06-cf5000-test-cutoff-asof-v1/manifest.json
+  sha256: 937681c2df8a63cd09a83607b3d2c097fed04f28b1f3135a0ab8ed990d5b0a65
+validation_manifest:
+  path: output/data-preparation/p06-cf5000-validation-v1/manifest.json
+  sha256: 719bc2233fe7b629cabe1dcf58024fe385274fedc1d19f99b6b1591d9ffb28c8
+cohort:
+  path: artifacts/reviews/cf5000-g2-candidate-v1/cohort.json
+  sha256: 8ebbc5ffb008f049d9f58845953e4fa785ebebf343a9fef27e601281e1223e3b
+study_policy:
+  path: artifacts/reviews/cf5000-g2-candidate-v1/study-policy.json
+  sha256: 544a5f88cdbca0369abeed69960cd221ee6be3116b51932708c5d8806387b8e2

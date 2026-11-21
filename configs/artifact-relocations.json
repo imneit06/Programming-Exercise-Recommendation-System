@@ -1,0 +1,81 @@
+{
+  "schema_version": "0.1",
+  "aliases": [
+    {
+      "source": "artifacts/runs/p08-validation-baselines-v1",
+      "target": "output/validation/cf1000/baselines/p08-validation-baselines-v1"
+    },
+    {
+      "source": "output/validation/baselines/cf5000-popularity-content-v1",
+      "target": "output/validation/cf5000/popularity-content-v1"
+    },
+    {
+      "source": "output/validation/bpr-fixed/cf5000-bpr-fixed-v1",
+      "target": "output/validation/cf5000/bpr-v1"
+    },
+    {
+      "source": "output/validation/baselines/p08-validation-baselines-v1",
+      "target": "output/validation/cf1000/baselines/p08-validation-baselines-v1"
+    },
+    {
+      "source": "output/validation/analyses/p08-attempted-evaluation-v1",
+      "target": "output/validation/cf1000/analyses/p08-attempted-evaluation-v1"
+    },
+    {
+      "source": "output/validation/analyses/p08-bpr-rank-support-audit-v1",
+      "target": "output/validation/cf1000/analyses/p08-bpr-rank-support-audit-v1"
+    },
+    {
+      "source": "output/validation/analyses/p08-bpr-reproduction-v1",
+      "target": "output/validation/cf1000/analyses/p08-bpr-reproduction-v1"
+    },
+    {
+      "source": "output/validation/analyses/p08-bpr-train-coverage-audit-v1",
+      "target": "output/validation/cf1000/analyses/p08-bpr-train-coverage-audit-v1"
+    },
+    {
+      "source": "output/validation/analyses/p08-bpr-train-score-check-v1",
+      "target": "output/validation/cf1000/analyses/p08-bpr-train-score-check-v1"
+    },
+    {
+      "source": "output/validation/analyses/p08-top10-hit-audit-v1",
+      "target": "output/validation/cf1000/analyses/p08-top10-hit-audit-v1"
+    },
+    {
+      "source": "output/validation/analyses/p08-unlabelled-validation-audit-v1",
+      "target": "output/validation/cf1000/analyses/p08-unlabelled-validation-audit-v1"
+    },
+    {
+      "source": "output/validation/bpr-selection/p09-bpr-grid-v1",
+      "target": "output/validation/cf1000/bpr-selection/p09-bpr-grid-v1"
+    },
+    {
+      "source": "output/validation/proficiency-band/p09-proficiency-band-v1-band",
+      "target": "output/validation/cf1000/proficiency-band/p09-proficiency-band-v1-band"
+    },
+    {
+      "source": "output/validation/proficiency-band/p09-proficiency-band-v1-profiles",
+      "target": "output/validation/cf1000/proficiency-band/p09-proficiency-band-v1-profiles"
+    },
+    {
+      "source": "output/validation/hybrid-selection/p09-hybrid-grid-v1-ablations",
+      "target": "output/validation/cf1000/hybrid-selection/p09-hybrid-grid-v1-ablations"
+    },
+    {
+      "source": "output/validation/hybrid-selection/p09-hybrid-grid-v1-hybrid",
+      "target": "output/validation/cf1000/hybrid-selection/p09-hybrid-grid-v1-hybrid"
+    },
+    {
+      "source": "output/validation/hybrid-selection/p09-validation-comparison-v1",
+      "target": "output/validation/cf1000/hybrid-selection/p09-validation-comparison-v1"
+    },
+    {
+      "source": "output/data-preparation/cf5000-merge-audit-v1",
+      "target": "output/data-preparation/cf5000/cf5000-merge-audit-v1"
+    },
+    {
+      "source": "output/data-preparation/p06-cf5000-validation-v1",
+      "target": "output/data-preparation/cf5000/p06-cf5000-validation-v1"
+    }
+  ]
+}

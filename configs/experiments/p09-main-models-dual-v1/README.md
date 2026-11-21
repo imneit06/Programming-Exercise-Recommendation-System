@@ -1,5 +1,9 @@
 # Đánh giá song song Solved / Attempted
 
+Precision@10 bổ sung được người dùng chốt ngày 16/11/2026: hits top 10 chia cố định 10, kể cả danh sách ngắn/rỗng; macro trên cùng user có nhãn của từng ground truth như Recall/NDCG. User không nhãn là N/A trong macro có điều kiện này, không được thêm điểm 0. Không đổi NDCG@10 làm tiêu chí chọn cấu hình.
+
+Recipe xuất Precision mean ± SD cho Solved/Attempted, bảng user chung, sensitivity/per-user và `precision_policy`. Nguồn cũ thiếu Precision vẫn replay các metric/count gốc rồi tính từ rankings; nguồn đã có Precision phải replay đúng. Không sửa report nguồn, train/score lại hoặc dựng lại nhãn chỉ vì thêm metric. Nếu output đã tồn tại, dùng recipe/run ID mới. Phạm vi recipe là bộ **1.000**; bộ 5.000 hiện đã có G2/rankings riêng, không tự áp dụng recipe này lên context đó.
+
 [← Thực nghiệm](../README.md) · [Phạm vi P09](../../../docs/phases/PHASE-05.md#dual-ground-truth-report)
 
 Đây là bước đánh giá cuối sau khi có rankings: dùng **cùng top-10 của mô hình train AC**, báo cả Solved và Attempted. Không train hoặc score lại, không tối ưu trọng số/siêu tham số và không sửa report cũ. Solved vẫn là tiêu chí lựa chọn đã khai báo; Attempted là relevance bổ sung theo policy đã duyệt.
@@ -39,6 +43,6 @@ Input hashes được kiểm tra; nhãn Solved phải tái dựng đúng frozen 
 
 Challenge metrics được giữ từ source report, giống nhau giữa hai relevance khi cùng rankings/profile/band. P08 và P09 dùng reference khác nhau nên không so trực tiếp challenge giữa các nhóm mà bỏ qua estimator/band. Không dùng chênh lệch giữa hai relevance để tuyên bố model cải thiện.
 
-Output bất biến: nếu đã tồn tại, dùng recipe/run ID mới sau kiểm tra; không ghi đè hoặc xóa partial run để chạy lại mù. Raw 5.000 handle chưa được freeze nên recipe này **không** tự đánh giá bộ 5.000. Với dataset mở rộng đã review hoặc run mới: tạo recipe mới trỏ run config/frozen context và các manifest rankings tương ứng, rồi chạy bước dual evaluation này. Không áp dụng cho Test trước khi khóa G3/P10.
+Output bất biến: nếu đã tồn tại, dùng recipe/run ID mới sau kiểm tra; không ghi đè hoặc xóa partial run để chạy lại mù. Bộ 5.000 đã freeze riêng nhưng recipe này **không** tự đánh giá context đó. Lượt mới cần recipe trỏ đúng run config/frozen context và manifest rankings tương ứng. Không áp dụng cho Test temporal trước G3/P10.
 
 Reader chỉ nhận ranking export của run có chung reference; các adapter riêng cho Baselines P08/BPR grid đã được gỡ. Recipe hiện tại không đọc lại các nguồn đó.

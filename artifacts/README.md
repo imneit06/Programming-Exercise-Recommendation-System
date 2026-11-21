@@ -1,87 +1,58 @@
-# Kết quả, review và bằng chứng cục bộ
+# Review, provenance và bằng chứng cục bộ
 
-[← Repository](../README.md) · [Dữ liệu](../data/README.md) · [P06/G2](../docs/phases/PHASE-03.md#g2-verification)
+[← Repository](../README.md) · [Dữ liệu](../data/README.md) · [Kết quả mô hình](../output/README.md)
 
-Chỉ README này được đưa vào Git. Các gói bên dưới giữ cục bộ; không phải cache có thể xóa hàng loạt. Đợt tổ chức ngày 09/11 bảo toàn toàn bộ báo cáo/manifest và chỉ gỡ các bản dữ liệu trùng có nguồn khôi phục đã xác minh.
+Cập nhật **21/11/2026**. Chỉ README này được theo dõi trong `artifacts/`; các đường dẫn dưới đây mô tả workspace nghiên cứu và có thể không có trên clone mới. Đây không phải cache có thể xóa hàng loạt.
 
-**Từ P09:** kết quả chọn BPR, Proficiency/band, Hybrid và ablation được runner ghi trực tiếp trong [output/validation](../output/validation/README.md), kèm manifests/factors/rankings cần tái lập. Không chuyển chúng về `artifacts/` hoặc xóa đầu ra P08 đang được các audit tham chiếu. `artifacts/` tiếp tục giữ bằng chứng, đầu vào đánh giá và lịch sử; `data/` giữ raw/snapshot/splits/frozen. Đợt dọn sau crawl ngày 15/11 chỉ tách hướng dẫn cấu hình, cập nhật chỉ mục và gỡ cache Python/pytest; không di chuyển các gói dữ liệu/run đã ghim.
+## Phân biệt ba vùng lưu trữ
 
-Bằng chứng đợt dọn hiện tại: [post-crawl-layout-v1](maintenance/post-crawl-layout-v1/report.md).
-
-Sau đó người dùng yêu cầu gỡ queue đã dùng xong: module/test queue được bỏ khỏi package/test suite và hướng dẫn không còn command queue. Bản source lúc crawl giữ tại `archive/expansion-queue-v1.py` (SHA-256 `6f77d63b5bd9e01685cd5c6459443db749cf79b856fb513a9f48ee9be2923ccc`) để đối chiếu queue summary; không phải module được cài đặt hiện hành. Collector từng batch và raw/log/summary giữ nguyên.
-
-## 1. Cấu trúc
-
-Để đọc kết quả P08, dùng [output/](../output/README.md): báo cáo, summary và kết quả từng user của bốn phân tích đã chuyển hẳn sang đó; bản trùng tại `artifacts/` đã xóa sau đối chiếu checksum. Ở đây giữ manifests, scripts/tests, nhãn/policy và `per_user.json` Baselines đang là đầu vào của audit. Đường dẫn cũ → mới và checksum gốc nằm trong `output/relocations.json`; manifests lịch sử không sửa. Scripts lịch sử không tự nhận layout mới; khi tái lập cần khôi phục đường dẫn theo mapping trong workspace riêng. Output không tự đồng bộ với lần chạy mới.
-
-```text
-artifacts/
-├── runs/                       # Kết quả G2 hiện hành + nguồn metadata giữ nguyên vị trí
-├── reviews/                    # Gói review G2 và audit intake dữ liệu
-├── maintenance/                # Bằng chứng dọn sau P08; các gói cũ đã nén trong archive
-├── archive/
-│   ├── legacy-pre-g2-v1.zip
-│   ├── legacy-pre-g2-v1.manifest.json
-│   ├── maintenance-pre-p09-v1.zip
-│   └── handoff-d98ce36-preserved-v1.zip
-└── relocations.json            # Đường dẫn cũ → mới/archive; không tự redirect lúc chạy
-```
-
-**Gói bàn giao `pers-g2-d98ce36-v1`** chỉ chứa `runs/` và `reviews/`; `maintenance/`, `archive/` và `relocations.json` không được chép và chỉ có trên máy công bố gốc. Các đường dẫn tới chúng trong tài liệu là bằng chứng lịch sử, không cần cho luồng Validation hiện hành.
-
-**Dọn cục bộ sau P08 — 14/11/2026:** đã bỏ ZIP bàn giao dư sau khi đối chiếu từng member: 7.256 file khớp dữ liệu/bằng chứng đang giữ; 86 file còn lại và sidecars gốc nằm trong `archive/handoff-d98ce36-preserved-v1.zip`. Bảy gói bảo trì cũ và scratch lịch sử `.superpowers/sdd/PLAN` (259 file) giữ lossless trong `archive/maintenance-pre-p09-v1.zip`; các thư mục giải nén và cache đã xóa. Giảm ròng khoảng **888 MiB**. Bản đồ khôi phục, checksums và báo cáo ở [maintenance/post-p08-cleanup-v1/report.md](maintenance/post-p08-cleanup-v1/report.md). Các member của handoff được bảo toàn; không cam kết tái tạo byte-identical vỏ ZIP bàn giao cũ bằng cách nén lại. Raw, processed, frozen, splits, configs, reviews và các runs hiện hành giữ nguyên.
-
-## 2. Đang dùng
-
-| Đường dẫn dưới `artifacts/` | Vai trò |
+| Vùng | Vai trò |
 | --- | --- |
-| `runs/p06-g2-validation-practice-v1/` | Candidates tại 01/05 và nhãn Validation tháng 5–6; giữ nguyên đường dẫn/bytes để pipeline tiếp tục đọc |
-| `runs/p06-g2-validation-eda-v1/` | EDA Validation đã công bố; không phải kết quả mô hình |
-| `runs/p06-g2-test-cutoff-candidates-v1/` | Số đếm/hash candidates trước cutoff 01/07; không có nhãn Test |
-| `runs/p02-temporal-evidence-02/` | Snapshot Wayback 16/11/2024 cùng bằng chứng; giữ nguyên vì normalization/raw provenance đã ghim đường dẫn |
-| `runs/p06-metadata-evidence-v1/` | Hai snapshot 28/04 và 20/06/2025, CDX/audit; giữ nguyên vì pipeline đang tham chiếu |
-| `runs/p08-validation-baselines-v1/` | Manifest và kết quả từng user của ba Baseline trên Validation, BPR seeds 0/1/2 |
-| `runs/p08-unlabelled-validation-audit-v1/` | Phân tích 745 user không có nhãn Validation; giữ script, báo cáo và provenance |
-| `runs/p08-top10-hit-audit-v1/` | Chẩn đoán user có hit, vị trí hit và mức tập trung giữa các seed |
-| `runs/p08-bpr-train-coverage-audit-v1/` | Đối chiếu Train mappings/AC, coverage nhãn và nguồn điểm BPR giữa nhóm có hit/không hit |
-| `runs/p08-bpr-rank-support-audit-v1/` | Script/test/manifest ghép rank với support Train từ JSON đã có; báo cáo và số liệu ở `output/validation/analyses/p08-bpr-rank-support-audit-v1/` |
-| `runs/p08-attempted-evaluation-v1/` | Đánh giá Attempted bổ sung trên rankings train AC cố định, kèm Solved trên user chung; không thay protocol chính |
-| `reviews/p06-g2-review-v1/` | Review packet, kiểm tra ngưỡng và điều kiện còn thiếu; chưa phải phê duyệt G2 cuối |
-| `reviews/g2-approval-v1/` | Quyết định G2/Gate thật, scope/giới hạn, protocol trước duyệt và bằng chứng freeze/input check |
-| `reviews/g2-final-preparation-v1/` | Đề xuất cohort/policy/cutoffs/ngưỡng cụ thể để duyệt G2 cuối; REVIEW_REQUIRED/PENDING, không phải approval |
-| `reviews/p06-g2-review-v1.final-verification.json` | Kiểm tra bổ sung được công bố riêng, không sửa packet gốc |
-| `reviews/external-cf1000-import-v1/` | Audit intake/raw và đối chiếu pilot của bộ 1.000 users |
+| `data/` | Raw, normalized, feature views, random prepared dataset, frozen metadata và nguồn cohort/policy |
+| `output/` | Nguyên gói run: report, summary, manifest, rankings/per-user, factors và generated configs; có cả preparation candidates/labels |
+| `artifacts/` | Reviews/approval, snapshot evidence, audit scripts/tests, nguồn đánh giá lịch sử, bằng chứng bảo trì và archives |
 
-Một số checkout có thêm `runs/p01-foundation/`, `runs/p02-smoke-02/`, `runs/p02-smoke-audit-01/`, `runs/p02-temporal-evidence-01/`: bằng chứng Phase 1–2 được tham chiếu từ [PHASE-01](../docs/phases/PHASE-01.md) và [PHASE-02](../docs/phases/PHASE-02.md), không cấp dữ liệu cho pipeline hiện hành và không có trong gói bàn giao.
+Không chuyển manifests/factors ra khỏi run hoặc sửa bytes của nguồn đã công bố để “dọn” layout. Hai dataset `cf1000-historical-v1` và `cf5000-historical-v1` có approval/freeze riêng; packet draft/PENDING cũ không phải trạng thái hiện hành. G3 chưa hoàn tất; Test temporal chưa mở.
 
-Sau phê duyệt người dùng ngày 09/11, G2 đã duyệt và Gate **PASS** cho protocol/dataset được khóa; các packets PENDING cũ giữ nguyên như lịch sử. Việc chuyển vị trí hoặc lưu trữ file không chốt protocol, không freeze dataset thật và không cho phép mở nhãn Test hoặc main experiments.
+## Các nguồn đang được tham chiếu
 
-## 3. Bằng chứng bảo trì
+Đường dẫn trong bảng tính từ `artifacts/`:
 
-Từ đợt dọn 14/11/2026, các đường dẫn trong bảng dưới là **vị trí khôi phục**, không còn là thư mục giải nén. ZIP `archive/maintenance-pre-p09-v1.zip` lưu từng file với đường dẫn gốc `artifacts/maintenance/...`; chỉ khôi phục phần cần dùng, kiểm tra checksum và không ghi đè file hiện có. Gói dọn hiện tại `maintenance/post-p08-cleanup-v1/` giữ trực tiếp để tra nhanh.
+| Đường dẫn | Vai trò |
+| --- | --- |
+| `runs/p06-g2-validation-practice-v1/` | Candidates và Solved Validation bộ 1.000; nguồn của freeze/runner |
+| `runs/p06-g2-validation-eda-v1/` | EDA Validation, không phải kết quả mô hình |
+| `runs/p06-g2-test-cutoff-candidates-v1/` | Audit candidates trước 01/07, không có nhãn Test |
+| `runs/p02-temporal-evidence-02/` | Snapshot Wayback 16/11/2024 và provenance |
+| `runs/p06-metadata-evidence-v1/` | Snapshots 28/04 và 20/06/2025, CDX/audit |
+| `reviews/g2-approval-v1/` | Quyết định G2/Gate bộ 1.000 và approval bindings |
+| `reviews/cf5000-g2-approval-v1/` | Quyết định G2/Gate riêng bộ 5.000 |
+| `reviews/p06-g2-review-v1/`, `reviews/g2-final-preparation-v1/`, `reviews/cf5000-g2-candidate-v1/` | Packets trình review lịch sử; không sửa thành approval |
+| `reviews/external-cf1000-import-v1/` | Audit intake bộ 1.000 |
+| `runs/p08-*-audit-v1/`, `runs/p08-attempted-evaluation-v1/` | Scripts/provenance cho audit nhãn, hits, Train coverage và Attempted; report hiện hành tra output index |
+| `runs/p09-cf1000-data-lineage-audit-v1/` | Script/test đối chiếu raw → normalized → train/candidates/labels trên mẫu chẩn đoán |
+
+Các baseline/per-user/factors P08 đã được gom về run trong `output/validation/cf1000/`; không mặc định còn bản sao tại `artifacts/`. Gói chuẩn bị Validation bộ 5.000 nằm trong `output/data-preparation/cf5000/` và cũng là nguồn cần giữ.
+
+## Bằng chứng bảo trì gần đây
 
 | Đường dẫn dưới `maintenance/` | Nội dung |
 | --- | --- |
-| `source-layout-before-v1/` | Source/config/tests và lockfile trước khi nhóm package; dùng khi cần import/source hashes cũ |
-| `source-layout-after-v1/` | Đối chiếu logic/import/tests sau nhóm source |
-| `p06-freeze-data-implementation-v1/` | Kiểm chứng triển khai bước 1 và protocol thật còn PENDING bị chặn |
-| `p06-consumer-guards-v1/` | Fixtures, regression tests, review và kiểm tra main run thật bị chặn; không chứa kết quả mô hình |
-| `config-data-layout-v1/` | Source trước thay đổi, mapping config/data, checksum archive và các bản sao đã gỡ |
-| `artifact-layout-v1/` | Kiểm kê gốc, kế hoạch phân loại, checksum, đối chiếu sau di chuyển và review đợt tổ chức artifacts |
-| `data-cleanup-post-g2-v1/` | Kiểm kê sau freeze, nguồn khôi phục và kiểm chứng gỡ ba file đóng gói/upload trùng; không xóa nguồn dữ liệu đã ghim |
+| `post-p08-cleanup-v1/` | Kiểm kê, checksums và mapping các file được lưu trữ/gỡ bản trùng |
+| `post-crawl-layout-v1/` | Đợt tổ chức sau thu bổ sung |
+| `output-layout-v2/` | Di chuyển nguyên 16 gói/15.190 file theo dataset, giữ SHA-256 |
+| `hr-mrr-v1/` | TDD/regression/review khi thêm HR/MRR, không tự tạo kết quả thực nghiệm |
+| `cf1000-four-methods-full-v1/` | Kiểm chứng runner và tiếp nhận run temporal full-metrics thật |
+| `cf1000-random-ac-v1/` | Kiểm chứng fixture và receipt tiếp nhận run random thật |
 
-Đây là bằng chứng lịch sử, không mặc định là script có thể chạy lại ngay. Verifier có thể có output ID cố định hoặc import/layout cũ; xem phạm vi và source version trước khi chạy.
+Registry hiện hành là [artifact-relocations.json](../configs/artifact-relocations.json) cho output, [path-relocations.json](../configs/path-relocations.json) cho raw. Registry/mapping lịch sử khác vẫn được giữ; không thay toàn bộ bằng một mapping mới hoặc sửa hashes trong manifest cũ.
 
-## 4. Đã lưu trữ và phần đã xóa bản sao
+## Lưu trữ và tái lập lịch sử
 
-- **2.354 files** từ 21 thư mục lịch sử nằm lossless trong `archive/legacy-pre-g2-v1.zip`, khoảng **55,29 MiB**. Bao gồm smoke/pilot, các lần công bố cũ, development Jan–Jul, sự cố thu 300, đối chiếu equivalence và metadata inspection. Kiểm tra từng SHA-256/CRC trước khi xóa các bản materialized.
-- **7 Parquet copies** trong gói inspection, khoảng **330,71 MiB**, đã xóa bản trùng sau khi đối chiếu ZIP nguồn. Ngày 15/11/2026 người dùng xác nhận xóa luôn ZIP và các export lịch sử bên trong; bảy members này không còn nguồn khôi phục cục bộ được giữ. Report/script/checksum inspection vẫn nằm trong archive lịch sử; chúng không thay thế các Parquet đã bỏ và không tái tạo packet inspection đầy đủ.
-- Tại thời điểm dọn trước đây, toàn bộ **4.549 files gốc** đã được đối chiếu: 2.030 giữ tại chỗ, 158 chuyển nhóm, 2.354 trong archive và 7 bản trùng trong ZIP nguồn. Việc xóa ZIP theo xác nhận mới làm mất nguồn khôi phục của bảy export, không sửa các manifests/checksums lịch sử để che thay đổi lưu giữ này. Raw và các normalized/frozen/splits hiện hành vẫn giữ.
+`archive/legacy-pre-g2-v1.zip`, `archive/maintenance-pre-p09-v1.zip` và `archive/handoff-d98ce36-preserved-v1.zip` giữ các phần lịch sử theo mapping của từng đợt. Một số thư mục nguồn cũ chỉ còn là vị trí khôi phục trong archive, không phải thư mục materialized hiện tại. Tra `relocations.json` và báo cáo cleanup trước khi giải nén; không ghi đè file hiện có.
 
-## 5. Tái lập lịch sử
+ZIP bàn giao dữ liệu gốc và bảy Parquet export lịch sử trùng đã bị xóa theo xác nhận ngày15/11; report/checksum inspection không tái tạo được toàn bộ packet đã bỏ. Không hứa mọi handoff cũ đều có thể phục hồi đầy đủ. Raw và normalized/views/freeze đang dùng không bị xóa trong đợt đó.
 
-Đọc `relocations.json` và manifest archive để tra đường dẫn/SHA-256 cũ. Với đợt dọn sau P08, đọc thêm `maintenance/post-p08-cleanup-v1/cleanup-plan.json` và `handoff-member-recovery.json`; mapping lịch sử cũ không bị ghi đè. Khôi phục các members dưới gốc `artifacts/` đúng tên `runs/...`, không ghi đè file đang tồn tại. Review/maintenance packets chỉ đổi prefix nên có thể cần khôi phục prefix cũ trước khi chạy script có đường dẫn tuyệt đối đã ghim. Báo cáo và manifest vẫn mô tả thời điểm công bố, không được sửa để giả vờ layout chưa thay đổi.
+Queue collector cũ đã được gỡ khỏi package/tests sau khi thu xong. Source tương ứng giữ tại `archive/expansion-queue-v1.py` để kiểm provenance, không phải lệnh hiện hành. Collector từng batch `pers.data.expansion` vẫn còn.
 
-Verifier dùng tên import flat như `pers.datasets` cần source đã ghim tại `maintenance/source-layout-before-v1/src` qua `PYTHONPATH` của process kiểm chứng riêng. Các config/data cũ có thể còn cần khôi phục theo `configs/archive/relocations.json` và `data/archive/relocations.json`. Đây là thao tác chuẩn bị tái lập, không phải phê duyệt chạy lại thí nghiệm hoặc nhãn Test.
-
-Các tài liệu/source ở checkout có thể thay đổi sau một run. Hash trong manifest là phiên bản tại lúc công bố; đối chiếu bản snapshot tương ứng thay vì yêu cầu mọi tài liệu hiện tại giữ nguyên. Tiến độ nghiên cứu theo [PLAN](../docs/PLAN.md), không suy từ tên hoặc vị trí thư mục.
+Scripts lịch sử có thể dùng import flat, đường dẫn tuyệt đối hoặc output IDs cũ. Tái lập cần source/version, config, mappings, nguồn và môi trường đúng theo manifest, trong workspace riêng nếu cần. Không sửa artifact để làm checksums “khớp” code mới. File `run-plan.json`/`prepared.json` chỉ là bằng chứng chuẩn bị; kiểm completion marker đúng schema của từng runner trước khi diễn giải kết quả.

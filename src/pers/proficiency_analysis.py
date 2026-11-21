@@ -90,7 +90,7 @@ class _Run:
             raise ValueError('analysis input/source checksum changed')
 
     def start(self, stage):
-        self.target = self.base / (self.data['run_id'] + '-' + stage)
+        self.target = _path(self.root, self.base / (self.data['run_id'] + '-' + stage))
         if self.target.exists():
             raise ValueError('analysis output already exists; use a new run ID')
         self.started = datetime.now(timezone.utc)

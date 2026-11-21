@@ -1,0 +1,23 @@
+schema_version: '0.1'
+run_id: cohort-analysis-v1
+output_root: output/validation/cf5000
+freeze_id: cf5000-historical-v1
+original_cohort:
+  path: data/frozen/cf1000-historical-v1/cohort.json
+  sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+full_cohort:
+  path: data/frozen/cf5000-historical-v1/cohort.json
+  sha256: 8ebbc5ffb008f049d9f58845953e4fa785ebebf343a9fef27e601281e1223e3b
+expected_users:
+  original: 1000
+  expansion: 4000
+  all: 5000
+sources:
+- name: popularity-content
+  manifest:
+    path: output/validation/cf5000/popularity-content-v1/manifest.json
+    sha256: e8aeff92c2f1d29f082615b08fa160a1faef8b4cc8082e302e564a582eec6c6a
+- name: bpr
+  manifest:
+    path: output/validation/cf5000/bpr-v1/manifest.json
+    sha256: 9b9ca1c2519ba0fc09826d46eb0d5196c726f38e8bd5739b833966c6585a766e

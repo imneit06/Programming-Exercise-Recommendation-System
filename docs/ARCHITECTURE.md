@@ -677,11 +677,16 @@ Phạm vi của quyết định này: coi thời điểm cập nhật rating là
 | --- | --- | --- |
 | NDCG@10 | Binary relevance theo ground truth Practice, log discount, IDCG theo số nhãn dương và k = 10 | Người không có nhãn dương được loại khỏi macro ranking và đếm riêng |
 | Recall@10 | Số nhãn dương trong top 10 chia tổng nhãn dương hợp lệ | Danh sách dưới 10 không được lấp bằng bài trùng |
+| Precision@10 (bổ sung, người dùng chốt 16/11/2026) | Số nhãn dương trong top 10 chia cố định 10 kể cả danh sách ngắn/rỗng | Macro trên cùng user có nhãn như Recall/NDCG, riêng Solved/Attempted; không thay NDCG làm tiêu chí chọn cấu hình |
+| Hit Rate@10 (bổ sung, người dùng chốt 21/11/2026) | Trung bình indicator có ít nhất một nhãn dương trong top 10 của mỗi user | Cùng mẫu user có nhãn như Recall/NDCG; user có nhãn nhưng không hit/danh sách rỗng nhận 0; không nhãn là N/A |
+| MRR@10 (bổ sung, người dùng chốt 21/11/2026) | Trung bình nghịch đảo vị trí hit đầu tiên trong top 10; không hit nhận 0, các hit sau không cộng thêm | Mẫu số như Hit Rate/Recall/NDCG, riêng từng relevance và user chung; không suy MRR từ Recall/NDCG của report legacy |
 | Difficulty Gap | Gap có dấu cho từng item theo reference estimator; lưu cả mean và phân vị phân bố | Mean có thể triệt tiêu âm/dương; không diễn giải càng gần 0 càng tốt |
 | Challenge-Band Ratio | Số bài được gợi ý nằm trong band chia số bài được gợi ý có đủ rating/năng lực | Không có mẫu hợp lệ thì N/A; báo độ dài danh sách, số mẫu và tỷ lệ thiếu |
 | Ranking–Challenge Trade-off | Bảng/đồ thị NDCG/Recall cùng Challenge-Band Ratio và phân bố Gap theo cấu hình đã khóa | Không mặc định một composite score hoặc suy ra hiệu quả học tập |
 
 Các metric độ khó tính trên toàn bộ bài được gợi ý đủ bằng chứng, không chỉ bài người dùng thực sự Accepted. Dùng cùng reference estimator/band và mẫu đủ điều kiện khi so sánh các mô hình; báo khác biệt mẫu so với ranking. Macro-average theo người dùng; giữ per-user outputs để kiểm tra và bootstrap.
+
+Hit Rate/MRR là metric bổ sung đã duyệt, không đổi selection NDCG@10, protocol/candidates/ground truth hoặc điều kiện G3/Test. Các evaluator mới xuất per-user `hit`/`reciprocal_rank` và summary `macro_hit_rate`/`macro_mrr`. Contract dùng trường cuối có default để đọc legacy; report nguồn bất biến. Khi đánh giá lại rankings cũ, tính metric mới từ rankings + nhãn ở evaluator-only run mới; nếu nguồn đã có hai metric này thì phải replay khớp. Phân tích cohort chỉ có per-user legacy mà không có vị trí hit đầu tiên phải báo MRR N/A. Báo riêng từng seed và mean ± SD mẫu, không coi SD giữa seed là CI theo user.
 
 Bootstrap theo user cho chênh lệch giữa hai cấu hình trên cùng tập user; báo riêng biến động giữa seed. Kế hoạch tổng hợp seed/bootstrap phải khóa trước Test, không chọn cách tổng hợp theo kết quả đẹp hơn. Coverage và đa dạng tags là thống kê bổ trợ như PRD.
 
@@ -826,3 +831,9 @@ Architecture v0.7 giữ thiết kế và evidence policy v1 đã duyệt; tiến
 Cập nhật tiến độ 08/11/2026: phương án kiểm chứng G2 tại mục 7.4/11.1 đã được người dùng đồng ý; as-of/candidates tại 01/05 và 01/07 cùng nhãn Validation tháng 5–6 đã đối chiếu raw/SQL độc lập. Có 4.239 nhãn/255 users; các ngưỡng định lượng đề xuất đạt. Gói bằng chứng tại [Phase 3 — G2](phases/PHASE-03.md#g2-verification); chưa thay thế việc hoàn thiện freeze/isolation và review G2 cuối cùng. Protocol chính chưa khóa, Gate PENDING; không tạo nhãn Test hoặc chạy mô hình.
 
 Cập nhật tiến độ 09/11/2026 sau phê duyệt G2: người dùng chấp thuận dataset/cohort/cutoffs/ngưỡng/policy và các giới hạn trong gói review. Protocol chính locked/PASS, dataset freeze `cf1000-historical-v1`, check-run-inputs thành công. Các trạng thái PENDING ở phần ghi nhận lịch sử trước quyết định giữ nguyên ngữ cảnh thời điểm; trạng thái hiện tại tại [G2 đã khóa](phases/PHASE-03.md#g2-approved). Thiết kế mô hình/metrics không đổi; P07/P08 chưa bắt đầu, Test vẫn chờ G3/P10.
+
+### Thí nghiệm bổ trợ random AC-pair A (duyệt 21/11/2026)
+
+Người dùng chọn đánh giá khôi phục cặp AC cá nhân Contest + Practice bị giữ lại, tách khỏi Historical Temporal Split chính. Chỉ dùng lịch sử trước Test cutoff 01/07/2025, catalog temporal cố định tại 01/05/2025; random khoảng 70/15/15 theo user, split seed42, toàn bộ submissions của cặp giữ cùng tập. Features chỉ chứa lịch sử được giữ; random Validation dùng Train, random Test refit Train + Validation. Bốn phương pháp và tham số được cố định trước hai stage, model seeds0/1/2. Full candidates không lọc theo holdout AC, profile/band dùng chung trong mỗi stage; nhãn random có contract riêng, không giả lập cửa sổ thời gian.
+
+[Recipe và kết quả tái lập](../configs/experiments/cf1000-random-ac-v1/README.md) ghi quy tắc làm tròn, user ít cặp, context và metrics. Run thật đã hoàn tất ngày21/11/2026. Đây không thay temporal ground truth hoặc trạng thái G2/G3; Test temporal vẫn sealed. Không quy chênh lệch metric riêng cho split hoặc tuyên bố cải thiện dự đoán tương lai.

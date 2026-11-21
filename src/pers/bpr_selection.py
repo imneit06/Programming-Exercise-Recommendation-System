@@ -60,8 +60,16 @@ def score_trials(trials, seeds):
         recall = [r['report']['macro_recall'] for r in records]
         if any(v is None or isinstance(v, bool) or not math.isfinite(v) for v in ndcg + recall):
             raise ValueError('ranking metrics must be finite and applicable')
-        table.append(dict(config_id=cid, mean_ndcg=statistics.mean(ndcg), std_ndcg=statistics.stdev(ndcg),
-                          mean_recall=statistics.mean(recall), std_recall=statistics.stdev(recall), seeds=records))
+        row=dict(config_id=cid, mean_ndcg=statistics.mean(ndcg), std_ndcg=statistics.stdev(ndcg),
+                 mean_recall=statistics.mean(recall), std_recall=statistics.stdev(recall), seeds=records)
+        for name in ('hit_rate','mrr'):
+            values=[r['report'].get('macro_'+name) for r in records]
+            if any(v is not None and (isinstance(v,bool) or not isinstance(v,(int,float))
+                                      or not math.isfinite(v) or not 0<=v<=1) for v in values):
+                raise ValueError('invalid supplementary ranking metric')
+            row['mean_'+name]=statistics.mean(values) if all(v is not None for v in values) else None
+            row['std_'+name]=statistics.stdev(values) if all(v is not None for v in values) else None
+        table.append(row)
     return sorted(table, key=lambda r: (-r['mean_ndcg'], r['config_id']))
 
 
@@ -107,7 +115,7 @@ def run_selection(config_path):
     if not isinstance(data['run_id'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', data['run_id']):
         raise ValueError('invalid selection run ID')
     root = config_root(config_path)
-    target = _path(root, data['output_root']) / data['run_id']
+    target = _path(root, _path(root, data['output_root']) / data['run_id'])
     if not target.resolve().is_relative_to(root.resolve()):
         raise ValueError('output must remain inside workspace')
     if target.exists():
@@ -303,9 +311,11 @@ def run_selection(config_path):
     _write(target/'selection.json', selection)
     lines = ['# Chọn cấu hình BPR trên Validation', '',
         'Giữ 20 epochs, 1 thread, ba seed; Solved và toàn bộ candidates hợp lệ. Không mở Test hoặc khóa G3.', '',
-        '| Cấu hình | NDCG trung bình | SD NDCG | Recall trung bình |', '| --- | ---: | ---: | ---: |']
+        '| Cấu hình | NDCG trung bình | SD NDCG | Recall trung bình | Hit Rate@10 trung bình | MRR@10 trung bình |',
+        '| --- | ---: | ---: | ---: | ---: | ---: |']
     for row in table:
-        lines.append(f"| {row['config_id']} | {row['mean_ndcg']:.8f} | {row['std_ndcg']:.8f} | {row['mean_recall']:.8f} |")
+        first_hit=['N/A' if row['mean_'+name] is None else f"{row['mean_'+name]:.8f}" for name in ('hit_rate','mrr')]
+        lines.append(f"| {row['config_id']} | {row['mean_ndcg']:.8f} | {row['std_ndcg']:.8f} | {row['mean_recall']:.8f} | "+' | '.join(first_hit)+' |')
     lines += ['', f"Ứng viên CF được chọn: `{selection['config_id']}`. Đây là kết quả chọn trên Validation, chưa là khóa G3 hoặc bằng chứng cải thiện trên Test.",
         'SD là độ lệch chuẩn mẫu giữa seed, không phải khoảng tin cậy theo user. Không gộp seed thành ensemble.',
         'Xem scoreboard.json cho từng seed, per_user.json.gz cho số liệu từng user; factors mới lưu một lần, factors tái sử dụng tham chiếu nguồn cũ.',

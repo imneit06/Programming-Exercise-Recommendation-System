@@ -88,6 +88,9 @@ def evaluate_stored(rows,labels,user_ids=None):
         ranks=[rank for rank,pid in enumerate(top,1) if pid in positives]
         ideal=sum(1/math.log2(rank+1) for rank in range(1,min(len(positives),MAX_RECOMMENDATIONS)+1))
         per_user.append(dict(user_id=uid,positives=len(positives),hit_count=len(ranks),hit_ranks=ranks,
+            hit=int(bool(ranks)) if positives else None,
+            reciprocal_rank=(1/ranks[0] if ranks else 0.) if positives else None,
+            precision=len(ranks)/MAX_RECOMMENDATIONS if positives else None,
             recall=len(ranks)/len(positives) if positives else None,
             ndcg=sum(1/math.log2(rank+1) for rank in ranks)/ideal if ideal else None))
     ranking=[r for r in per_user if r['positives']]
@@ -95,5 +98,8 @@ def evaluate_stored(rows,labels,user_ids=None):
         total_positives=sum(r['positives'] for r in ranking),hit_pairs=sum(r['hit_count'] for r in ranking),
         users_with_hit=sum(r['hit_count']>0 for r in ranking),
         fraction_users_with_hit=sum(r['hit_count']>0 for r in ranking)/len(ranking) if ranking else None,
+        macro_hit_rate=sum(r['hit'] for r in ranking)/len(ranking) if ranking else None,
+        macro_mrr=sum(r['reciprocal_rank'] for r in ranking)/len(ranking) if ranking else None,
         macro_recall=sum(r['recall'] for r in ranking)/len(ranking) if ranking else None,
+        macro_precision=sum(r['precision'] for r in ranking)/len(ranking) if ranking else None,
         macro_ndcg=sum(r['ndcg'] for r in ranking)/len(ranking) if ranking else None,per_user=per_user)

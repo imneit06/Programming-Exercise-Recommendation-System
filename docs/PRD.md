@@ -213,6 +213,9 @@ Câu hỏi bổ sung, nếu đủ thời gian: dùng Contest + Practice History 
 | --- | --- |
 | **NDCG@10** | Đo Ranking Quality theo thứ tự các nhãn dương Practice trong top 10; không đo trực tiếp tiến bộ học tập |
 | **Recall@10** | Đo tỷ lệ bài ground truth tìm được trong top 10 |
+| **Precision@10 — bổ sung được chốt 16/11/2026** | Số bài trúng ground truth trong top 10 chia cố định 10; macro trên cùng nhóm user có nhãn của Recall/NDCG, báo riêng Solved/Attempted. NDCG@10 vẫn là tiêu chí chọn cấu hình |
+| **Hit Rate@10 — bổ sung được chốt 21/11/2026** | Tỷ lệ user có ít nhất một hit trong top 10; mẫu số là cùng nhóm user có nhãn như Recall/NDCG của từng relevance |
+| **MRR@10 — bổ sung được chốt 21/11/2026** | Trung bình `1 / vị trí hit đầu tiên` trong top 10; user có nhãn nhưng không hit nhận 0, không nhãn là N/A. Không thay tiêu chí chọn cấu hình NDCG@10 |
 | **Difficulty Gap** | Đo chênh lệch giữa Problem Difficulty của bài gợi ý và User Proficiency ước lượng trước mốc dự đoán; cần nêu chiều chênh lệch để phân biệt bài dễ và bài khó hơn năng lực |
 | **Challenge-Band Ratio** | Tỷ lệ bài gợi ý nằm trong khoảng thử thách phù hợp đã cố định theo năng lực ước lượng; khoảng này không được chọn lại trên Test |
 | **Ranking–Challenge Trade-off** | Phân tích đồng thời chất lượng xếp hạng và mức thử thách, dựa trên NDCG/Recall cùng Difficulty Gap/Challenge-Band Ratio; không mặc định gộp thành một điểm tổng duy nhất |

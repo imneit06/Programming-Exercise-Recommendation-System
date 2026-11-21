@@ -1,4 +1,16 @@
-# Config bytes are pinned by SHA-256 in frozen manifests and G2 review records
-# as checked out on Windows (CRLF). Keep CRLF on every platform.
-configs/**/*.yaml text eol=crlf
+# Legacy config hashes use Windows CRLF; preserve that default on every platform.
+# Published byte-preserving exceptions are listed below.
+configs/**/*.yaml text eol=crlf whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 configs/**/*.json text eol=crlf
+
+# Published recipes below were hashed with their original LF/CRLF bytes.
+# Preserve them exactly across clone/checkout; do not normalize their EOLs.
+configs/datasets/cf5000-expansion-v1/g2-preparation.yaml -text
+configs/datasets/cf5000-expansion-v1/test-cutoff-asof.yaml -text
+configs/experiments/cf1000-four-methods-full-v1/*.yaml -text
+configs/experiments/cf1000-random-ac-v1/*.yaml -text
+configs/experiments/cf5000-bpr-fixed-v1/*.yaml -text
+configs/experiments/cf5000-cohort-analysis-v1/*.yaml -text
+configs/experiments/cf5000-popularity-content-v1/*.yaml -text
+configs/experiments/p09-main-models-dual-v2/*.yaml -text
+configs/g2/cf5000-historical-v1/*.yaml -text

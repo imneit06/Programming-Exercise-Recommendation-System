@@ -5,16 +5,23 @@ without a denominator is None (not applicable), never 0.
 """
 import math
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Mapping, Sequence, Protocol
 
 import numpy as np
 import yaml
 
-from pers.core.contracts import MAX_RECOMMENDATIONS, EvaluationReport, LabelSet, RankedList, UserEvaluation, UserProfile
+from pers.core.contracts import MAX_RECOMMENDATIONS, EvaluationReport, RankedList, UserEvaluation, UserProfile
 from pers.profiles import effective_proficiency
 
 K = MAX_RECOMMENDATIONS
 GAP_QUANTILES = (0.1, 0.25, 0.5, 0.75, 0.9)  # reporting levels only; numpy default (linear) method
+
+
+class RankingLabels(Protocol):
+    """Evaluator relevance contract; temporal and random labels keep separate provenance."""
+    user_id: str
+    candidate_set_id: str
+    problem_ids: tuple[str, ...]
 
 
 def _load_band(config_path: Path) -> tuple[float, float]:
@@ -42,7 +49,7 @@ def _unique_by_user(records, kind: str) -> dict:
     return by_user
 
 
-def _user_evaluation(ranking: RankedList, labels: LabelSet, profile: UserProfile, low, high) -> UserEvaluation:
+def _user_evaluation(ranking: RankedList, labels: RankingLabels, profile: UserProfile, low, high) -> UserEvaluation:
     top = ranking.items[:K]
     positives = set(labels.problem_ids)
     hits = [rank for rank, entry in enumerate(top, 1) if entry.problem_id in positives]
@@ -60,7 +67,10 @@ def _user_evaluation(ranking: RankedList, labels: LabelSet, profile: UserProfile
     valid_gaps = [gap for _, gap in gaps if gap is not None]
     ratio = sum(low <= gap <= high for gap in valid_gaps) / len(valid_gaps) if valid_gaps else None
     return UserEvaluation(ranking.user_id, ranking.candidate_set_id, len(top), len(positives), recall, ndcg,
-                          tuple(gaps), len(valid_gaps), len(top) - len(valid_gaps), uncertain, ratio)
+                          tuple(gaps), len(valid_gaps), len(top) - len(valid_gaps), uncertain, ratio,
+                          precision=len(hits)/K if positives else None,
+                          hit=int(bool(hits)) if positives else None,
+                          reciprocal_rank=(1/hits[0] if hits else 0.) if positives else None)
 
 
 def _macro(values) -> float | None:
@@ -68,7 +78,7 @@ def _macro(values) -> float | None:
     return float(np.mean(values)) if values else None
 
 
-def evaluate(rankings: Sequence[RankedList], labels: Sequence[LabelSet], reference_profiles: Mapping[str, UserProfile],
+def evaluate(rankings: Sequence[RankedList], labels: Sequence[RankingLabels], reference_profiles: Mapping[str, UserProfile],
              config_path: Path) -> EvaluationReport:
     low, high = _load_band(config_path)
     ranked, labelled = _unique_by_user(rankings, 'rankings'), _unique_by_user(labels, 'labels')
@@ -91,4 +101,7 @@ def evaluate(rankings: Sequence[RankedList], labels: Sequence[LabelSet], referen
         len(with_ratio), len(users) - len(with_ratio), _macro(record.band_ratio for record in with_ratio),
         _macro(gaps), {level: float(np.quantile(gaps, level)) for level in GAP_QUANTILES} if gaps else None,
         sum(record.list_length for record in users), len(gaps), sum(record.missing_items for record in users),
-        sum(record.uncertain_items for record in users), sum(record.list_length < K for record in users))
+        sum(record.uncertain_items for record in users), sum(record.list_length < K for record in users),
+        macro_precision=_macro(record.precision for record in labelled_users),
+        macro_hit_rate=_macro(record.hit for record in labelled_users),
+        macro_mrr=_macro(record.reciprocal_rank for record in labelled_users))

@@ -118,7 +118,7 @@ class _Session:
         return json.loads(path.read_text(encoding='utf-8'))
 
     def start(self, stage):
-        self.target = self.base / (self.data['run_id']+'-'+stage)
+        self.target = _path(self.root, self.base / (self.data['run_id']+'-'+stage))
         if self.target.exists():
             raise ValueError('fusion run already exists; use a new run ID')
         self.started = datetime.now(timezone.utc)
@@ -127,8 +127,9 @@ class _Session:
 
 def _summary_stats(records):
     out = {}
-    for name,key in (('ndcg','macro_ndcg'),('recall','macro_recall'),('band_ratio','macro_band_ratio'),('gap','gap_mean')):
-        values = [r['report'][key] for r in records if r['report'][key] is not None]
+    for name,key in (('ndcg','macro_ndcg'),('recall','macro_recall'),('hit_rate','macro_hit_rate'),
+                     ('mrr','macro_mrr'),('band_ratio','macro_band_ratio'),('gap','gap_mean')):
+        values = [r['report'][key] for r in records if r['report'].get(key) is not None]
         out['mean_'+name] = float(np.mean(values)) if values else None
         out['std_'+name] = float(np.std(values,ddof=1)) if len(values)>1 else None
     return out
@@ -302,10 +303,11 @@ def _execute(session, stage, transform=None, transform_review=None):
             common_transform=transform,transform_review_reference=transform_review))
         lines = ['# Validation Hybrid/ablation', '', f'Stage: {stage}. {len(specs)} cấu hình / {len(trials)} lượt.',
             'Giữ estimator/band chung; reuse factors. Chưa khóa G3 hoặc mở Test.', '',
-            '| Cấu hình | NDCG trung bình | Recall trung bình | Band Ratio trung bình | Gap trung bình |',
-            '| --- | ---: | ---: | ---: | ---: |']
+            '| Cấu hình | NDCG trung bình | Recall trung bình | Hit Rate@10 trung bình | MRR@10 trung bình | Band Ratio trung bình | Gap trung bình |',
+            '| --- | ---: | ---: | ---: | ---: | ---: | ---: |']
         for row in table:
-            lines.append('| '+ ' | '.join(str(row[k]) for k in ('config_id','mean_ndcg','mean_recall','mean_band_ratio','mean_gap'))+' |')
+            lines.append('| '+ ' | '.join('N/A' if row[k] is None else str(row[k]) for k in
+                ('config_id','mean_ndcg','mean_recall','mean_hit_rate','mean_mrr','mean_band_ratio','mean_gap'))+' |')
         lines += ['', 'Mọi điểm đã thử đều được giữ. Frontier NDCG–Band Ratio chỉ mô tả; cần xem Gap/coverage/fallback, '
                   'không tối đa hóa riêng Band Ratio hoặc chọn bằng Test.',
                   'CF-only vertex giữ Content fallback .5/.5/tau100; các mixtures khác renormalize thành phần bật khả dụng. '

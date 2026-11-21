@@ -92,6 +92,14 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
     if not isinstance(gate, GateDecision) or gate.status != 'PASS' or not gate.main_experiment_allowed:
         raise ValueError('reviewed Gate PASS required before freeze')
     config_path = Path(config_path).resolve()
+    protocol_digest=_digest(config_path)
+    if inputs_path is None:raise ValueError('freeze inputs config required: use --inputs')
+    inputs_path=Path(inputs_path).resolve()
+    recipe_digest=_digest(inputs_path)
+    code_root=Path(__file__).resolve().parents[3]
+    code_pins={p:_digest(p) for folder,pattern in [('src','*.py'),('tests','*.py'),('configs','*.yaml')]
+        for p in (code_root/folder).rglob(pattern)}
+    lock_digest=_digest(code_root/'uv.lock')
     protocol = ProtocolConfig.from_path(config_path)
     protocol.require_main_experiment_ready()
     data, root = _inputs(inputs_path)
@@ -99,7 +107,7 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
     output = _path(root, data['output_root']) / data['freeze_id']
     if output.exists():
         raise FileExistsError('freeze output already exists; including partial runs')
-    files = {str(config_path): _digest(config_path), str(inputs_path): _digest(inputs_path)}
+    files = {str(config_path): protocol_digest, str(inputs_path): recipe_digest}
     protocol_root = config_root(config_path)
     review_bytes = {}
     for kind, decision, reference in (
@@ -111,23 +119,36 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
             ('normalized_manifest', 'train_as_of_manifest', 'test_as_of_manifest',
              'validation_manifest', 'cohort', 'study_policy')}
     normalized_path, normalized = refs['normalized_manifest']
-    _publication(normalized_path, normalized, 'normalized_observations_not_as_of', files)
-    if set(normalized['outputs']) != {name + '.parquet' for name in SCHEMAS} | {'quality.json'}:
+    merged=normalized.get('artifact_kind')=='merged_normalized_observations_not_as_of'
+    verified=None
+    if merged:
+        from pers.data.sources import read_normalized_sources
+        train_publication=refs['train_as_of_manifest'][1]
+        verified=read_normalized_sources(normalized_path,root=root,observed_through=train_publication['observed_through'])
+        verified.require_complete_history_at_boundary(train_publication['observed_through'])
+        if verified.inputs[normalized_path]!=data['normalized_manifest']['sha256']:
+            raise ValueError('merged manifest changed during freeze')
+        files.update({str(p):h for p,h in verified.inputs.items()})
+        users=set(verified.complete)
+    else:
+        _publication(normalized_path, normalized, 'normalized_observations_not_as_of', files)
+    if set(normalized['outputs']) != {name + '.parquet' for name in SCHEMAS} | (set() if merged else {'quality.json'}):
         raise ValueError('normalized output set mismatch')
     if not isinstance(snapshot, SnapshotManifest) or SnapshotManifest.from_dict(normalized['contract']) != snapshot:
         raise ValueError('snapshot contract does not match normalized manifest')
-    for source in normalized['raw_sources']:
+    for source in normalized.get('raw_sources',[]):
         source_path = _path(root, source['path'])
         if _digest(source_path) != source['sha256']:
             raise ValueError('raw source checksum mismatch')
         files[str(source_path)] = source['sha256']
     # Normalization pins the RawManifest first, followed by compressed response/archive bytes.
     # Only the RawManifest is JSON metadata; other sources are hashed without interpreting history.
-    raw_path = _path(root, normalized['raw_sources'][0]['path'])
-    raw = json.loads(raw_path.read_text(encoding='utf-8'))
-    if raw.get('status') != 'complete' or raw.get('manifest_id') != normalized['raw_manifest_id']:
-        raise ValueError('complete matching raw collection required')
-    users = {_user(handle) for handle, info in raw['users'].items() if info['status'] == 'complete'}
+    if not merged:
+        raw_path = _path(root, normalized['raw_sources'][0]['path'])
+        raw = json.loads(raw_path.read_text(encoding='utf-8'))
+        if raw.get('status') != 'complete' or raw.get('manifest_id') != normalized['raw_manifest_id']:
+            raise ValueError('complete matching raw collection required')
+        users = {_user(handle) for handle, info in raw['users'].items() if info['status'] == 'complete'}
     _, cohort = refs['cohort']
     _exact_keys(cohort, ('schema_version', 'cohort_id', 'user_ids', 'selection_basis'), 'cohort')
     if cohort['schema_version'] != '0.1' or not isinstance(cohort['user_ids'], list) or not cohort['user_ids']:
@@ -136,6 +157,8 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
         require_text(user, 'cohort user')
     if len(set(cohort['user_ids'])) != len(cohort['user_ids']) or not set(cohort['user_ids']) <= users:
         raise ValueError('cohort users must be unique and complete in raw source')
+    if merged and set(cohort['user_ids'])!=users:
+        raise ValueError('merged cohort must retain every collected user; no future-label filtering')
     require_text(cohort['cohort_id'], 'cohort_id')
     require_text(cohort['selection_basis'], 'selection_basis')
     _, policy = refs['study_policy']
@@ -165,12 +188,23 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
     if views['train_as_of_manifest'].observed_through != views['test_as_of_manifest'].observed_through:
         raise ValueError('as-of observation boundaries must match')
     validation_path, validation = refs['validation_manifest']
-    _publication(validation_path, validation, 'development_candidates_labels_audit', files)
-    expected = {'report.json'} | {folder + '/' + user + '.json'
-                                for folder in ('candidates', 'labels') for user in cohort['user_ids']}
-    if set(validation['outputs']) != expected:
-        raise ValueError('Validation output/cohort mismatch')
-    report = json.loads((validation_path.parent / 'report.json').read_text(encoding='utf-8'))
+    if validation.get('artifact_kind')=='validation_dual_relevance_preparation':
+        from pers.evaluation.prepared import verify_prepared
+        report=verify_prepared(validation_path,validation,cohort['user_ids'],views['train_as_of_manifest'],protocol.cutoffs['t_test'],files)
+        thresholds=protocol.thresholds
+        if (report['candidate_coverage'] is None or report['candidate_coverage']<thresholds['coverage_min']
+                or min(report['candidate_counts_per_user'].values())<thresholds['candidates_per_user_min']
+                or report['users_with_labels']<thresholds['users_min']
+                or report['positive_pairs']<thresholds['practice_labels_min']):
+            raise ValueError('prepared Validation does not meet reviewed quantitative thresholds')
+    else:
+        if merged:raise ValueError('merged freeze requires prepared dual Validation format')
+        _publication(validation_path, validation, 'development_candidates_labels_audit', files)
+        expected = {'report.json'} | {folder + '/' + user + '.json'
+                                    for folder in ('candidates', 'labels') for user in cohort['user_ids']}
+        if set(validation['outputs']) != expected:
+            raise ValueError('Validation output/cohort mismatch')
+        report = json.loads((validation_path.parent / 'report.json').read_text(encoding='utf-8'))
     if (utc_datetime(report['cutoff'], 'Validation cutoff') != protocol.cutoffs['t_train']
             or utc_datetime(report['window_end'], 'Validation end') != protocol.cutoffs['t_test']
             or utc_datetime(validation['config']['window_end'], 'Validation config end') != protocol.cutoffs['t_test']):
@@ -188,7 +222,6 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
         if _path(root, validation['config'][config_key]) != parent:
             raise ValueError('Validation parent config mismatch')
     versions.update(study=policy['policy_id'], protocol=protocol.protocol_version)
-    code_root = Path(__file__).resolve().parents[3]
     revision = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=code_root, capture_output=True, text=True)
     contract = SnapshotManifest(data['freeze_id'], '0.1', snapshot.snapshot_id,
         protocol.cutoffs['t_train'], versions, files[str(config_path)],
@@ -222,13 +255,17 @@ def freeze_protocol(snapshot: SnapshotManifest, config_path: Path, gate: GateDec
             labels_loaded=False, label_audit_stage='P10 after G3; no Test label path at freeze'),
         inputs={record_path(Path(name), root): digest for name, digest in files.items()}, outputs={name: _digest(output / name) for name in copies},
         code_revision=contract.code_revision,
-        source_checksums={p.relative_to(code_root).as_posix(): _digest(p)
-            for folder, pattern in [('src', '*.py'), ('tests', '*.py'), ('configs', '*.yaml')]
-            for p in sorted((code_root / folder).rglob(pattern))},
-        lockfile_sha256=_digest(code_root / 'uv.lock'), runtime={'python': platform.python_version()},
+        source_checksums={p.relative_to(code_root).as_posix():h for p,h in code_pins.items()},
+        lockfile_sha256=lock_digest, runtime={'python': platform.python_version()},
         limitations=['Review records bind declared decisions; this is not an authentication service.',
                     'Unfiltered normalized history is provenance only, not a feature input.',
                     'Validation input guards are implemented; P07/P08 model consumers must use the guarded runner.'])
+    if verified:
+        publication['source_manifests']=[record_path(p,root) for p in verified.source_manifests]
+        publication['raw_manifests']=[record_path(p,root) for p in verified.raw_manifests]
+        publication['evaluation_format']='validation_dual_relevance_preparation'
+    for file,h in {**{Path(p):v for p,v in files.items()},**code_pins,code_root/'uv.lock':lock_digest}.items():
+        if _digest(file)!=h:raise ValueError('freeze input/source changed before publication')
     with (output / 'manifest.json').open('x', encoding='utf-8') as stream:
         stream.write(_json(publication) + '\n')
     return contract

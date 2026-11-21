@@ -1,0 +1,23 @@
+schema_version: '0.1'
+run_config: configs/g2/cf5000-historical-v1/validation_run.yaml
+profiles_config:
+  path: configs/experiments/p08-baselines-v1/profiles.yaml
+  sha256: 8891f7b09042f4882eb51e0811af92250994d90d17277859cfa513058350c0ac
+content_config:
+  path: configs/experiments/p08-baselines-v1/content.yaml
+  sha256: b6096965454e6853341a209b6652786561ed96fccb46977874c57920ec333162
+bpr_config:
+  path: configs/experiments/cf5000-popularity-content-v1/bpr.yaml
+  sha256: 8da2c71fcf0c1f1803c80e36ca85d6090426e6c284acedc1a11dd38b7c49035e
+seeds:
+- 0
+- 1
+- 2
+models:
+- popularity
+- content
+relevances:
+- solved
+- attempted
+run_id: cf5000-popularity-content-v1
+output_root: output/validation/baselines

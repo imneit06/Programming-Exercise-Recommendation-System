@@ -1,62 +1,87 @@
-# Dữ liệu của dự án
+# Dữ liệu nghiên cứu cục bộ
 
-**Dataset chính:** `cf1000-historical-v1` — 1.000 users, G2 đã duyệt, Gate PASS. Dữ liệu nằm cục bộ; Git chỉ theo dõi README này.
+[← Repository](../README.md) · [Recipes dữ liệu](../configs/README.md) · [Kết quả](../output/README.md)
 
-**Dữ liệu mở rộng:** `cf5000-expansion-v1` — đã thu và chuẩn hóa xong 4.000 handle mới trong 8 batch ngày 15/11/2026, cộng bộ cũ là 5.000 handle trước audit danh tính/gộp. Chưa audit/gộp hoặc duyệt dataset mở rộng; không thay dataset G2 hiện tại.
+Cập nhật **21/11/2026**. Hai bộ temporal đã được phê duyệt G2/Gate PASS và freeze riêng. Raw, Parquet, aliases và các generated artifacts không đi kèm Git; chỉ README này được theo dõi trong `data/`.
 
-Người dùng đã chạy [recipes chuẩn hóa tám batch](../configs/datasets/cf5000-expansion-v1/README.md); đã tiếp nhận tám manifest complete tại `processed/p06-cf5000-b01-normalized-v1/` đến `p06-cf5000-b08-normalized-v1/`. Có 5.792.505 observations mới; tổng số ID duy nhất tính riêng từng batch là 2.686.759, **chưa khử trùng giữa các batch/bộ cũ**. Có 1.386 observations thiếu problem ID và bốn unsuccessful requests giữ trong provenance. [Bằng chứng tiếp nhận và giới hạn](../docs/phases/PHASE-03.md#cf5000-normalization).
+## Hai dataset hiện có
 
-Đã tiếp nhận [audit/gộp](../configs/datasets/cf5000-expansion-v1/README.md#cf5000-merge) complete/staged: 9 nguồn, 5.000 users, 3.368.187 submission IDs, không có blocker trong kiểm tra hiện có. Output `processed/p06-cf5000-merged-v1/` là **multi-source staging**, chưa phải dataset freeze/G2. Báo cáo tại `output/data-preparation/cf5000-merge-audit-v1/`. Reader đa nguồn đã được người dùng kiểm chứng và tích hợp vào temporal/labels; [lệnh dựng Train/Validation](../configs/datasets/cf5000-expansion-v1/README.md#cf5000-temporal-validation) đã chuẩn bị, chưa chạy thật.
+| | Bộ 1.000 | Bộ 5.000 |
+| --- | --- | --- |
+| User trong cohort | 1.000 | 5.000 = 1.000 gốc + 4.000 bổ sung |
+| Submission IDs duy nhất | 685.948 | 3.368.187 sau union 9 nguồn |
+| Normalized snapshot | `processed/p06-external1000-normalized-v1/` | `processed/p06-cf5000-merged-v1/` |
+| Frozen metadata | `frozen/cf1000-historical-v1/` | `frozen/cf5000-historical-v1/` |
+| Solved Validation | 4.239 nhãn / 255 user | 24.602 nhãn / 1.312 user |
+| Attempted Validation | 4.531 nhãn / 267 user | 26.306 nhãn / 1.370 user |
 
-## Bắt đầu ở đâu?
+Số observations/version không phải số submission duy nhất: một submission có thể được quan sát nhiều lần, có provenance khác nhau hoặc liên quan nhiều thành viên đội. Snapshot gộp có kind `merged_normalized_observations_not_as_of`; **normalized không phải đầu vào trực tiếp cho trainer**.
 
-| Bạn cần | Mở đường dẫn này |
+Hai bộ cùng các mốc UTC: Train trước **01/05/2025**, Validation **[01/05,01/07/2025)**, Test **[01/07,01/09/2025)**. Views tại cutoff Test chỉ là lịch sử trước 01/07, không chứa nhãn Test. **Test temporal chưa mở**; G3 chưa hoàn tất.
+
+## Các bước tiền xử lý hiện tại
+
+1. **Kiểm tra raw/provenance:** xác minh manifests, checksums, responses và lịch sử thu thập; giữ raw Contest, Practice, team và các loại hoạt động khác.
+2. **Chuẩn hóa:** tạo internal user IDs/problem IDs, thời gian UTC, submission versions/observations, problem/contest metadata và rating history trong Parquet. Thiếu dữ liệu được báo bằng cờ/số đếm; không tự điền rating hoặc suy rằng thiếu lịch sử là chưa giải bài.
+3. **Audit/gộp nguồn:** bộ 5.000 dùng normalized bộ cũ và tám batch mới. Loại dòng trùng hoàn toàn, giữ versions/observations và shared team submissions; audit mapping, nguồn, identity và tính đầy đủ quan sát được.
+4. **Dựng feature views:** giới hạn lịch sử trước cutoff và metadata lịch sử đã ghim; gộp các lần quan sát cùng submission theo policy. Train cá nhân chỉ dùng Contest + Practice đủ điều kiện, không dùng team/ghost. Bằng chứng AC ngoài train vẫn được giữ cho việc xác định bài đã giải.
+5. **Tách candidates/labels:** candidates dùng lịch sử được phép biết, Practice Availability và rating hợp lệ. Nhãn tương lai chỉ đi vào nhánh xây/audit nhãn và evaluator; không truyền cho trainer/profile/scorer hoặc dùng để lọc BPR negatives.
+6. **Audit và freeze:** lưu counts, limitations, cutoffs, configs, nguồn/checksums và review bindings trước thực nghiệm chính. G2 không thay cho khóa mô hình/analysis plan ở G3.
+7. **Tạo model inputs từ features đã ghim:** BPR dùng distinct eligible AC user–problem pairs dạng nhị phân; profile dùng lịch sử Train và cấu hình từng run. Các lần nộp sai không tự trở thành BPR negative labels. Không áp dụng mặc định một cửa sổ chỉ giữ vài năm gần nhất.
+
+Rating/tags lịch sử lấy từ snapshot đã ghim, không mặc định dùng snapshot hiện tại để tái dựng quá khứ. Verdict/participant proxy và giới hạn thu thập được ghi trong audit; không coi dữ liệu quan sát được là toàn bộ lịch sử nền tảng đã được chứng minh.
+
+## Tra đúng đường dẫn
+
+Các đường dẫn trong bảng tính từ `data/`:
+
+| Đường dẫn | Vai trò |
 | --- | --- |
-| Xem dataset nào đã được khóa và các nguồn liên quan | [frozen/cf1000-historical-v1/manifest.json](frozen/cf1000-historical-v1/manifest.json) |
-| Làm profiles và mô hình cho Validation | [splits/p06-g2-train-asof-v1/](splits/p06-g2-train-asof-v1/) — lịch sử trước 01/05/2025 |
-| Tra dữ liệu đã normalize để audit/xử lý dữ liệu | [processed/p06-external1000-normalized-v1/](processed/p06-external1000-normalized-v1/) — chứa cả lịch sử sau cutoff, không cấp trực tiếp cho trainer |
-| Xem raw mở rộng và trạng thái hoàn tất | [Báo cáo queue cuối](raw/cf5000-expansion-v1/queue-summary-f2b4257d105d418c916a7f9637b14efc.json) — 4.000 complete, không partial/chưa xử lý |
-| Tra kế hoạch chọn cohort mở rộng | `collection-plans/cf5000-expansion-v1/` — private plan và manifest; không đưa handles vào Git |
+| `raw/cf1000-handoff-v1/` | Raw bộ 1.000 và provenance gốc |
+| `raw/cf5000-expansion-v1/` | Tám batch raw bổ sung, responses/checkpoints/manifests/logs |
+| `processed/p06-external1000-normalized-v1/` | Toàn bộ normalized bộ 1.000; có lịch sử sau cutoff |
+| `processed/p06-cf5000-b01-normalized-v1/` … `p06-cf5000-b08-normalized-v1/` | Tám normalized sources giữ để truy nguồn |
+| `processed/p06-cf5000-merged-v1/` | Union/audit 9 nguồn, 5.000 user |
+| `splits/p06-g2-train-asof-v1/` | Feature view bộ 1.000 trước 01/05/2025 |
+| `splits/p06-g2-test-cutoff-asof-v1/` | Lịch sử bộ 1.000 trước 01/07/2025 |
+| `processed/p06-cf5000-train-asof-v1/` | Feature view bộ 5.000 trước 01/05/2025 |
+| `processed/p06-cf5000-test-cutoff-asof-v1/` | Lịch sử bộ 5.000 trước 01/07/2025 |
+| `frozen/cf1000-historical-v1/`, `frozen/cf5000-historical-v1/` | Metadata/checksums/configs/reviews của hai freeze riêng |
+| `benchmarks/random/cf1000-ac-pair-v1/` | Random assignments, catalog, masked feature views và nhãn riêng |
+| `collection-plans/`, `protocol-drafts/` | Private cohort plans và nguồn policy/cohort đã ghim |
+| `archive/` | Dữ liệu lịch sử được lưu riêng theo các đợt dọn |
 
-Các run chính phải dùng feature loader/guarded runner qua [config Validation](../configs/g2/validation_run.yaml), không tự đọc toàn bộ normalized history để tạo feature. Candidates và nhãn Validation nằm ở `artifacts/runs/p06-g2-validation-practice-v1/`.
+Vị trí `processed/` của hai views bộ 5.000 là tên đã được công bố, không phải nhầm đường dẫn; không di chuyển/sửa manifest chỉ để đổi tên thư mục.
 
-`frozen/` là **bản ghim metadata và checksum**, không chứa bản sao toàn bộ dataset. Vì vậy vẫn cần các file nguồn mà manifest tham chiếu.
+Candidates/nhãn temporal bộ 1.000 nằm tại `artifacts/runs/p06-g2-validation-practice-v1/`; bộ 5.000 nằm tại `output/data-preparation/cf5000/p06-cf5000-validation-v1/`. Giữ các nguồn này vì freeze/runner còn tham chiếu.
 
-## Vai trò các thư mục
+## Nhánh random A bổ trợ
 
-```text
-data/
-├── collection-plans/   # Kế hoạch cohort bổ sung, private và ghim nguồn/config
-├── raw/                # cf1000-handoff-v1 và 8 batch cf5000-expansion-v1
-├── frozen/             # Bản khóa chính thức; bắt đầu đọc từ đây
-├── splits/             # Views lịch sử trước cutoff cho pipeline
-├── processed/          # Snapshot Parquet đã normalize, phục vụ dựng views/audit
-├── protocol-drafts/    # Cohort/policy nguồn đã được G2 duyệt và ghim checksum
-└── archive/            # Dữ liệu lịch sử đã nén, không dùng train hiện tại
-```
+[Recipe random](../configs/experiments/cf1000-random-ac-v1/README.md) đã chạy hoàn tất trên bộ 1.000 ngày 21/11/2026. Chỉ dùng lịch sử trước 01/07/2025, giữ catalog temporal tại 01/05/2025, chia cặp AC cá nhân Contest + Practice theo từng user khoảng 70/15/15, split seed 42.
 
-| Phần hỗ trợ | Nội dung và lý do giữ |
-| --- | --- |
-| `splits/p06-g2-test-cutoff-asof-v1/` | Lịch sử trước 01/07/2025; **không phải nhãn Test**. Nhãn Test chỉ được xây/audit sau G3/P10 |
-| `raw/cf1000-handoff-v1/` | Vị trí vật lý hiện tại của raw 1.000 users và provenance; đã chuyển nguyên thư mục, giữ cấu trúc/bytes gốc |
-| [configs/path-relocations.json](../configs/path-relocations.json) | Ánh xạ đường dẫn raw cũ sang vị trí mới khi bộ đọc dữ liệu gặp tham chiếu cũ; không cần thư mục `external/` hoặc junction |
-| `protocol-drafts/g2-v1/` | Hai file cohort/policy đã duyệt. Tên thư mục là lịch sử; nguồn này vẫn được recipe/frozen manifest ghim, nên không xóa dù đã có bản sao trong frozen |
-| `archive/legacy-pre-g2-v1.zip` | Raw/splits/processed cũ của smoke, pilot và đợt thu gián đoạn; giữ để tái lập bằng chứng lịch sử |
-| `raw/cf5000-expansion-v1/` | Tám batch đã complete, responses/checkpoints/manifests và log/summary queue. Summary stopped cũ là lịch sử dừng/resume, không phải lỗi còn tồn tại trong lần hoàn tất |
-| `collection-plans/cf5000-expansion-v1/` | Cohort đã chọn và nguồn/config/code hashes; giữ cùng raw để audit trước khi tích hợp |
+Mọi submission của một cặp holdout đều bị loại khỏi feature view. Failed-only pairs và các cặp ngoài catalog được giữ làm ngữ cảnh Train. Validation dùng Train; random Test refit Train + Validation với cùng cấu hình cố định. Có 967 user mang nhãn Validation và 982 user mang nhãn random Test. Đây là masked-pair completion, không phải first-AC Practice tương lai; random Test không mở hoặc thay Test temporal.
 
-## Những gì đã dọn
+## Dung lượng tham khảo
 
-- Các bộ dữ liệu smoke/pilot/phát triển cũ đã nén vào archive lossless; không còn các bản giải nén dư.
-- Các export Parquet/code bàn giao trùng, không dùng làm đầu vào hiện hành, từng được gỡ sau khi xác minh bytes trong ZIP nguồn. Ngày 15/11/2026 người dùng xác nhận bỏ luôn ZIP và export lịch sử; không còn cam kết khôi phục gói bàn giao gốc đầy đủ.
-- Ba file đóng gói/upload dư (`READY_TO_UPLOAD.json`, `README.txt`, `cf-observed-1000-v1.zip.sha256`) đã gỡ khỏi bản giải nén sau khi đối chiếu bản gốc trong ZIP. Chi tiết và mapping khôi phục tại `artifacts/maintenance/data-cleanup-post-g2-v1/` (chỉ có trên máy công bố gốc, không nằm trong gói bàn giao).
+Đo metadata kích thước file tại workspace ngày **21/11/2026**, không phải kích thước gói tải xuống hay RAM cần để chạy. MiB/GiB dùng đơn vị nhị phân.
 
-Raw, processed, hai views tại cutoff, cohort/policy và frozen bundle được giữ nguyên bytes/checksums. Ngày 15/11/2026 đã chuyển 5.153 file / 92.061.807 bytes sang `raw/cf1000-handoff-v1/`; sau đó người dùng yêu cầu bỏ hẳn `external/`, nên junction và thư mục rỗng đã xóa bằng thao tác không đệ quy. Bộ đọc hiện tại dùng `configs/path-relocations.json` để phân giải tham chiếu cũ; config/manifest đã ghim không sửa. `check-run-inputs` sau khi xóa vẫn xác nhận context `ef434367…`, 1.000 user, không nạp model/nhãn. Khi chép dữ liệu sang máy khác, giữ layout raw mới cùng mapping này; code phiên bản cũ chưa có resolver cần layout tương ứng lúc công bố.
+| Phần | Dung lượng |
+| --- | ---: |
+| Raw bộ 1.000 | 87,80 MiB |
+| Normalized bộ 1.000 | 327,53 MiB |
+| Hai temporal views + frozen metadata bộ 1.000 | 87,58 MiB |
+| Bộ chia random 1.000 | 95,66 MiB |
+| Raw của cả 5.000 | 550,15 MiB |
+| Normalized 9 nguồn của cả 5.000 | 1,55 GiB |
+| Snapshot gộp 5.000 | 1,64 GiB |
+| Hai temporal views + frozen metadata bộ 5.000 | 435,70 MiB |
 
-**Đã xóa theo xác nhận người dùng ngày 15/11/2026:** ZIP bàn giao `drive-download-20261105T091505Z-1-001.zip` (304.961.798 bytes, ~290,83 MiB), gồm cả bảy Parquet export lịch sử chỉ còn trong ZIP. Không giải nén hoặc tạo bản lưu mới. Thư mục `external/archives/` trống đã gỡ; raw tại `raw/cf1000-handoff-v1/`, snapshots đang dùng và provenance còn giữ không bị xóa. `check-run-inputs` sau khi xóa vẫn pass, context 1.000 user không đổi.
+Các phần chính của bộ 5.000 cộng lại khoảng **4,16 GiB**; con số gồm các bước lưu trung gian, đã tính nguồn 1.000 nên không cộng lại các dòng bộ 1.000. Chưa tính models, run outputs, archives và dữ liệu tạm khi xử lý. Không dùng kích thước đĩa để suy lượng RAM.
 
-## Khôi phục và tái lập
+## Tái lập và lưu giữ
 
-Tra [archive/relocations.json](archive/relocations.json), [mapping config](../configs/archive/relocations.json) và [artifact index](../artifacts/README.md) trước khi khôi phục run cũ. Dùng đúng source/config/layout đã ghim, kiểm tra checksum và không ghi đè file hiện có. Các mapping/manifests lịch sử vẫn ghi ZIP nguồn tại thời điểm công bố; ZIP đó đã được người dùng cho xóa nên không còn là nguồn khôi phục. `checksums.sha256` của handoff giữ như provenance, không coi toàn bộ gói gốc còn materialized hoặc có thể khôi phục byte-identical từ dữ liệu hiện tại.
+`frozen/` không chứa bản sao toàn bộ dataset. Bàn giao cần giữ các nguồn mà manifest tham chiếu, cùng reviews và artifacts cần thiết. Recipes hoàn tất có ID cố định; không chạy lại để ghi đè output hoặc tự xóa partial run.
 
-Bằng chứng tổ chức dữ liệu trước đây ở `artifacts/maintenance/config-data-layout-v1/`; quyết định khóa dataset tại [G2 đã phê duyệt](../docs/phases/PHASE-03.md#g2-approved).
+[Registry dữ liệu](../configs/path-relocations.json) phân giải raw cũ dưới `data/external/cf1000-handoff-v1` sang `data/raw/cf1000-handoff-v1`; không cần junction. Giữ nguyên bytes/checksums của nguồn đã công bố. Code lịch sử chưa có resolver có thể cần layout tương ứng trong workspace tái lập riêng.
+
+Theo xác nhận ngày 15/11, ZIP bàn giao gốc và bảy Parquet export lịch sử trùng đã bị xóa; không cam kết khôi phục đầy đủ packet đó. Raw, normalized, views và freeze đang dùng vẫn được giữ. Lịch sử dọn/khôi phục tra tại [artifacts](../artifacts/README.md); không coi tất cả archive là nguồn có thể xóa.

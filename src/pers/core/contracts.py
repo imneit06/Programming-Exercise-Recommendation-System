@@ -9,7 +9,7 @@ from typing import Mapping
 from pathlib import Path
 
 
-# Shared MVP limit; evaluation remains Recall@10/NDCG@10 under the reviewed protocol.
+# Shared MVP limit; ranking metrics use the reviewed top-10 protocol.
 MAX_RECOMMENDATIONS = 10
 
 
@@ -330,7 +330,7 @@ class RankedList:
 
 @dataclass(frozen=True)
 class UserEvaluation:
-    """Per-user metrics. None means not applicable (no positives / no valid item), never zero.
+    """Per-user metrics. Optional trailing metrics may be absent in a legacy record.
 
     item_gaps holds (problem_id, signed gap or None) for the scored top-k items in rank order;
     an item is valid only when both its rating and the reference proficiency are known.
@@ -347,6 +347,9 @@ class UserEvaluation:
     missing_items: int
     uncertain_items: int
     band_ratio: float | None
+    precision: float | None = None  # optional for legacy records; new evaluators use hits/10
+    hit: int | None = None  # 1 iff at least one relevant item occurs in top 10
+    reciprocal_rank: float | None = None  # first hit only, 0 for a labelled miss
 
     def __post_init__(self) -> None:
         require_text(self.user_id, 'user_id')
@@ -361,11 +364,26 @@ class UserEvaluation:
                 or self.valid_items + self.missing_items != self.list_length
                 or self.uncertain_items > self.valid_items):
             raise ValueError('inconsistent item counts')
-        for name in ('recall', 'ndcg', 'band_ratio'):
+        for name in ('recall', 'ndcg', 'band_ratio', 'precision'):
             value = getattr(self, name)
             _finite_number(value, name, allow_none=True)
             if value is not None and not 0 <= value <= 1:
                 raise ValueError(f'{name} must be within [0, 1]')
+        if self.precision is not None and (not self.positives or self.precision>min(self.list_length,self.positives,MAX_RECOMMENDATIONS)/MAX_RECOMMENDATIONS):
+            raise ValueError('precision must use a labelled user and fixed top-10 denominator')
+        if (self.hit is None) != (self.reciprocal_rank is None):
+            raise ValueError('hit and reciprocal_rank must be present together')
+        if self.hit is not None:
+            _finite_number(self.reciprocal_rank, 'reciprocal_rank')
+            if (not self.positives or type(self.hit) is not int or self.hit not in (0,1)
+                    or not 0<=self.reciprocal_rank<=1
+                    or bool(self.hit)!=(self.reciprocal_rank>0) or self.recall is None
+                    or bool(self.hit)!=(self.recall>0)):
+                raise ValueError('first-hit metrics require labelled users and consistent hit status')
+            if self.hit:
+                rank=round(1/self.reciprocal_rank)
+                if not 1<=rank<=min(self.list_length,MAX_RECOMMENDATIONS) or not math.isclose(self.reciprocal_rank,1/rank,abs_tol=1e-12):
+                    raise ValueError('reciprocal_rank must describe a rank within top 10')
         if ((self.recall is None) != (self.positives == 0) or (self.ndcg is None) != (self.positives == 0)
                 or (self.band_ratio is None) != (self.valid_items == 0)):
             raise ValueError('metric availability does not match its denominator')
@@ -381,7 +399,7 @@ class EvaluationReport:
     challenge_band_high: float
     users: tuple[UserEvaluation, ...]
     users_evaluated: int
-    ranking_users: int  # users with at least one positive: denominator of macro_recall / macro_ndcg
+    ranking_users: int  # users with positives: denominator of all macro ranking metrics
     users_without_labels: int
     macro_recall: float | None
     macro_ndcg: float | None
@@ -395,6 +413,9 @@ class EvaluationReport:
     missing_items: int
     uncertain_items: int
     short_lists: int  # lists with fewer than k items; never padded
+    macro_precision: float | None = None  # optional for legacy reports
+    macro_hit_rate: float | None = None  # optional for legacy reports
+    macro_mrr: float | None = None
 
     def __post_init__(self) -> None:
         if type(self.k) is not int or self.k < 1:
@@ -416,8 +437,17 @@ class EvaluationReport:
                 or self.band_ratio_users + self.users_with_na_ratio != len(users)
                 or self.valid_items + self.missing_items != self.total_items):
             raise ValueError('inconsistent report counts')
-        for name in ('macro_recall', 'macro_ndcg', 'macro_band_ratio', 'gap_mean'):
+        for name in ('macro_recall', 'macro_ndcg', 'macro_band_ratio', 'gap_mean', 'macro_precision'):
             _finite_number(getattr(self, name), name, allow_none=True)
+        if self.macro_precision is not None and (not self.ranking_users or not 0<=self.macro_precision<=1):
+            raise ValueError('macro_precision requires labelled users and a value in [0, 1]')
+        for name in ('macro_hit_rate','macro_mrr'):
+            value=getattr(self,name)
+            _finite_number(value,name,allow_none=True)
+            if value is not None and (not self.ranking_users or not 0<=value<=1):
+                raise ValueError(f'{name} requires labelled users and a value in [0, 1]')
+        if self.macro_mrr is not None and self.macro_hit_rate is not None and self.macro_mrr>self.macro_hit_rate+1e-12:
+            raise ValueError('macro_mrr cannot exceed macro_hit_rate')
         quantiles = None
         if self.gap_quantiles is not None:
             quantiles = dict(self.gap_quantiles)

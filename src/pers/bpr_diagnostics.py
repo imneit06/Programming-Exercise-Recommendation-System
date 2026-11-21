@@ -244,7 +244,7 @@ def run_diagnostics(config_path):
             raise ValueError('reproduction config differs from baseline')
     if _digest(_path(experiment_root, experiment['run_config'])) != baseline['configs']['run_config']['sha256']:
         raise ValueError('reproduction run config differs from baseline')
-    target = _path(experiment_root, experiment['output_root']) / experiment['run_id']
+    target = _path(experiment_root, _path(experiment_root, experiment['output_root']) / experiment['run_id'])
     if not target.resolve().is_relative_to(experiment_root.resolve()):
         raise ValueError('diagnostics output must stay inside the workspace')
     stage = target.parent / ('.' + target.name + '-diagnostics-incomplete')

@@ -192,7 +192,8 @@ class HybridScorer:
         return {p: by_id[p] for p in candidate_ids}
 
 
-def train_hybrid(as_of, profiles, cf_bundle, config_path, model_id='hybrid'):
+def load_hybrid_config(config_path):
+    """Validate fixed fusion parameters without training or loading feature data."""
     data = yaml.safe_load(Path(config_path).read_text(encoding='utf-8'))
     _exact_keys(data, ('schema_version', 'challenge_band', 'hybrid'), 'hybrid config')
     band, config = data['challenge_band'], data['hybrid']
@@ -206,6 +207,12 @@ def train_hybrid(as_of, profiles, cf_bundle, config_path, model_id='hybrid'):
             or (config['variant']=='content' and weights[0] != 0)):
         raise ValueError('invalid fusion config or disabled component weight')
     difficulty_scores([], band['delta_low'], band['delta_high'], config['tau'])
+    return band, config
+
+
+def train_hybrid(as_of, profiles, cf_bundle, config_path, model_id='hybrid'):
+    band, config = load_hybrid_config(config_path)
+    weights = config['weights']
     if ((cf_bundle.cutoff, cf_bundle.snapshot_id, cf_bundle.view_id) != (as_of.cutoff, as_of.snapshot_id, as_of.view_id)
             or cf_bundle.family != 'bpr' or getattr(cf_bundle.scorer, 'fallback', None) is not None):
         raise ValueError('fusion requires raw CF bundle from the same as-of cutoff, without fallback')

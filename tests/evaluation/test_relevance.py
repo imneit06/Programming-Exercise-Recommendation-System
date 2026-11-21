@@ -62,9 +62,14 @@ def test_stored_metric_denominators_common_cohort_and_empty_labels():
     assert (s['ranking_users'],a['ranking_users']) == (1,2)
     assert s['users_without_labels'] == 2
     assert s['macro_ndcg'] == pytest.approx(1/math.log2(3))
+    assert s['macro_precision'] == pytest.approx(.1)
+    assert a['macro_precision'] == pytest.approx(.15)
+    assert s['per_user'][2]['precision'] is None
     assert a['macro_recall'] == a['macro_ndcg'] == 1
     assert evaluate_stored(top, attempted, {'a'})['ranking_users'] == 1
     assert evaluate_stored(top, solved, {'c'})['macro_ndcg'] is None
+    assert evaluate_stored(top, solved, {'c'})['macro_precision'] is None
+    assert evaluate_stored({'a': ()},{'a': ('x',)})['macro_precision']==0
 
 
 @pytest.mark.parametrize('top', [{'a': ('x','x')},{'a': tuple(str(i) for i in range(11))}])
@@ -94,3 +99,55 @@ def test_stored_metrics_match_existing_evaluator(make_as_of, tmp_path):
     actual = evaluate_stored({'a': ('1/A','1/B')},{'a': ('1/B',)})
     assert actual['macro_ndcg'] == expected.macro_ndcg
     assert actual['macro_recall'] == expected.macro_recall
+    assert actual['macro_precision'] == expected.macro_precision == pytest.approx(.1)
+    assert actual['macro_hit_rate'] == expected.macro_hit_rate == 1
+    assert actual['macro_mrr'] == expected.macro_mrr == .5
+
+
+def test_precision_seed_mean_sd_and_empty_macro():
+    from pers.evaluation.relevance import evaluate_stored
+    from pers.dual_evaluation import stats
+    rows=[evaluate_stored({'u':top},{'u':('x','y')}) for top in [('x',),(),('x','y')]]
+    summary=stats(rows)
+    assert summary['mean_precision']==pytest.approx(.1)
+    assert summary['std_precision']==pytest.approx(.1)
+    empty=stats([evaluate_stored({'u':()},{'u':()})])
+    assert empty['mean_precision'] is None and empty['std_precision'] is None
+
+
+def test_hit_rate_and_mrr_distinguish_first_hit_multiple_hits_and_misses():
+    from pers.evaluation.relevance import evaluate_stored
+    rankings={'a':('x','b','c'),'b':('x',),'c':(),'unlabelled':('q',)}
+    labels={'a':('b','c'),'b':('z',),'c':('z',),'unlabelled':()}
+    result=evaluate_stored(rankings,labels)
+    assert result['macro_hit_rate']==pytest.approx(1/3)
+    assert result['fraction_users_with_hit']==result['macro_hit_rate']
+    assert result['macro_mrr']==pytest.approx(.5/3)
+    users={r['user_id']:r for r in result['per_user']}
+    assert users['a']['hit']==1 and users['a']['reciprocal_rank']==.5
+    assert users['b']['hit']==users['c']['hit']==0
+    assert users['b']['reciprocal_rank']==users['c']['reciprocal_rank']==0
+    assert users['unlabelled']['hit'] is users['unlabelled']['reciprocal_rank'] is None
+    empty=evaluate_stored(rankings,labels,{'unlabelled'})
+    assert empty['macro_hit_rate'] is empty['macro_mrr'] is None
+
+
+@pytest.mark.parametrize('rank', [1,2,10])
+def test_reciprocal_rank_at_top10_boundary(rank):
+    from pers.evaluation.relevance import evaluate_stored
+    top=tuple(str(i) for i in range(1,11))
+    result=evaluate_stored({'u':top},{'u':(str(rank),)})
+    assert result['macro_hit_rate']==1
+    assert result['macro_mrr']==pytest.approx(1/rank)
+
+
+def test_hit_rate_mrr_seed_stats_include_zero_hits_and_na_cohorts():
+    from pers.evaluation.relevance import evaluate_stored
+    from pers.dual_evaluation import stats
+    reports=[evaluate_stored({'u':top},{'u':('a',)}) for top in [('a',),('x','a'),()]]
+    result=stats(reports)
+    assert result['mean_hit_rate']==pytest.approx(2/3)
+    assert result['std_hit_rate']==pytest.approx(math.sqrt(1/3))
+    assert result['mean_mrr']==.5 and result['std_mrr']==.5
+    empty=stats([evaluate_stored({'u':()},{'u':()})])
+    assert empty['mean_hit_rate'] is empty['mean_mrr'] is None

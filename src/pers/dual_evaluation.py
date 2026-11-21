@@ -24,7 +24,7 @@ from pers.data.datasets import _exact_keys, _path
 from pers.data.freeze import _digest
 from pers.data.run_inputs import _verified_validation
 from pers.data.temporal import _query_rows
-from pers.evaluation.labels import _label_input, _labels_from_rows
+from pers.evaluation.labels import _verified_label_sources, _labels_from_rows
 from pers.evaluation.relevance import attempted_from_rows, evaluate_stored
 from pers.evaluation.run_inputs import load_validation_labels
 from pers.experiments import _reference, _environment
@@ -32,6 +32,11 @@ from pers.experiments import _reference, _environment
 
 POLICY_ID='attempted-practice-evaluator-v1'
 TRUTHS=('solved','attempted','solved_sensitivity','attempted_sensitivity')
+PRECISION_POLICY=dict(k=10,per_user_denominator=10,macro_cohort='users_with_positive_labels_for_each_relevance',
+    no_label_user='excluded_from_macro',empty_ranking_with_labels=0,role='supplementary_not_selection_criterion')
+FIRST_HIT_POLICY=dict(k=10,hit_rate='mean(any_hit_in_top10)',mrr='mean(1/first_hit_rank_or_zero)',
+    macro_cohort='users_with_positive_labels_for_each_relevance',no_label_user='excluded_from_macro',
+    labelled_miss=0,role='supplementary_not_selection_criterion')
 CHALLENGE=('challenge_band_low','challenge_band_high','macro_band_ratio','gap_mean','band_ratio_users',
     'users_with_na_ratio','gap_quantiles','total_items','valid_items','missing_items','uncertain_items','short_lists')
 
@@ -124,10 +129,11 @@ def load_relevances(config_path, features, recipe, root, frozen, pinned):
     snapshot=SnapshotManifest.from_dict(normalized['contract'])
     if snapshot.snapshot_id!=features.as_of.snapshot_id:
         raise ValueError('relevance snapshot/context differs')
-    complete,horizons=_label_input(snapshot,normalized_path,features.as_of.observed_through,root=root,load_rows=False)
-    pinned[normalized_path]=recipe['normalized_manifest']['sha256']
-    for name,digest in normalized['outputs'].items():pinned[normalized_path.parent/name]=digest
-    for source in normalized['raw_sources'][:1]:pinned[_path(root,source['path'])]=source['sha256']
+    verified=_verified_label_sources(snapshot,normalized_path,features.as_of.observed_through,root=root)
+    complete,horizons=verified.complete,verified.observed_until
+    if verified.inputs[normalized_path]!=recipe['normalized_manifest']['sha256']:
+        raise ValueError('relevance normalized manifest checksum differs')
+    pinned.update(verified.inputs)
     validation_path=_path(root,recipe['validation_manifest']['path'])
     publication=read(validation_path)
     pinned[validation_path]=recipe['validation_manifest']['sha256']
@@ -152,7 +158,11 @@ def load_relevances(config_path, features, recipe, root, frozen, pinned):
         for index,uid in enumerate(features.user_ids,1):
             if not complete.get(uid) or uid not in horizons or horizons[uid]<end:
                 raise ValueError('incomplete user history or label collection horizon')
-            candidate=CandidateSet(**read(validation_path.parent/'candidates'/f'{uid}.json'))
+            if publication['artifact_kind']=='validation_dual_relevance_preparation':
+                from pers.evaluation.prepared import read_user
+                candidate=CandidateSet(**read_user(validation_path.parent,'candidates',uid))
+            else:
+                candidate=CandidateSet(**read(validation_path.parent/'candidates'/f'{uid}.json'))
             if (candidate.user_id!=uid or candidate.cutoff!=start or candidate.view_id!=features.as_of.view_id
                     or candidate.snapshot_id!=snapshot.snapshot_id or candidate.candidate_set_id!=primary[uid].candidate_set_id):
                 raise ValueError('relevance candidate context differs')
@@ -196,9 +206,10 @@ def compact(report):
 
 def stats(reports):
     out={}
-    for key in ('macro_ndcg','macro_recall','hit_pairs','users_with_hit'):
+    for key in ('macro_ndcg','macro_recall','macro_precision','macro_hit_rate','macro_mrr','hit_pairs','users_with_hit'):
         values=[r[key] for r in reports if r[key] is not None]
-        name={'macro_ndcg':'ndcg','macro_recall':'recall'}.get(key,key)
+        name={'macro_ndcg':'ndcg','macro_recall':'recall','macro_precision':'precision',
+              'macro_hit_rate':'hit_rate','macro_mrr':'mrr'}.get(key,key)
         out['mean_'+name]=statistics.mean(values) if values else None
         out['std_'+name]=statistics.stdev(values) if len(values)>1 else None
     for key in ('users_evaluated','ranking_users','users_without_labels','total_positives'):
@@ -214,29 +225,38 @@ def report_markdown(groups):
         'Cùng top-10 đã lưu của mô hình train bằng AC; không train hoặc score lại. '
         'Solved giữ first-AC Practice; Attempted nhận Practice submission hợp lệ, kể cả thất bại và retry.','',
         'Macro ranking chỉ tính user có nhãn của từng ground truth; user không nhãn là N/A, không phải điểm 0. '
-        'NDCG/Recall là mean ± SD mẫu giữa seed; dấu — là một lượt, không có SD. Từng seed ở summary.json. '
+        'NDCG/Recall/Precision/Hit Rate/MRR là mean ± SD mẫu giữa seed; dấu — là một lượt, không có SD. Từng seed ở summary.json. '
+        'Precision@10 = hits/10 kể cả danh sách ngắn/rỗng; chỉ macro trên user có nhãn như Recall/NDCG. '
+        'Hit Rate@10 tính user có ít nhất một hit; MRR@10 chỉ dùng hit đầu tiên, không hit nhận 0. '
+        'Các metric bổ sung không thay tiêu chí chọn cấu hình NDCG@10. '
         'Bảng user chung giúp phân biệt thay đổi relevance với thay đổi mẫu số.','']
     for truth,title in (('solved','Solved'),('attempted','Attempted')):
         lines += [f'## {title}','',
-            '| Nguồn / cấu hình | Seeds/lượt | Users có nhãn | Không nhãn | Nhãn | NDCG@10 ± SD | Recall@10 ± SD | Hit pairs TB | Users hit TB | Band Ratio | Mean Gap |',
-            '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
+            '| Nguồn / cấu hình | Seeds/lượt | Users có nhãn | Không nhãn | Nhãn | NDCG@10 ± SD | Recall@10 ± SD | Precision@10 ± SD | Hit Rate@10 ± SD | MRR@10 ± SD | Hit pairs TB | Users hit TB | Band Ratio | Mean Gap |',
+            '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
         for group in groups:
             s=group['ground_truths'][truth]
             values=[group['source']+'/'+group['config_id'],len(group['seeds']),s['ranking_users'],
                 s['users_without_labels'],s['total_positives'],
                 fmt(s['mean_ndcg'])+' ± '+('—' if s['std_ndcg'] is None else fmt(s['std_ndcg'])),
                 fmt(s['mean_recall'])+' ± '+('—' if s['std_recall'] is None else fmt(s['std_recall'])),
+                fmt(s['mean_precision'])+' ± '+('—' if s['std_precision'] is None else fmt(s['std_precision'])),
+                fmt(s['mean_hit_rate'])+' ± '+('—' if s['std_hit_rate'] is None else fmt(s['std_hit_rate'])),
+                fmt(s['mean_mrr'])+' ± '+('—' if s['std_mrr'] is None else fmt(s['std_mrr'])),
                 s['mean_hit_pairs'],s['mean_users_with_hit'],
                 group['challenge']['macro_band_ratio'],group['challenge']['gap_mean']]
             lines.append('| '+' | '.join(fmt(v) for v in values)+' |')
         lines.append('')
     lines += ['## Đối chiếu trên user có nhãn ở cả hai ground truth','',
-        '| Nguồn / cấu hình | User chung | Solved NDCG | Attempted NDCG | Solved Recall | Attempted Recall |',
-        '| --- | ---: | ---: | ---: | ---: | ---: |']
+        '| Nguồn / cấu hình | User chung | Solved NDCG | Attempted NDCG | Solved Recall | Attempted Recall | Solved Precision | Attempted Precision | Solved Hit Rate | Attempted Hit Rate | Solved MRR | Attempted MRR |',
+        '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
     for g in groups:
         c=g['common_users']
         values=[g['source']+'/'+g['config_id'],c['users'],c['solved']['mean_ndcg'],c['attempted']['mean_ndcg'],
-            c['solved']['mean_recall'],c['attempted']['mean_recall']]
+            c['solved']['mean_recall'],c['attempted']['mean_recall'],
+            c['solved']['mean_precision'],c['attempted']['mean_precision'],
+            c['solved']['mean_hit_rate'],c['attempted']['mean_hit_rate'],
+            c['solved']['mean_mrr'],c['attempted']['mean_mrr']]
         lines.append('| '+' | '.join(fmt(v) for v in values)+' |')
     lines += ['','## Difficulty và giới hạn','',
         'Band Ratio/Gap không phụ thuộc relevance khi giữ nguyên rankings, profile và band. '
@@ -256,7 +276,7 @@ def run_evaluation(config_path):
     if config['schema_version']!='0.1' or not isinstance(config['run_id'],str) or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]*',config['run_id']):
         raise ValueError('invalid dual evaluation schema/run ID')
     root=config_root(config_path)
-    target=(_path(root,config['output_root'])/config['run_id']).resolve()
+    target=_path(root,_path(root,config['output_root'])/config['run_id'])
     if not target.is_relative_to(root.resolve()):raise ValueError('output must stay inside workspace')
     if target.exists():raise ValueError('dual output already exists; use a new run ID')
     run_path,run_hash=_reference(root,config['run_config'],'Validation run config')
@@ -294,11 +314,16 @@ def run_evaluation(config_path):
                 top=checked_top(ranked,candidates)
                 evaluated={name:evaluate_stored(top,lab) for name,lab in labels.items()}
                 # Relevance replay must preserve the original primary ranking metrics.
-                for key in ('macro_ndcg','macro_recall','ranking_users','users_without_labels','total_positives','users_evaluated'):
+                replay_keys=('macro_ndcg','macro_recall','ranking_users','users_without_labels','total_positives','users_evaluated')
+                # Old immutable reports predate Precision; compute it from saved
+                # top-10, but replay-check it whenever the source declares it.
+                if 'macro_precision' in original:replay_keys+=('macro_precision',)
+                replay_keys+=tuple(k for k in ('macro_hit_rate','macro_mrr') if k in original)
+                for key in replay_keys:
                     if key not in original:
                         raise ValueError('original Solved report is missing required metric: '+key)
                     a,b=evaluated['solved'][key],original[key]
-                    if key not in ('macro_ndcg','macro_recall'):
+                    if key not in ('macro_ndcg','macro_recall','macro_precision','macro_hit_rate','macro_mrr'):
                         if type(b) is not int or b<0:
                             raise ValueError('original Solved count must be a nonnegative integer: '+key)
                     elif b is not None and (isinstance(b,bool) or not isinstance(b,(int,float)) or not math.isfinite(b) or not 0<=b<=1):
@@ -325,7 +350,8 @@ def run_evaluation(config_path):
             challenge={k:statistics.mean(r['challenge'][k] for r in records) if all(r['challenge'].get(k) is not None for r in records) else None
                 for k in ('macro_band_ratio','gap_mean')}))
     summary=dict(context_id=features.context_id,selection_criterion='unchanged: Solved',
-        relevance_policy=POLICY_ID,groups=groups,trials=trial_count,common_ranking_users=len(common))
+        relevance_policy=POLICY_ID,precision_policy=PRECISION_POLICY,first_hit_policy=FIRST_HIT_POLICY,
+        groups=groups,trials=trial_count,common_ranking_users=len(common))
     write(target/'summary.json',summary)
     (target/'report.md').write_text(report_markdown(groups),encoding='utf-8')
     # Check source/input stability before the manifest-last publication marker.
@@ -342,7 +368,8 @@ def run_evaluation(config_path):
         users=len(features.user_ids),trials=trial_count,new_training_runs=0,new_scoring_runs=0,
         test_labels_loaded=False,future_labels_used_by_trainers=False,g3_locked=False,
         started_at=started,finished_at=datetime.now(timezone.utc).isoformat(),environment=_environment(root),
-        policy_id=POLICY_ID,selection_criterion='unchanged: Solved',source_sha256=code_hashes,
+        policy_id=POLICY_ID,precision_policy=PRECISION_POLICY,first_hit_policy=FIRST_HIT_POLICY,
+        selection_criterion='unchanged: Solved',source_sha256=code_hashes,
         selected_configs={s.name:sorted(s.selected) for s in sources},
         inputs={record_path(p,root):h for p,h in pinned.items()},
         outputs={p.name:_digest(p) for p in target.iterdir() if p.is_file()}))

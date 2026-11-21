@@ -2,7 +2,7 @@
 
 [← Chỉ mục cấu hình](../README.md) · [Dữ liệu](../../data/README.md)
 
-**Trạng thái tiếp nhận 15/11/2026:** đã hoàn thành 8/8 batch, 4.000 handle mới, không còn partial/chưa xử lý trong báo cáo queue cuối. Cộng bộ cũ là 5.000 handle raw; chưa normalize/audit hoặc duyệt G2 cho dataset mở rộng. Hoàn tất lúc 13:13 giờ Việt Nam. [Báo cáo queue cuối](../../data/raw/cf5000-expansion-v1/queue-summary-f2b4257d105d418c916a7f9637b14efc.json).
+**Cập nhật 21/11/2026:** đã hoàn thành 8/8 batch, 4.000 handle mới; báo cáo queue cuối không còn partial/chưa xử lý. Crawl kết thúc ngày 15/11 lúc 13:13 giờ Việt Nam. Sau đó bộ cũ và tám batch đã normalize/audit/gộp thành 5.000 user, được duyệt G2 và freeze riêng. Xem [preparation](../datasets/cf5000-expansion-v1/README.md) và [G2 bộ 5.000](../g2/cf5000-historical-v1/README.md). [Queue summary cuối](../../data/raw/cf5000-expansion-v1/queue-summary-f2b4257d105d418c916a7f9637b14efc.json) giữ nguyên như bằng chứng crawl.
 
 Các lệnh bên dưới giữ để tra cứu vận hành/tái lập. **Không chạy lại plan/collect cho batch đã complete.** Không xóa checkpoint, response hoặc các manifest cũ khi đã kết thúc crawl; chúng giữ provenance và lịch sử resume.
 
@@ -12,11 +12,13 @@ Các lệnh bên dưới giữ để tra cứu vận hành/tái lập. **Không 
 
 <a id="cf5000-expansion"></a>
 
-### Thu bổ sung: mục tiêu tổng 5.000 user (chuẩn bị 14/11/2026)
+### Lịch sử chuẩn bị thu bổ sung ngày 14/11/2026
+
+Phần bên dưới mô tả quyết định/ngân sách tại lúc chuẩn bị, không phải yêu cầu crawl lại hoặc trạng thái G2 hiện tại. Các số ước tính là dự toán cũ; không phải số đo của dataset sau xử lý.
 
 [expansion.yaml](cf5000-expansion-v1/expansion.yaml) ghim raw manifest của 1.000 user hiện tại. Mục tiêu chọn thêm 4.000 handle, seed 42, 8 batch × 500 từ nguồn `contest.ratingChanges` contest 2000 đã lưu. Nguồn gốc có 27.828 handle theo manifest; số đủ điều kiện sau kiểm tra timestamp/loại trùng chỉ biết khi chạy plan. Không lọc theo current rating, nhãn Validation/Test hoặc điểm model. Chọn dựa vào nguồn contest/rating-update trước 01/05/2025; điều đó chưa chứng minh lịch sử submission sau thu đủ chất lượng.
 
-Đây là **snapshot bổ sung**, chưa có Gate PASS, không sửa `cf1000-historical-v1` hoặc tích hợp vào grid đang chạy. Class collector cũ giữ giới hạn 300 và fail-fast; luồng mới riêng cho 500, giữ overlap và hai full ID scans ổn định. Người dùng chạy các lệnh trên dữ liệu thật theo `.claude/rules/heavy-commands.md`.
+Tại lúc chuẩn bị, đây là **snapshot bổ sung chưa có Gate PASS**, không sửa `cf1000-historical-v1` hoặc tích hợp vào grid bộ cũ. Collector cũ giữ giới hạn300 và fail-fast; luồng bổ sung riêng cho500, giữ overlap và hai full ID scans ổn định. Người dùng chạy lệnh dữ liệu thật theo `.claude/rules/heavy-commands.md`; mọi batch hiện đã complete, không chạy lại lệnh bên dưới vào cùng output.
 
 **Bước 1 — tạo cohort offline, chưa gọi API:**
 
@@ -42,4 +44,4 @@ Sau batch 1, kiểm tra completeness/lỗi/request/time trước khi tiếp tụ
 .\.venv\Scripts\python.exe -B -m pers.data.expansion collect --config configs/collection/cf5000-expansion-v1/expansion.yaml --batch 1 --resume
 ```
 
-Request và elapsed được cộng dồn qua resume. Batch complete bất biến; batch đã hết budget dừng để review, không sửa config/plan/checkpoint để renew. Giữ manifest cũ và raw khi retry. Khóa `.codeforces-expansion-network.lock` hoặc `writer.lock` còn sau sự cố chỉ được xử lý khi đã xác minh không có collector chạy; không tự xóa. Code/config/nguồn đổi sau plan sẽ bị chặn. Sau thu cần normalize riêng, audit aliases/completeness/temporal và review dataset mở rộng; chưa cung cấp lệnh gộp hoặc mở nhãn Test.
+Request và elapsed cộng dồn qua resume. Batch complete bất biến; hết budget phải review, không sửa config/plan/checkpoint để renew. Giữ manifest và raw khi retry. Khóa `.codeforces-expansion-network.lock` hoặc `writer.lock` còn sau sự cố chỉ xử lý khi đã xác minh không có collector chạy. Code/config/nguồn đổi sau plan sẽ bị chặn. Các bước sau thu hiện đã hoàn tất; tra [preparation](../datasets/cf5000-expansion-v1/README.md) thay vì chạy lại collector. Chưa mở nhãn Test temporal.

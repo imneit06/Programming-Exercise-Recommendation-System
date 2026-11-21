@@ -78,10 +78,19 @@ def test_main_models_report_reuses_eight_rankings_and_publishes_both_ground_trut
     assert manifest['test_labels_loaded'] is False
     assert len(summary['groups'])==4 and summary['trials']==8
     assert '\n## Solved\n' in text and '\n## Attempted\n' in text and 'NDCG@10 ± SD' in text
+    assert text.count('Precision@10 ± SD')==2
+    assert text.count('Hit Rate@10 ± SD')==2 and text.count('MRR@10 ± SD')==2
+    assert 'Solved Precision' in text and 'Attempted Precision' in text
     for group in summary['groups']:
         assert set(group['ground_truths'])=={'solved','attempted','solved_sensitivity','attempted_sensitivity'}
         assert group['ground_truths']['solved']['mean_ndcg']==1
         assert group['ground_truths']['attempted']['mean_ndcg']==1
+        assert group['ground_truths']['solved']['mean_precision']==pytest.approx(.1)
+        assert group['ground_truths']['attempted']['mean_precision']==pytest.approx(.1)
+        assert group['ground_truths']['solved']['mean_hit_rate']==1
+        assert group['ground_truths']['solved']['mean_mrr']==1
+        if len(group['seeds'])==3:
+            assert group['ground_truths']['solved']['std_precision']==0
         assert group['challenge']['macro_band_ratio']==.5
         assert group['common_users']['users']==1
     assert all(_digest(Path(p))==h for p,h in before.items())
@@ -89,7 +98,7 @@ def test_main_models_report_reuses_eight_rankings_and_publishes_both_ground_trut
         runner.run_evaluation(config)
 
 
-@pytest.mark.parametrize('failure',['source_hash','context','test','candidate','solved_replay','missing_metric','nonfinite_metric'])
+@pytest.mark.parametrize('failure',['source_hash','context','test','candidate','solved_replay','missing_metric','nonfinite_metric','precision_replay','hit_rate_replay','mrr_replay'])
 def test_invalid_sources_do_not_publish_a_dual_report(dual_fixture, failure, monkeypatch):
     from pers import dual_evaluation as runner
     from pers.data.freeze import _digest
@@ -114,6 +123,9 @@ def test_invalid_sources_do_not_publish_a_dual_report(dual_fixture, failure, mon
             if failure=='solved_replay':report['macro_ndcg']=.123
             elif failure=='missing_metric':report.pop('macro_ndcg')
             elif failure=='nonfinite_metric':report['macro_ndcg']=float('nan')
+            elif failure=='precision_replay':report['macro_precision']=.9
+            elif failure=='hit_rate_replay':report['macro_hit_rate']=.9
+            elif failure=='mrr_replay':report['macro_mrr']=.9
             write(data,rows)
             body['outputs']['scoreboard.json']=_digest(data)
         write(source,body)
@@ -124,6 +136,27 @@ def test_invalid_sources_do_not_publish_a_dual_report(dual_fixture, failure, mon
         monkeypatch.setattr(runner,'load_relevances',lambda *a,**k:pytest.fail('invalid source reached labels'))
     with pytest.raises(ValueError):runner.run_evaluation(config)
     assert not (target/'manifest.json').exists()
+
+
+def test_legacy_source_without_precision_is_replayed_without_retraining(dual_fixture):
+    from pers import dual_evaluation as runner
+    from pers.data.freeze import _digest
+    config,_,target,sources=dual_fixture
+    source=Path(sources[0]['manifest']['path'])
+    table_path=source.parent/'scoreboard.json'
+    table=json.loads(table_path.read_text())
+    for group in table:
+        for record in group['seeds']:
+            for name in ('macro_precision','macro_hit_rate','macro_mrr'):
+                record['report'].pop(name,None)
+    write(table_path,table)
+    body=json.loads(source.read_text());body['outputs']['scoreboard.json']=_digest(table_path)
+    write(source,body)
+    policy=yaml.safe_load(config.read_text());policy['sources'][0]['manifest']['sha256']=_digest(source)
+    config.write_text(yaml.safe_dump(policy))
+    runner.run_evaluation(config)
+    summary=json.loads((target/'summary.json').read_text())
+    assert all(g['ground_truths']['solved']['mean_precision']==pytest.approx(.1) for g in summary['groups'])
 
 
 def test_dual_evaluator_rejects_test_stage_before_future_inputs(validation_run, tmp_path):

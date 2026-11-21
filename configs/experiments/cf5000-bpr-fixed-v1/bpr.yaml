@@ -1,0 +1,8 @@
+# Fixed by user decision on 2026-11-16; no new parameter search on cf5000.
+schema_version: '0.1'
+bpr:
+  factors: 128
+  regularization: 0.01
+  learning_rate: 0.05
+  iterations: 20
+  num_threads: 1

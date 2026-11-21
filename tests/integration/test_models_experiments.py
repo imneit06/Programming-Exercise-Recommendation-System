@@ -837,6 +837,245 @@ def _strict_json(path):
     return json.loads(path.read_text(encoding='utf-8'), parse_constant=forbid)
 
 
+def test_relocated_run_cannot_be_recreated_at_old_path(experiments, monkeypatch):
+    import json
+    import pers.experiments as module
+    path, config, _, _ = experiments
+    root = path.parents[1]
+    config['output_root'] = 'artifacts/runs'
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    (root/'configs/artifact-relocations.json').write_text(json.dumps(dict(schema_version='0.1', aliases=[dict(
+        source='artifacts/runs/'+config['run_id'], target='output/validation/baselines/'+config['run_id'])])))
+    (root/'output/validation/baselines'/config['run_id']).mkdir(parents=True)
+    monkeypatch.setattr(module, 'execute_validation', lambda *a, **k: pytest.fail('existing run was missed'))
+    with pytest.raises(ValueError, match='already exists'):
+        module.run_validation(path)
+
+
+def test_corrupt_saved_factors_block_labels_and_publication(experiments, monkeypatch):
+    import pers.experiments as module
+    import pers.evaluation.run_inputs as inputs
+    path, config, _, _ = experiments
+    config.update(models=['bpr'], save_factors=True)
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    target = path.parents[1]/config['output_root']/config['run_id']
+    original = module.recommend_many
+    def corrupt(*args, **kwargs):
+        result = original(*args, **kwargs)
+        factor = target/f"seed-{config['seeds'][0]}-factors.npz"
+        factor.write_bytes(b'corrupt synthetic factor file')
+        return result
+    monkeypatch.setattr(module, 'recommend_many', corrupt)
+    monkeypatch.setattr(inputs, 'load_validation_labels', lambda *a, **k: pytest.fail('labels opened'))
+    with pytest.raises(ValueError, match='factor_seed_'):
+        module.run_validation(path)
+    assert not (target/'manifest.json').exists()
+    with pytest.raises(ValueError, match='already exists'):
+        module.run_validation(path)
+
+
+@pytest.mark.parametrize('value', ['yes', 1, None])
+def test_save_factors_requires_boolean(experiments, value):
+    from pers.experiments import _load_experiments
+    path, config, _, _ = experiments
+    config['save_factors'] = value
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    with pytest.raises(ValueError, match='save_factors'):
+        _load_experiments(path)
+
+
+def test_bpr_only_saves_reusable_factors_before_labels(experiments, monkeypatch):
+    import json
+    import numpy as np
+    import pers.experiments as module
+    import pers.evaluation.run_inputs as inputs
+    from pers.bpr_selection import _reuse_bundle
+    from pers.data.run_inputs import load_validation_features
+    path, config, _, _ = experiments
+    config.update(models=['bpr'], relevances=['solved', 'attempted'], save_factors=True)
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    target = path.parents[1]/config['output_root']/config['run_id']
+    original = inputs.load_validation_labels
+    ranked = []
+    recommend = module.recommend_many
+    bundles = {}
+    train = module.train_bpr
+    def trained(asof, config_path, seed, **kwargs):
+        bundle = train(asof, config_path, seed, **kwargs)
+        bundles[seed] = bundle
+        return bundle
+    def score(requests, bundle, *args):
+        assert bundle.family == 'bpr'
+        ranked.append(bundle.artifacts['seed'])
+        return recommend(requests, bundle, *args)
+    def labels(*args, **kwargs):
+        assert ranked == config['seeds']
+        assert not (target/'manifest.json').exists()
+        assert all((target/f'seed-{seed}-factors.npz').exists() for seed in config['seeds'])
+        relevance = kwargs.pop('relevance', 'solved')
+        return replace(original(*args, **kwargs), relevance=relevance)
+    monkeypatch.setattr(module, 'train_bpr', trained)
+    monkeypatch.setattr(module, 'train_popularity', lambda *a: pytest.fail('Popularity was retrained'))
+    monkeypatch.setattr(module, 'recommend_many', score)
+    monkeypatch.setattr(inputs, 'load_validation_labels', labels)
+    result = module.run_validation(path)
+    manifest = json.loads(result.read_text())
+    features = load_validation_features(config['run_config'])
+    for model in manifest['models']:
+        seed = model['seed']
+        source = target/f'seed-{seed}-factors.npz'
+        bundle = bundles[seed]
+        reused = _reuse_bundle(source, features.as_of, bundle.scorer.user_index, bundle.scorer.item_index,
+                               bundle.artifacts, bundle.scorer.fallback)
+        assert reused.scorer.score('u1', ['10/B']) == bundle.scorer.score('u1', ['10/B'])
+        with np.load(source, allow_pickle=False) as factors:
+            assert np.array_equal(factors['user_factors'], bundle.scorer.user_factors)
+        assert manifest['outputs'][source.name] == _sha(source)
+    summary = json.loads((target/'summary.json').read_text())
+    values = [m['reports']['solved']['macro_ndcg'] for m in manifest['models']]
+    assert summary['bpr']['solved']['macro_ndcg']['mean'] == pytest.approx(np.mean(values))
+    assert summary['bpr']['solved']['macro_ndcg']['std'] == pytest.approx(np.std(values, ddof=1))
+    assert 'mean' in (target/'report.md').read_text()
+
+
+def test_two_baselines_dual_report_never_trains_bpr(experiments, monkeypatch):
+    import json
+    import pers.experiments as module
+    import pers.evaluation.run_inputs as inputs
+    path, config, _, _ = experiments
+    config.update(models=['popularity', 'content'], relevances=['solved', 'attempted'])
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    monkeypatch.setattr(module, 'train_bpr', lambda *a, **k: pytest.fail('BPR must not run'))
+    original = inputs.load_validation_labels
+    loaded = []
+    scored = []
+    recommend = module.recommend_many
+    def score(*args, **kwargs):
+        assert not loaded
+        result = recommend(*args, **kwargs)
+        scored.append(True)
+        return result
+    monkeypatch.setattr(module, 'recommend_many', score)
+    def labels(*args, **kwargs):
+        assert len(scored) == 2
+        relevance = kwargs.pop('relevance', 'solved')
+        loaded.append(relevance)
+        result = original(*args, **kwargs)
+        if relevance == 'attempted':
+            return replace(result, relevance=relevance, labels=tuple(
+                replace(label, problem_ids=(), sensitivity_problem_ids=()) for label in result.labels))
+        return result
+    monkeypatch.setattr(inputs, 'load_validation_labels', labels)
+    target = module.run_validation(path)
+    manifest = json.loads(target.read_text(encoding='utf-8'))
+    assert [m['model'] for m in manifest['models']] == ['popularity', 'content']
+    assert loaded == ['solved', 'attempted']
+    for model in manifest['models']:
+        assert model['reports']['solved']['macro_precision'] == .1
+        assert model['reports']['attempted']['macro_precision'] is None
+        assert model['reports']['solved']['macro_hit_rate'] == 1
+        assert model['reports']['solved']['macro_mrr'] == 1
+        assert model['reports']['attempted']['macro_hit_rate'] is None
+        assert model['reports']['attempted']['macro_mrr'] is None
+    assert manifest['environment']['bpr_num_threads'] is None
+    report = (target.parent/'report.md').read_text(encoding='utf-8')
+    assert 'Solved' in report and 'Attempted' in report and 'Precision@10' in report
+    assert 'Hit Rate@10' in report and 'MRR@10' in report
+    rankings = json.loads((target.parent/'rankings.json').read_text(encoding='utf-8'))
+    assert set(rankings) == {'popularity', 'content'}
+    for name, digest in manifest['outputs'].items():
+        assert _sha(target.parent/name) == digest
+
+
+def test_four_methods_retrain_bpr_once_per_seed_and_share_raw_factors_with_hybrid(experiments,monkeypatch):
+    import json
+    from pathlib import Path
+    import pers.experiments as module
+    import pers.evaluation.run_inputs as inputs
+    path,config,_,_=experiments
+    profile=yaml.safe_load(Path(config['profiles_config']['path']).read_text())
+    hybrid_path=path.parent/'hybrid.yaml'
+    hybrid_path.write_text(yaml.safe_dump(dict(schema_version='0.1',challenge_band=profile['challenge_band'],
+        hybrid=dict(variant='hybrid',transform='minmax',tau=200,weights=[.8,.1,.1]))))
+    config.update(models=['popularity','content','bpr','hybrid'],relevances=['solved','attempted'],
+        save_factors=True,hybrid_config=dict(path=str(hybrid_path),sha256=_sha(hybrid_path)))
+    path.write_text(yaml.safe_dump(config))
+    fits=[]; ranked=[]; raw={}; factors_seen=[]
+    original_train=module.train_bpr
+    def fit(asof,config_path,seed,**kwargs):
+        assert kwargs.get('fallback') is None
+        bundle=original_train(asof,config_path,seed,**kwargs)
+        raw[seed]=bundle
+        fits.append(seed)
+        return bundle
+    from pers.models.hybrid import train_hybrid
+    original_hybrid=train_hybrid
+    def hybrid(asof,profiles,bundle,*args,**kwargs):
+        assert bundle is raw[bundle.artifacts['seed']]
+        assert bundle.scorer.fallback is None
+        result=original_hybrid(asof,profiles,bundle,*args,**kwargs)
+        assert result.scorer.cf.user_factors is bundle.scorer.user_factors
+        factors_seen.append(bundle.artifacts['seed'])
+        return result
+    original_score=module.recommend_many
+    def score(requests,bundle,*args):
+        ranked.append(bundle.family)
+        if bundle.family=='bpr':
+            assert bundle.scorer.fallback is not None
+            assert bundle.scorer.user_factors is raw[bundle.artifacts['seed']].scorer.user_factors
+        return original_score(requests,bundle,*args)
+    original_labels=inputs.load_validation_labels
+    def labels(*args,**kwargs):
+        assert fits==config['seeds']==factors_seen
+        assert len(ranked)==8
+        return original_labels(*args,**kwargs)
+    monkeypatch.setattr(module,'train_bpr',fit)
+    monkeypatch.setattr(module,'train_hybrid',hybrid,raising=False)
+    monkeypatch.setattr(module,'recommend_many',score)
+    monkeypatch.setattr(inputs,'load_validation_labels',labels)
+    result=module.run_validation(path)
+    manifest=json.loads(result.read_text())
+    assert len(manifest['models'])==8
+    assert {r['model'] for r in manifest['models']}=={'popularity','content','bpr','hybrid'}
+    assert manifest['test_labels_loaded'] is False
+    for model in manifest['models']:
+        for truth in ('solved','attempted'):
+            report=model['reports'][truth]
+            assert all(key in report for key in ('macro_precision','macro_recall','macro_ndcg',
+                'macro_hit_rate','macro_mrr','macro_band_ratio','gap_mean','gap_quantiles'))
+    assert len(list(result.parent.glob('seed-*-factors.npz')))==3
+    summary=json.loads((result.parent/'summary.json').read_text())
+    assert set(summary)=={'popularity','content','bpr','hybrid'}
+    assert 'MRR@10' in (result.parent/'report.md').read_text(encoding='utf-8')
+    for name,digest in manifest['outputs'].items():assert _sha(result.parent/name)==digest
+
+
+def test_hybrid_band_mismatch_stops_before_training(experiments,monkeypatch):
+    import pers.experiments as module
+    path,config,_,_=experiments
+    hybrid=path.parent/'hybrid.yaml'
+    hybrid.write_text(yaml.safe_dump(dict(schema_version='0.1',challenge_band=dict(delta_low=0,delta_high=99999),
+        hybrid=dict(variant='hybrid',transform='minmax',tau=200,weights=[.8,.1,.1]))))
+    config.update(models=['popularity','content','bpr','hybrid'],
+        hybrid_config=dict(path=str(hybrid),sha256=_sha(hybrid)))
+    path.write_text(yaml.safe_dump(config))
+    monkeypatch.setattr(module,'train_bpr',lambda *a,**k:pytest.fail('training before config check'))
+    monkeypatch.setattr(module,'train_popularity',lambda *a,**k:pytest.fail('training before config check'))
+    with pytest.raises(ValueError,match='same challenge_band'):
+        module.run_validation(path)
+
+
+@pytest.mark.parametrize('field,value', [('models', []), ('models', ['oops']),
+    ('models', ['content', 'content']), ('relevances', ['test']), ('relevances', ['attempted'])])
+def test_baseline_selection_rejects_invalid_scope(experiments, field, value):
+    from pers.experiments import _load_experiments
+    path, config, _, _ = experiments
+    config[field] = value
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    with pytest.raises(ValueError):
+        _load_experiments(path)
+
+
 def test_validation_run_writes_manifest_and_per_user_files(experiments, tmp_path):
     from pers.experiments import run_validation
     path, config, _, paths = experiments

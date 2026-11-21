@@ -31,7 +31,7 @@ def prepare_validation(config_path):
     path=Path(config_path).resolve()
     config_digest=_digest(path)
     config,root=_config(path)
-    output=_path(root,config['output_root'])/config['run_id']
+    output=_path(root,_path(root,config['output_root'])/config['run_id'])
     if output.exists():raise FileExistsError('validation preparation already exists; use a new run ID')
     view_path=_path(root,config['as_of_manifest'])
     view_digest=_digest(view_path)

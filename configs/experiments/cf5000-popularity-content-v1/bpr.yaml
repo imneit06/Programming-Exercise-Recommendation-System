@@ -1,0 +1,9 @@
+# Required by the legacy experiment schema; not trained by this two-model recipe.
+# Fixed values retained by user decision on 2026-11-16 for later BPR training.
+schema_version: '0.1'
+bpr:
+  factors: 128
+  regularization: 0.01
+  learning_rate: 0.05
+  iterations: 20
+  num_threads: 1

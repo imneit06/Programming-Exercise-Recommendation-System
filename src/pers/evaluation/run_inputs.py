@@ -14,19 +14,26 @@ from pers.data.run_inputs import _verified_validation
 class ValidationLabels:
     context_id: str
     labels: tuple[LabelSet, ...]
+    relevance: str = 'solved'
 
 
-def load_validation_labels(config_path: Path, *, expected_context_id: str | None = None) -> ValidationLabels:
+def load_validation_labels(config_path: Path, *, expected_context_id: str | None = None, relevance='solved') -> ValidationLabels:
+    if relevance not in {'solved','attempted'}:raise ValueError('unsupported Validation relevance')
     features, recipe, root, frozen = _verified_validation(config_path)
     if expected_context_id is not None and features.context_id != expected_context_id:
         raise ValueError('feature context changed before evaluation')
     path, publication = _reference(root, recipe['validation_manifest'], {})
-    _publication(path, publication, 'development_candidates_labels_audit', {})
-    expected = {'report.json'} | {folder+'/'+user+'.json' for folder in ('candidates', 'labels') for user in features.user_ids}
-    if set(publication['outputs']) != expected:
-        raise ValueError('Validation outputs/cohort mismatch')
-    report = json.loads((path.parent/'report.json').read_text(encoding='utf-8'))
     end = utc_datetime(frozen['cutoffs']['t_test'], 'Validation end')
+    prepared=publication.get('artifact_kind')=='validation_dual_relevance_preparation'
+    if prepared:
+        from pers.evaluation.prepared import verify_prepared, prepared_user
+        report=verify_prepared(path,publication,features.user_ids,features.as_of,end,{})
+    else:
+        _publication(path, publication, 'development_candidates_labels_audit', {})
+        expected = {'report.json'} | {folder+'/'+user+'.json' for folder in ('candidates', 'labels') for user in features.user_ids}
+        if set(publication['outputs']) != expected:
+            raise ValueError('Validation outputs/cohort mismatch')
+        report = json.loads((path.parent/'report.json').read_text(encoding='utf-8'))
     if (utc_datetime(report['cutoff'], 'Validation cutoff') != features.as_of.cutoff
             or utc_datetime(report['window_end'], 'Validation end') != end
             or utc_datetime(publication['config']['window_end'], 'Validation config end') != end
@@ -43,10 +50,29 @@ def load_validation_labels(config_path: Path, *, expected_context_id: str | None
             raise ValueError('Validation parent mismatch')
     labels = []
     for user in features.user_ids:
-        data = json.loads((path.parent/'labels'/(user+'.json')).read_text(encoding='utf-8'))
-        _exact_keys(data, tuple(f.name for f in fields(LabelSet)), 'Validation label set')
-        label = LabelSet(**data)
+        if prepared:
+            _,solved,attempted=prepared_user(path.parent,user,features.as_of,end)
+            label=solved if relevance=='solved' else attempted
+        else:
+            data = json.loads((path.parent/'labels'/(user+'.json')).read_text(encoding='utf-8'))
+            _exact_keys(data, tuple(f.name for f in fields(LabelSet)), 'Validation label set')
+            label = LabelSet(**data)
         if label.user_id != user or label.cutoff != features.as_of.cutoff or label.window_end != end:
             raise ValueError('Validation label user/window mismatch')
         labels.append(label)
-    return ValidationLabels(features.context_id, tuple(labels))
+    if not prepared and relevance=='attempted':
+        # Compatibility bridge for the frozen 1,000-user dataset. This function
+        # is evaluator-only; the shared dual loader also replays Solved labels.
+        from pers.dual_evaluation import load_relevances
+        from pers.data.datasets import _json, _sha
+        from pers.data.freeze import _digest
+        pins={}
+        branches,_,_=load_relevances(config_path,features,recipe,root,frozen,pins)
+        if any(_digest(p)!=digest for p,digest in pins.items()):
+            raise ValueError('legacy Attempted input changed during evaluation')
+        labels=[LabelSet(_sha(_json([label.candidate_set_id,end.isoformat(),
+                    branches['attempted'][label.user_id],branches['attempted_sensitivity'][label.user_id]]).encode()),
+                label.candidate_set_id,label.user_id,label.cutoff,label.window_end,
+                branches['attempted'][label.user_id],branches['attempted_sensitivity'][label.user_id],{})
+                for label in labels]
+    return ValidationLabels(features.context_id, tuple(labels),relevance)

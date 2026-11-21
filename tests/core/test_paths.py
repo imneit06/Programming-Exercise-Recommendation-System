@@ -1,6 +1,15 @@
 """Nested config folders must keep repository-relative paths and fixture fallbacks."""
 from pathlib import Path
 
+
+def test_review_packet_yaml_resolves_from_checkout_root(tmp_path):
+    from pers.core.paths import config_root
+    (tmp_path/'AGENTS.md').write_text('synthetic project instructions')
+    (tmp_path/'pyproject.toml').write_text('[project]\nname="fixture"\nversion="0.0.0"\n')
+    path=tmp_path/'artifacts/reviews/candidate/protocol.yaml'
+    path.parent.mkdir(parents=True);path.write_text('fixture')
+    assert config_root(path)==tmp_path
+
 import pytest
 import yaml
 
@@ -82,6 +91,44 @@ def test_relative_recorded_path_resolves_in_current_checkout(tmp_path):
     assert rebase_recorded('.','.',tmp_path)==tmp_path.resolve()
 
 
+@pytest.mark.parametrize('source,target', [
+    ('artifacts/runs/fixture-run', 'output/validation/baselines/fixture-run'),
+    ('output/data-preparation/fixture-run', 'output/data-preparation/cf5000/fixture-run'),
+    ('output/validation/bpr-fixed/fixture-run', 'output/validation/cf5000/bpr-v1')])
+def test_artifact_move_resolves_legacy_config_without_changing_data_registry(tmp_path, source, target):
+    import json
+    from pers.core.paths import resolve_path, rebase_recorded
+    registry = relocation_registry(tmp_path)
+    before = registry.read_bytes()
+    (tmp_path/'configs/artifact-relocations.json').write_text(json.dumps(dict(
+        schema_version='0.1', aliases=[dict(source=source, target=target)])))
+    manifest = tmp_path/target/'manifest.json'
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{"fixture": true}')
+    assert resolve_path(tmp_path, source+'/manifest.json') == manifest
+    assert rebase_recorded(FOREIGN_ROOT+'\\'+source.replace('/', '\\')+'\\manifest.json',
+                           FOREIGN_ROOT, tmp_path) == manifest
+    assert registry.read_bytes() == before
+    assert resolve_path(tmp_path, manifest) == manifest
+
+
+@pytest.mark.parametrize('source,target', [
+    ('configs/private', 'output/validation/baselines/fixture'),
+    ('artifacts/runs/fixture', '../outside'),
+    ('artifacts/runs/fixture', 'data/raw/fixture'),
+    ('output/data-preparation/fixture', 'output/validation/cf5000/fixture'),
+    ('output/validation/fixture', 'output/data-preparation/cf5000/fixture'),
+    ('artifacts/runs/fixture', 'output/validation/../escape')])
+def test_artifact_relocations_reject_other_scopes(tmp_path, source, target):
+    import json
+    from pers.core.paths import resolve_path
+    (tmp_path/'configs').mkdir()
+    (tmp_path/'configs/artifact-relocations.json').write_text(json.dumps(dict(
+        schema_version='0.1', aliases=[dict(source=source, target=target)])))
+    with pytest.raises(ValueError):
+        resolve_path(tmp_path, 'artifacts/runs/fixture/manifest.json')
+
+
 def relocation_registry(tmp_path, aliases=None):
     import json
     path=tmp_path/'configs/path-relocations.json'
@@ -137,3 +184,61 @@ def test_relocated_missing_child_resolution_is_idempotent(tmp_path):
     result=resolve_path(tmp_path,'data/external/fixture/missing.json')
     assert resolve_path(tmp_path,result)==result
     assert record_path(result,tmp_path)=='data/raw/fixture/missing.json'
+
+
+@pytest.mark.parametrize('module,class_name,stage,run_id', [
+    ('pers.proficiency_analysis', '_Run', 'profiles', 'fixture'),
+    ('pers.hybrid_selection', '_Session', 'hybrid', 'fixture')])
+def test_relocated_stage_still_refuses_published_output(tmp_path,module,class_name,stage,run_id):
+    import importlib
+    import json
+    relocation_registry(tmp_path)
+    old=f'output/validation/group/{run_id}-{stage}'
+    new=f'output/validation/cf1000/group/{run_id}-{stage}'
+    (tmp_path/new).mkdir(parents=True)
+    (tmp_path/'configs/artifact-relocations.json').write_text(json.dumps(dict(
+        schema_version='0.1',aliases=[dict(source=old,target=new)])))
+    cls=getattr(importlib.import_module(module),class_name)
+    instance=cls.__new__(cls)
+    instance.root=tmp_path
+    instance.base=tmp_path/'output/validation/group'
+    instance.data=dict(run_id=run_id)
+    with pytest.raises(ValueError,match='already exists'):
+        instance.start(stage)
+    assert not (tmp_path/old).exists()
+
+
+def test_relocated_selection_stops_before_loading_or_training_inputs(tmp_path):
+    import json
+    from pers.bpr_selection import GRID_ID, run_selection
+    relocation_registry(tmp_path)
+    old='output/validation/bpr-selection/fixture'
+    new='output/validation/cf1000/bpr-selection/fixture'
+    (tmp_path/new).mkdir(parents=True)
+    (tmp_path/'configs/artifact-relocations.json').write_text(json.dumps(dict(
+        schema_version='0.1',aliases=[dict(source=old,target=new)])))
+    path=tmp_path/'configs/selection.yaml'
+    path.write_text(yaml.safe_dump(dict(schema_version='0.1', grid_id=GRID_ID,
+        run_id='fixture',output_root='output/validation/bpr-selection',
+        experiments_config={},reuse_manifest={})))
+    with pytest.raises(ValueError,match='output already exists'):
+        run_selection(path)
+    assert not (tmp_path/old).exists()
+
+
+def test_relocated_preparation_refuses_existing_candidate_and_label_bundle(tmp_path,monkeypatch):
+    import json
+    from pers.data import validation_preparation
+    relocation_registry(tmp_path)
+    old='output/data-preparation/fixture'
+    new='output/data-preparation/cf5000/fixture'
+    (tmp_path/new).mkdir(parents=True)
+    (tmp_path/'configs/artifact-relocations.json').write_text(json.dumps(dict(
+        schema_version='0.1',aliases=[dict(source=old,target=new)])))
+    path=tmp_path/'configs/preparation.yaml'
+    path.write_text('synthetic fixture')
+    monkeypatch.setattr(validation_preparation,'_config',lambda path: (
+        dict(output_root='output/data-preparation',run_id='fixture'),tmp_path))
+    with pytest.raises(FileExistsError,match='already exists'):
+        validation_preparation.prepare_validation(path)
+    assert not (tmp_path/old).exists()

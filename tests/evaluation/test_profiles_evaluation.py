@@ -379,6 +379,12 @@ def test_ranking_metrics_match_hand_calculation(tmp_path):
     assert report.macro_recall == pytest.approx(1.0)
     assert report.macro_ndcg == pytest.approx(1 / math.log2(3))
     assert report.ranking_users == 1 and report.users_without_labels == 1 and report.users_evaluated == 2
+    assert by_user['u1'].precision == pytest.approx(.1)  # fixed 10, not returned length 2
+    assert by_user['u2'].precision is None
+    assert report.macro_precision == pytest.approx(.1)
+    assert by_user['u1'].hit==1 and by_user['u1'].reciprocal_rank==.5
+    assert by_user['u2'].hit is by_user['u2'].reciprocal_rank is None
+    assert report.macro_hit_rate==1 and report.macro_mrr==.5
 
 
 def test_ndcg_with_multiple_positives_and_recall_denominator(tmp_path):
@@ -389,6 +395,7 @@ def test_ndcg_with_multiple_positives_and_recall_denominator(tmp_path):
     idcg = 1 + 1 / math.log2(3) + 1 / math.log2(4)
     assert report.users[0].recall == pytest.approx(2 / 3)
     assert report.users[0].ndcg == pytest.approx(dcg / idcg)
+    assert report.users[0].precision == pytest.approx(.2)
 
 
 def test_recall_denominator_is_all_positives_even_above_ten(tmp_path):
@@ -397,6 +404,7 @@ def test_recall_denominator_is_all_positives_even_above_ten(tmp_path):
     report = run_evaluate(tmp_path, rankings, [labelled('u1', positives)], {'u1': make_profile('u1')})
     assert report.users[0].recall == pytest.approx(10 / 12)
     assert report.users[0].ndcg == pytest.approx(1.0)  # ideal list is capped at 10 hits
+    assert report.macro_precision == pytest.approx(1.0)
 
 
 def test_sensitivity_labels_do_not_count_as_positives(tmp_path):
@@ -413,6 +421,8 @@ def test_items_beyond_top_ten_are_ignored(tmp_path):
                           {'u1': make_profile('u1')})
     record = report.users[0]
     assert record.recall == 0.0 and record.ndcg == 0.0  # positives sit at ranks 11-12
+    assert record.precision == 0
+    assert record.hit==0 and record.reciprocal_rank==0
     assert record.list_length == 10 and len(record.item_gaps) == 10
     assert record.valid_items == 10 and record.missing_items == 0
     assert report.total_items == 10 and report.short_lists == 0
@@ -462,6 +472,46 @@ def test_empty_gap_sample_is_not_applicable(tmp_path):
     assert report.macro_recall == pytest.approx(1.0)
     empty = run_evaluate(tmp_path, [], [], {})
     assert empty.users_evaluated == 0 and empty.macro_recall is None and empty.macro_ndcg is None
+    assert empty.macro_precision is None
+    assert empty.macro_hit_rate is empty.macro_mrr is None
+
+
+def test_empty_recommendation_with_positive_labels_has_zero_precision(tmp_path):
+    report=run_evaluate(tmp_path,[ranked('u',[])],[labelled('u',['p'])],{'u':make_profile('u')})
+    assert report.users[0].precision==report.macro_precision==0
+
+
+def test_precision_contract_preserves_legacy_records_and_rejects_invalid_values(tmp_path):
+    from dataclasses import replace
+    from pers.core.contracts import UserEvaluation, EvaluationReport
+    report=run_evaluate(tmp_path,[ranked('u',[item('p')])],[labelled('u',['p'])],{'u':make_profile('u')})
+    user=report.users[0]
+    legacy_user=UserEvaluation(*[getattr(user,k) for k in user.__dataclass_fields__ if k not in ('precision','hit','reciprocal_rank')])
+    legacy_report=EvaluationReport(**{k:getattr(report,k) for k in report.__dataclass_fields__ if k not in ('macro_precision','macro_hit_rate','macro_mrr')})
+    assert legacy_user.precision is None and legacy_report.macro_precision is None
+    assert legacy_user.hit is legacy_user.reciprocal_rank is None
+    assert legacy_report.macro_hit_rate is legacy_report.macro_mrr is None
+    for value in [-.1,.2,float('nan'),True]:
+        with pytest.raises(ValueError):replace(user,precision=value)
+    with pytest.raises(ValueError):replace(report,macro_precision=1.1)
+
+
+def test_first_hit_contract_rejects_inconsistent_or_out_of_top10_values(tmp_path):
+    from dataclasses import replace
+    report=run_evaluate(tmp_path,[ranked('u',[item('p')])],[labelled('u',['p'])],{'u':make_profile('u')})
+    user=report.users[0]
+    for fields in (dict(hit=True),dict(hit=0),dict(reciprocal_rank=.5),dict(reciprocal_rank=float('nan')),
+                   dict(hit=None),dict(reciprocal_rank=0),dict(reciprocal_rank=1/11)):
+        with pytest.raises(ValueError):replace(user,**fields)
+    for fields in (dict(macro_hit_rate=1.1),dict(macro_mrr=-.1),dict(macro_mrr=float('inf')),
+                   dict(macro_hit_rate=.5,macro_mrr=.9)):
+        with pytest.raises(ValueError):replace(report,**fields)
+
+
+def test_first_hit_outside_top10_does_not_count(tmp_path):
+    report=run_evaluate(tmp_path,[ranked('u',[item(str(i)) for i in range(11)])],
+                        [labelled('u',['10'])],{'u':make_profile('u')})
+    assert report.macro_hit_rate==report.macro_mrr==0
 
 
 def test_sample_report_output(tmp_path, capsys):

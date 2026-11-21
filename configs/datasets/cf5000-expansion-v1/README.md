@@ -1,104 +1,92 @@
-# Chuẩn hóa raw mở rộng — bước 1
+# Chuẩn bị dữ liệu bộ 5.000 user
 
-[← Cấu hình](../../README.md) · [Dữ liệu](../../../data/README.md) · [Phase 3](../../../docs/phases/PHASE-03.md#cf5000-normalization)
+[← Cấu hình](../../README.md) · [Dữ liệu](../../../data/README.md) · [G2 bộ 5.000](../../g2/cf5000-historical-v1/README.md)
 
-Tám config `b01.yaml`–`b08.yaml` trỏ chính xác đến tám manifest complete được queue summary cuối công bố. Mỗi config tạo một snapshot riêng cho 500 handle mới. Dùng lại snapshot `p06-external1000-normalized-v1` của bộ 1.000 cũ; chưa gộp thành dataset 5.000 user hoặc thay frozen bundle.
+Cập nhật **21/11/2026**. Luồng **thu → normalize → audit/gộp → reader đa nguồn → Train/Validation → view cutoff Test → review G2 → freeze** đã hoàn tất. Dataset `cf5000-historical-v1` có G2/Gate **PASS** riêng từ ngày 16/11; Popularity/Content, BPR và phân tích cohort đã chạy. G3 chưa hoàn tất; nhãn Test temporal chưa mở.
 
-Recipes giữ evidence policy và ba metadata snapshots từ config normalize bộ cũ, reference cutoff 01/07/2025. Đây là chuẩn hóa toàn bộ observations, **không phải view tại cutoff**. Không cấp trực tiếp các Parquet này cho trainer/profile/scorer. Không xây hoặc đọc nhãn Test.
+**Không chạy lại các lệnh dưới đây vào output hiện có.** Chúng ghi lại recipes đã dùng để truy nguồn/tái lập; lượt mới cần config/ID mới và đúng phạm vi được duyệt. Theo [quy định workspace](../../../.claude/rules/heavy-commands.md), người dùng chạy các lệnh dữ liệu thật.
 
-**Đã hoàn tất và tiếp nhận ngày 15/11/2026:** cả tám batch có manifest complete, mỗi batch 500 user và đủ sáu bảng Parquet/quality/manifest. Không chạy lại vòng lặp dưới đây vì output đã tồn tại. Bước tiếp theo là audit/gộp, không train trực tiếp trên các bảng này. Số đếm và phạm vi kiểm tra tại [Phase 3](../../../docs/phases/PHASE-03.md#cf5000-normalization).
+## 1. Chuẩn hóa tám batch mới — đã hoàn tất
 
-## Chạy từ gốc repository bằng PowerShell
+`b01.yaml` … `b08.yaml` ghim raw/metadata của tám batch, mỗi batch 500 handle mới. Snapshot gốc 1.000 được giữ riêng. Có 5.792.505 observations mới; không cộng số submission IDs từng batch để coi là số duy nhất của toàn bộ 5.000 trước union.
 
-Đây là lệnh dữ liệu thật, người dùng chạy theo [quy định lệnh nặng](../../../.claude/rules/heavy-commands.md). Agent chỉ chạy fixture tests và kiểm tra config/CLI.
+Output: `data/processed/p06-cf5000-b01-normalized-v1/` … `p06-cf5000-b08-normalized-v1/`, mỗi snapshot có sáu bảng Parquet, `quality.json` và manifest `status=complete`, kind `normalized_observations_not_as_of`.
 
 ```powershell
-$batchConfigs = @(Get-ChildItem -LiteralPath 'configs/datasets/cf5000-expansion-v1' -File -Filter 'b??.yaml' | Sort-Object Name)
-if ($batchConfigs.Count -ne 8) { throw 'Expected exactly 8 batch configs' }
-foreach ($batchConfig in $batchConfigs) {
-    Write-Host "Normalizing $($batchConfig.Name)"
-    & .\.venv\Scripts\python.exe -B -m pers.cli prepare --config $batchConfig.FullName
-    if ($LASTEXITCODE -ne 0) { throw "Normalization failed: $($batchConfig.Name). Stop and inspect the error." }
-}
+# Ví dụ recipe lịch sử cho một batch; không chạy lại output đã complete.
+.\.venv\Scripts\python.exe -B -m pers.cli prepare --config configs/datasets/cf5000-expansion-v1/b01.yaml
 ```
 
-Chạy tuần tự để giới hạn RAM/đĩa. Chưa có số đo runtime hoặc dung lượng cho tám batch; normalizer dùng DuckDB tối đa 512 MB/2 threads, ngoài RAM Python và file JSONL tạm trên ổ TEMP. Chuẩn bị đủ dung lượng cho cả staging và Parquet mới. Console báo tên batch trước khi chạy; trong một batch có thể im lặng cho đến khi chuẩn hóa xong.
-
-## Kết quả mong đợi
-
-- Tám thư mục `data/processed/p06-cf5000-b01-normalized-v1/` đến `p06-cf5000-b08-normalized-v1/`.
-- Mỗi thư mục có sáu bảng Parquet, `quality.json` và `manifest.json` với `status: complete`, `artifact_kind: normalized_observations_not_as_of`. Manifest được ghi cuối; chỉ thư mục có manifest hoàn chỉnh mới được tiếp nhận.
-- Console in `Normalized snapshot: ...; research Gate remains PENDING` cho từng batch. Không có kết quả mô hình hoặc Gate PASS mới.
-
-Normalizer xác minh compressed/body checksums từng raw response, đối chiếu submission IDs toàn batch và từng handle với manifest, giữ versions/observations và bằng chứng nguồn. Việc này chưa thay thế audit danh tính/case/alias giữa chín nguồn, thay đổi verdict, tính đủ lịch sử và temporal feasibility.
-
-Không chạy lại trên output đã tồn tại. Nếu bị ngắt, giữ output dở và báo batch/lỗi để xử lý có kiểm chứng; không xóa hoặc ghi đè snapshot để tiếp tục mù. Nếu một số batch đã complete, chỉ chạy những config còn lại sau khi kiểm tra trạng thái, không chạy lại cả vòng lặp.
-
-Sau khi hoàn tất: tiếp nhận quality/manifests, chuẩn bị audit/gộp có provenance giữa snapshot cũ và tám snapshot mới, rồi dựng/audit Train và Validation theo protocol được review. Không chọn lại cohort/cutoff bằng nhãn Test; tham số của bộ 1.000 không tự trở thành cấu hình đã duyệt cho bộ mở rộng.
+Normalizer kiểm checksums, cohort và observed submission IDs, giữ versions/observations và nguồn. Hoàn tất normalize không tự chứng minh temporal feasibility hoặc cấp G2 PASS.
 
 <a id="cf5000-merge"></a>
 
-## Bước 2 — audit và gộp chín snapshot
+## 2. Audit/gộp chín snapshot — đã hoàn tất
 
-Đã chuẩn bị [merge.yaml](merge.yaml): ghim manifest/checksum của bộ 1.000 và tám batch mới, tổng cohort kỳ vọng 5.000 handle. Chạy từ gốc repository:
+[merge.yaml](merge.yaml) dùng normalized bộ 1.000 và tám batch mới. Audit ghi **5.000 user, 3.368.187 submission IDs duy nhất**, 7.275.888 dòng mỗi bảng submission versions/observations sau exact union; không có blocker trong tập kiểm tra đã hiện thực.
 
 ```powershell
+# Lệnh lịch sử; snapshot/audit đã tồn tại.
 .\.venv\Scripts\python.exe -B -m pers.data.merge --config configs/datasets/cf5000-expansion-v1/merge.yaml
 ```
 
-Đây là [lệnh nặng người dùng chạy](../../../.claude/rules/heavy-commands.md); agent chưa chạy trên dữ liệu thật. Bản hiện tại dùng DuckDB tối đa 512 MB, **1 thread**, tắt giữ insertion order. Mỗi bảng được hash-partition một lượt sang tối đa 32 bucket Parquet tạm, rồi `DISTINCT` đầy đủ từng bucket và ghép lại; hash collision không làm mất dòng vì vẫn so toàn bộ cột, gồm null/list. Giới hạn RAM Python/raw manifests nằm ngoài DuckDB. Cần chỗ cho database/spill, một bảng bucket tạm, expected-history JSONL và Parquet mới trên ổ TEMP/repository; chưa đo runtime/peak disk thực tế. Có tiến độ từng nguồn, bảng và mỗi 8 bucket; không gọi mạng.
+Snapshot nằm tại `data/processed/p06-cf5000-merged-v1/`; [audit](../../../output/data-preparation/cf5000/cf5000-merge-audit-v1/report.md) nằm tại `output/data-preparation/cf5000/cf5000-merge-audit-v1/`.
 
-**Khắc phục lần chạy OOM:** lần đầu đã xác minh 9/9 nguồn, sau union `user_aliases` thì `DISTINCT` toàn bảng lớn hết giới hạn ~488 MiB. Bản sửa thay cách tổ chức I/O, không đổi cohort/ground truth/equality và không nâng giới hạn RAM. Tài liệu DuckDB 1.5: [OOM](https://duckdb.org/docs/1.5/guides/troubleshooting/oom_errors), [partitioned writes](https://duckdb.org/docs/1.5/data/partitioning/partitioned_writes). Fixture 120.000 dòng rộng/list dưới 64 MB đã qua cách mới; điều đó không thay cho kiểm chứng toàn bộ dữ liệu thật. Hai phép EXCEPT kiểm lịch sử cũng chạy tuần tự để giảm số blocking operators cùng lúc. Cần chạy lại và kiểm tra kết quả thực tế; không bảo đảm mọi dữ liệu/bucket hoặc truy vấn audit đều vừa RAM chỉ từ fixture.
-
-Kiểm tra chính: checksum/schema/policy nguồn; raw cohort complete; mapping handle→internal ID/casefold; mỗi cặp user–submission đúng nguồn phải khớp `raw.users[*].observed_ids`; liên kết observation/version, version ID và immutable problem/event identity; shared individual submission giữa user khác nhau. Shared team submissions và nhiều verdict version được giữ. Missing identity/attribution được thống kê, không tự xóa hoặc coi thiếu lịch sử là user yếu.
-
-Output audit: `output/data-preparation/cf5000-merge-audit-v1/{report.md,summary.json,per_user.json,manifest.json}`. Report dùng internal IDs; aliases và raw references vẫn là dữ liệu cục bộ, không chia sẻ mặc định.
-
-- `merge_status: staged`, exit 0: không có blocker trong tập kiểm tra đã hiện thực, có thêm sáu Parquet và manifest tại `data/processed/p06-cf5000-merged-v1/`.
-- `merge_status: blocked`, exit 2: audit hoàn tất nhưng phát hiện xung đột cần review; không có manifest dataset gộp. Đọc `blockers` trong summary; không tự sửa alias, bỏ user hoặc nới rule để chạy tiếp.
-- Exception trước manifest audit: input integrity/schema/publication lỗi hoặc run dở; giữ output và báo lỗi, không xóa/ghi đè để tiếp tục mù.
-
-Snapshot gộp có kiểu riêng `merged_normalized_observations_not_as_of`, **chưa phải input tương thích với consumer một raw manifest hiện tại**. Tám batch/bộ cũ giữ nguyên. Sau khi xem audit thật mới làm adapter provenance đa nguồn và temporal views/review dataset; chưa tạo nhãn Test, train hoặc cấp Gate PASS. `staged` không chứng minh đã giải quyết mọi alias/đổi tên.
+Kind `merged_normalized_observations_not_as_of` và trạng thái audit `staged` mô tả artifact tại bước gộp, không phải trạng thái G2 hiện tại. Giữ source snapshots để truy nguồn. Exact union không xóa theo submission ID đơn thuần; team/shared submissions và versions khác nhau vẫn còn. Audit không chứng minh mọi alias hay lịch sử nền tảng đã được giải quyết hoàn toàn.
 
 <a id="cf5000-source-reader"></a>
 
-## Bước 3 — kiểm chứng reader provenance đa nguồn
+## 3. Reader provenance đa nguồn — đã kiểm chứng và tích hợp
 
-Merge thực tế đã complete/staged, 5.000 users từ 9 nguồn, không có blocker trong audit hiện có. Không chạy lại merge vào cùng ID. Reader `pers.data.sources.read_normalized_sources` kiểm tra tất cả parent normalized/raw, checksum Parquet, raw responses nén và snapshot metadata; đối chiếu backlink audit, số nguồn/user, trạng thái complete, ID submission hợp lệ và cohort không trùng. Membership user–submission của bảng gộp dựa trên audit bất biến đã ghim, không suy từ tổng số dòng.
-
-Lệnh dưới đây **người dùng chạy** vì kiểm checksum dữ liệu thật; chỉ kiểm chứng đầu vào, không tạo nhãn, temporal views hoặc train:
+`pers.data.sources.read_normalized_sources` xác minh parent normalized/raw, checksums, backlink audit, cohort và observed-history boundary. Reader đã được nối vào temporal/labels và freeze; không còn blocker “consumer chỉ đọc được một raw manifest” của bước chuẩn bị cũ.
 
 ```powershell
+# Lệnh kiểm nguồn dữ liệu thật, có đọc/hash các file lớn.
 .\.venv\Scripts\python.exe -B -m pers.data.sources --manifest data/processed/p06-cf5000-merged-v1/manifest.json --observed-through 2026-11-16T00:00:00Z
 ```
 
-Kỳ vọng JSON `status: verified`, `sources: 9`, `raw_sources: 9`, `users: 5000`, `labels_loaded: false`, Gate vẫn `PENDING`. `users_with_request_by_boundary` báo riêng user có request `user.status` thành công trước/đúng observation boundary; đây là mốc quan sát, không phải cutoff Train hay kết thúc Validation. Chưa đo runtime thực tế; đọc toàn bộ file ghim bằng streaming checksum, không giải nén raw hoặc giữ toàn bộ Parquet trong RAM. Không ghi output mới.
-
-API trả đường dẫn bảng, toàn bộ parent/raw manifests, `complete`, `observed_until`, `collection_observed_until` và `inputs` (path/checksum). Consumers phải kiểm lịch sử hoàn tất không vượt boundary và gọi `verify_unchanged()` trước công bố đầu ra, ghi `inputs` vào manifest riêng. Đây là lịch sử mọi thời điểm, không truyền trực tiếp cho trainer/scorer. Temporal/labels đã tích hợp ở bước 4 bên dưới.
+Đầu ra kiểm reader có `status=verified`, 9 nguồn/5.000 user, không nạp nhãn. Observation boundary là mốc quan sát nguồn; khác cutoff Train và cửa sổ đánh giá. Normalized toàn lịch sử không được truyền thẳng cho trainer/scorer.
 
 <a id="cf5000-temporal-validation"></a>
 
-## Bước 4 — dựng cutoff Train và audit hai ground truth Validation
+## 4. Train view và Validation hai relevance — đã hoàn tất
 
-Người dùng đã xác nhận reader thật trả đúng 9 nguồn/5.000 user. Temporal và nhánh nhãn hiện đã tích hợp reader đa nguồn, kiểm lại provenance trước publication. Chạy **lần lượt từ gốc repo**, không chạy bước hai nếu bước một lỗi:
+| Recipe | Artifact hiện hành |
+| --- | --- |
+| [train-asof.yaml](train-asof.yaml) | `data/processed/p06-cf5000-train-asof-v1/`, cutoff 01/05/2025 UTC |
+| [validation.yaml](validation.yaml) | `output/data-preparation/cf5000/p06-cf5000-validation-v1/`, cửa sổ `[01/05,01/07/2025)` UTC |
 
 ```powershell
+# Hai lệnh lịch sử, chạy tuần tự khi tái lập bằng config/ID mới.
 .\.venv\Scripts\python.exe -B -m pers.cli prepare --as-of --config configs/datasets/cf5000-expansion-v1/train-asof.yaml
-if ($LASTEXITCODE -ne 0) { throw 'Train as-of failed; stop and inspect the error.' }
 .\.venv\Scripts\python.exe -B -m pers.data.validation_preparation --config configs/datasets/cf5000-expansion-v1/validation.yaml
 ```
 
-Đây là lệnh nặng người dùng chạy theo [quy định](../../../.claude/rules/heavy-commands.md), agent chỉ chạy fixture. Chưa đo runtime/đĩa thực tế trên bộ 5.000; cần dung lượng TEMP cho DuckDB/spill và Parquet/candidate/label mới. Candidate-history và label DB giới hạn 512 MB, 1 thread; temporal event DB vẫn 512 MB/2 threads. RAM Python nằm ngoài cap DuckDB. Runner nhãn ghi mỗi user một lần vào file nén, báo tiến độ mỗi 100 user; bước temporal có thể im lặng khi xử lý.
+Validation có **24.602 nhãn Solved / 1.312 user** và **26.306 nhãn Attempted / 1.370 user**; toàn bộ cohort 5.000 vẫn được giữ. Candidates có 49.460.774 cặp user–problem. Catalog/rating/tags dùng metadata lịch sử đã ghim; không dùng nhãn tương lai để lọc candidates hoặc BPR negatives.
 
-Đầu ra mới:
+Solved giữ first AC trên mọi hoạt động phải là Practice; Attempted theo policy riêng đã review. Report/summary của preparation ghi Gate PENDING tại thời điểm tạo, không phải approval hiện hành. [Report](../../../output/data-preparation/cf5000/p06-cf5000-validation-v1/report.md) và candidates/labels là artifacts bất biến, vẫn được freeze/runner tham chiếu.
 
-- `data/processed/p06-cf5000-train-asof-v1/`: `events.parquet`, `problems.parquet`, `contests.parquet`, temporal audit và manifest complete. Cutoff `2025-05-01T00:00:00Z`; chỉ event trước cutoff, catalog historical đã ghim.
-- `output/data-preparation/p06-cf5000-validation-v1/`: `report.md`, `summary.json`, `per_user.json`, `manifest.json`, ba thư mục `candidates/`, `solved/`, `attempted/` chứa JSON nén theo internal user ID. Cửa sổ `[2025-05-01, 2025-07-01)` UTC; observation boundary `2026-11-16T00:00:00Z`.
+## 5. View trước cutoff Test — đã hoàn tất
 
-Report/summary tách Solved và Attempted, số user có/không nhãn, positive pairs/sensitivity, candidate coverage/pairs, catalog và số user/problem/cặp AC cá nhân có rating trước cutoff. Số AC này là thống kê dữ liệu trước cutoff, chưa phải artifact train BPR. Candidate builder chỉ nhận cutoff views, không nhận nhãn tương lai. Solved giữ first AC mọi hoạt động phải là Practice; Attempted giữ policy đã duyệt, không train bằng attempts.
+[test-cutoff-asof.yaml](test-cutoff-asof.yaml) đã tạo `data/processed/p06-cf5000-test-cutoff-asof-v1/`, chỉ lịch sử trước **01/07/2025 UTC** và metadata hợp lệ. Đây **không phải nhãn hoặc kết quả Test**.
 
-Nếu một phần collection có request user.status thành công sau observation boundary, reader từ chối thay vì coi lịch sử bị cắt là complete. Calendar cùng thời điểm có nội dung feature tương đương được chọn provenance đại diện xác định; giá trị mâu thuẫn vẫn lỗi. Các nguồn gốc đầy đủ vẫn trong manifest inputs và parent staging.
+```powershell
+# Lệnh lịch sử; không ghi đè view đã tồn tại.
+.\.venv\Scripts\python.exe -B -m pers.cli prepare --as-of --config configs/datasets/cf5000-expansion-v1/test-cutoff-asof.yaml
+```
 
-Manifest được ghi cuối, Gate `PENDING`, không train/metrics/Test. Không ghi đè output đã tồn tại; khi lỗi giữ output dở để xem nguyên nhân, không tự xóa và chạy lại vào cùng ID. Sau chạy gửi report/summary để review tính khả dụng bộ 5.000 và G2, chưa chuyển sang thực nghiệm chính.
+<a id="cf5000-g2-candidate"></a>
 
-Nếu bản trước báo `missing or duplicate historical problem ID`: consumer hiện phân biệt ID thiếu, metadata xung đột và dòng trùng chỉ khác provenance. Với staging đa nguồn, chỉ gộp thành một entry catalog khi mọi trường ngoài `source_reference` giống nhau; audit ghi số dòng tương đương đã collapse. Source/staging không bị sửa. Lần lỗi người dùng báo chưa tạo `p06-cf5000-train-asof-v1/`, nên có thể chạy lại riêng lệnh Train as-of sau cập nhật code. Nếu xuất hiện lỗi mới `missing historical problem ID` hoặc `conflicting historical metadata for ...`, dừng và review; không loại dòng hoặc chọn metadata tùy ý.
+## 6. Review G2 và freeze — đã hoàn tất
+
+Candidate packet tại `artifacts/reviews/cf5000-g2-candidate-v1/` giữ trạng thái draft/REVIEW_REQUIRED của lần trình review. Người dùng đã duyệt ngày16/11; protocol/review được công bố riêng tại [configs G2 bộ 5.000](../../g2/cf5000-historical-v1/README.md) và `artifacts/reviews/cf5000-g2-approval-v1/`.
+
+Freeze hiện hành là `data/frozen/cf5000-historical-v1/manifest.json`, `status=complete`, Gate PASS. Không sửa packet/report PENDING cũ để giả thành approval; không dùng approval hoặc factors của bộ 1.000 thay cho bộ mới. [Chỉ mục thực nghiệm](../../experiments/README.md) ghi các run đã chạy và phần G3 còn mở.
+
+## Tài nguyên và xử lý lỗi
+
+Các bước này đọc/hash dữ liệu thật và có thể cần nhiều dung lượng TEMP hơn kích thước Parquet cuối. DuckDB có giới hạn RAM/thread theo từng module; RAM Python/NumPy nằm ngoài cap đó. Không suy runtime/RAM từ số user hoặc kích thước file.
+
+Lượt merge từng gặp OOM; bản hiện hành union theo bucket với equality đầy đủ, không đổi cohort/ground truth hoặc nâng ngưỡng để bỏ audit. Catalog chỉ collapse các bản tương đương về feature, vẫn giữ provenance gốc; metadata mâu thuẫn bị chặn. Chi tiết sự cố/kiểm chứng tại [Phase 3](../../../docs/phases/PHASE-03.md).
+
+Chỉ tiếp nhận artifact có manifest publication cuối theo đúng schema. Partial folder không phải run complete; giữ để kiểm tra, không tự xóa/ghi đè, sửa alias tùy ý, bỏ user hoặc nới rule để chạy tiếp.
