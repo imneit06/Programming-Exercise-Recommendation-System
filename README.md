@@ -1,5 +1,7 @@
 # Programming Exercise Recommendation System
 
+[Tóm tắt đồ án](docs/project_summary.md)
+
 Đồ án môn **Hệ khuyến nghị**, đề xuất tối đa **10 bài Codeforces chưa Accepted** theo lịch sử đã biết của user. Hệ thống kết hợp tín hiệu cộng tác, chủ đề và độ khó để cân bằng **Solvability** và **Appropriate Challenge**.
 
 Ưu tiên hiện tại là pipeline offline, thực nghiệm và khả năng tái lập. Proficiency và độ phù hợp về độ khó là các proxy; kết quả offline không chứng minh xác suất giải đúng đã hiệu chuẩn hoặc tiến bộ học tập thực tế.
