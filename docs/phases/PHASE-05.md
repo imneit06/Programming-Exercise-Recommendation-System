@@ -2,26 +2,87 @@
 
 [← PLAN tổng](../PLAN.md) · [Phase 4](PHASE-04.md) · [Phase 6](PHASE-06.md)
 
-## Các task
+## P09 — Hybrid, Validation và khóa G3
 
 <a id="p09"></a>
 
-### P09 — Xây Hybrid, đánh giá ablation và khóa G3
+**G3 đã khóa cho cả hai bộ Temporal v2.** P09 xây scoring, kiểm tra bằng Validation và bàn giao cấu hình cùng kế hoạch phân tích cho P10. Bảng dưới nhóm các việc theo đầu ra. Các ghi chép theo thời điểm nằm cuối trang.
 
-**Trạng thái.** Hoàn thành cho hai bộ Temporal v2. Đã chấm tám cấu hình ở Top 10/20/50 trên Validation. Bốn nhánh ablation là BPR, CF + Topics, CF + Difficulty và Hybrid. Audit độ phủ, warm/cold và fallback được đưa vào hồ sơ review.
+### Các task của P09
 
-[Mã Hybrid](../../src/pers/models/hybrid.py) · [Khóa G3 bộ 1.000](../../configs/protocols/cf1000-historical-v2/g3-test-lock.yaml) · [Khóa G3 bộ 5.000](../../configs/protocols/cf5000-historical-v2/g3-test-lock.yaml) · [Checklist gốc](#p09-checklist)
+| Việc | Kết quả và quyết định | Xem chi tiết |
+| --- | --- | --- |
+| **1. Chuẩn bị CF tham chiếu** | Bộ 1.000 dùng kết quả dò BPR trên Validation. Bộ 5.000 fit lại BPR trên lịch sử của bộ đó với cùng tham số, theo quyết định giữ cấu hình. | [Dò BPR bộ 1.000](../../configs/experiments/cf1000/temporal/p09-bpr-grid-v1/selection.yaml) · [BPR cố định bộ 5.000](../../configs/experiments/cf5000/temporal/cf5000-bpr-fixed-v1/README.md) |
+| **2. Chọn Proficiency và challenge band** | Bộ 1.000 khóa quantile **0,9** và band **[0, 400]**. Bộ 5.000 khóa quantile **0,8** và band **[0, 200]**. Đã kiểm độ phủ và độ nhạy trên Validation. | [Audit bộ 1.000](../../output/cf1000/temporal/validation/analyses/cf1000-g3-validation-v1/report.md) · [Audit bộ 5.000](../../output/cf5000/temporal/validation/analyses/cf5000-historical-v2-ablations-top50-v1/report.md) |
+| **3. Chạy Hybrid và ablation** | So bốn nhánh **BPR**, **CF + Topics**, **CF + Difficulty** và **Hybrid đầy đủ** trên cùng ứng viên và nhãn của từng bộ. Các nhánh dùng chung BPR factors theo seed. | [Code Hybrid](../../src/pers/models/hybrid.py) · [Ablation bộ 1.000](../../output/cf1000/temporal/validation/analyses/cf1000-g3-ablations-v2/report.md) · [Ablation bộ 5.000](../../output/cf5000/temporal/validation/analyses/cf5000-historical-v2-ablations-top50-v1/top-k-report.md) |
+| **4. Review Validation và khóa G3** | Đối chiếu xếp hạng, Band Ratio, nhóm warm/cold và fallback. Khóa cấu hình, seed, phép so sánh và phân tích bootstrap trước khi mở Temporal Test của từng bộ. | [Khóa G3 bộ 1.000](../../configs/protocols/cf1000-historical-v2/g3-test-lock.yaml) · [Khóa G3 bộ 5.000](../../configs/protocols/cf5000-historical-v2/g3-test-lock.yaml) |
 
-## Để tiếp nhận
+### Các lượt bổ sung và cách đọc
 
-Để đọc kết quả hoặc tìm lệnh chạy, bắt đầu ở [chỉ mục kết quả](../../output/README.md) và [chỉ mục recipe](../../configs/experiments/README.md). Các lượt Random AC là phần bổ trợ.
+| Nhóm việc | Vị trí trong quá trình thực hiện | Dùng để làm gì |
+| --- | --- | --- |
+| **Audit nhãn và catalog** | Các lượt chẩn đoán Validation giải thích hao hụt nhãn, dữ liệu thiếu định danh và khác biệt giữa các cửa sổ. | Khi trích số liệu, giữ đúng cutoff và số user có nhãn của từng lượt. [Phễu nhãn](#temporal-label-funnel) · [Audit định danh và catalog](#label-evidence-audit) |
+| **ItemKNN, ALS và Top 20/50** | ItemKNN và ALS là hai baseline bổ trợ. Lượt Validation đủ tám cấu hình ở Top 10/20/50 của bộ **1.000** được hoàn thiện **sau Temporal Test**. Với bộ **5.000**, các báo cáo Validation Top 10/20/50 đã có trong hồ sơ G3. | Xem Top 10 là mốc chính. Dùng Top 20/50 để mô tả kết quả khi danh sách dài hơn. [Validation bộ 1.000](../../output/cf1000/temporal/validation/runs/cf1000-historical-v2-eight-models-top50-v1/top-k-report.md) · [Validation bộ 5.000](../../output/cf5000/temporal/validation/runs/cf5000-historical-v2-six-methods-top50-v1/top-k-report.md) |
+| **Random AC** | Benchmark riêng. Các lượt mở rộng Random Test được ghi là phân tích bổ trợ sau khi đã xem kết quả Random Test ban đầu. | Đọc như bài toán tìm lại cặp AC giữ ngoài lịch sử fit. [Kế hoạch Random AC](../superpowers/plans/2026-11-21-random-benchmark.md) · [Bảng kết quả hiện hành](../../output/README.md) |
 
-## Checklist và bằng chứng
+### Khi tiếp nhận
+
+- **Đọc kết quả hoặc viết báo cáo.** Dùng Project Summary để lấy bảng tổng hợp. Báo cáo từng lượt trong `output/` là artifact cục bộ cần nhận riêng khi clone repo. [Project Summary](../project_summary.md) · [Chỉ mục kết quả](../../output/README.md) · [Test chính và tái lập](PHASE-06.md#p10)
+- **Đối chiếu cấu hình hoặc chạy lại.** Bắt đầu từ khóa G3 của đúng bộ và các manifest mà khóa ghim. Chọn recipe tại [chỉ mục thực nghiệm](../../configs/experiments/README.md). Dùng run ID mới khi tái lập.
+
+## Checklist và bằng chứng lịch sử
+
+Các trạng thái và lệnh trong các mục thu gọn phản ánh giai đoạn lúc ghi nhận.
 
 <details>
-<summary>Mở kế hoạch, checklist và ghi chép gốc</summary>
+<summary>Kế hoạch ban đầu, checklist P09 và tiêu chí nghiệm thu</summary>
 
-Các trạng thái trong phần này phản ánh thời điểm ghi nhận.
+## 2. Các gói việc
+
+<a id="p09-checklist"></a>
+
+### P09 — Hybrid, ablation, lựa chọn Validation và khóa trước Test
+
+**Thời điểm/phụ thuộc:** Phase 5, tuần 4; P08.
+
+**Files:** `models/hybrid.py`, `experiments.py`, `tests/integration/test_models_experiments.py`; bổ sung đầu ra chẩn đoán trong `profiles.py`/`evaluation/metrics.py` và kiểm chứng tương ứng ở `tests/evaluation/test_profiles_evaluation.py`; hoàn thiện `configs/templates/profiles.yaml`, `configs/templates/experiments.yaml`; subcommand `freeze-experiment`.
+
+**Giao diện:** Hybrid dùng cùng scoring contract P08; cấu hình ghi component toggles, estimator/band/normalizer IDs, `alpha/beta/gamma`, `tau`, budget và seed. Freeze artifact chứa config hash, tham chiếu báo cáo Validation, định nghĩa nhóm/policy fallback và danh sách run/so sánh Test được định trước.
+
+- [ ] Viết/chạy `test_difficulty_score_peaks_inside_band`, `test_fusion_weights_and_disabled_components` và `test_normalizer_never_fits_test_scores`: trọng số không âm/tổng 1, thành phần tắt không góp điểm, normalizer chỉ fit trên lịch sử train phù hợp.
+- [ ] Hiện thực fusion trên toàn bộ candidates, không chỉ rerank top 10 CF. Xác minh ma trận đúng sáu cấu hình: Popularity, Content, CF, CF+Topics, CF+Difficulty, CF+Topics+Difficulty.
+- [ ] Thực hiện đúng [kế hoạch chọn cấu hình khai báo trước](../ARCHITECTURE.md#validation-selection-plan) (duyệt hướng 11/11/2026): lưới/ngân sách và thứ tự chọn, đường cong Gap → tỷ lệ Practice Accepted làm căn cứ chọn band với ngưỡng ghi trước, hai transform CF ứng viên, bốn phép so sánh chính với Holm trên NDCG@10. Ghi mọi cấu hình đã thử; mở rộng lưới sau khi xem Validation phải đưa ra review. Đối chiếu Proficiency với contest rating trước cutoff bằng Spearman làm căn cứ chính chọn `q`/cửa sổ (duyệt 11/11/2026, chỉ ở nhánh phân tích; ghi trước mức chênh lệch coi là không đáng kể và công bố giới hạn).
+- [ ] Chọn trên Train/Validation: q/cửa sổ/ngưỡng bằng chứng/smoothing, challenge band và tau, transform CF, trọng số Content/Hybrid, BPR hyperparameters và quy tắc fallback. Giữ band/reference estimator chung khi so sánh trọng số; không mở band để làm đẹp Challenge-Band Ratio.
+- [ ] Phân tích Proficiency trên Train/Validation theo Architecture §11.4: lượng bằng chứng/độ phủ global và effective proficiency, unknown/tag fallback; độ nhạy với q/cửa sổ/ngưỡng bằng chứng trên cùng user/cutoff. Kiểm tra bỏ một bài AC trên mẫu/quy tắc đã ghi và đối chiếu các mốc lịch sử nếu đủ bằng chứng as-of. Ghi ngân sách, phân bố thay đổi và trạng thái đủ/thiếu bằng chứng; khi so estimator giữ band cố định. Không thêm attempts/success rate hoặc coi ổn định là bằng chứng chính xác.
+- [ ] Phân tích challenge band theo Architecture §11.4: báo Gap dưới/trong/trên band, số/tỷ lệ ứng viên và bài khuyến nghị đủ rating/năng lực, user không có hoặc ít ứng viên trong band. Giữ estimator cố định khi khảo sát biên band; đối chiếu độ nhạy/trade-off bằng các metrics đã thống nhất và ghi lý do chọn policy. Thiếu bằng chứng hoặc cấu hình quá nhạy phải đưa ra G3 review; không nới Practice Availability, tối đa hóa riêng Band Ratio hoặc dùng Test để chọn lại.
+- [ ] Ghi rõ budget và việc dùng chung BPR factors/config/seed giữa các biến thể để so sánh công bằng. Mô tả ablation thành phần scoring: bỏ Topics không loại hết tags vì Difficulty còn dùng skill theo tag; Content cũng chứa thông tin độ khó.
+- [ ] Định nghĩa và kiểm chứng nhóm warm-user/warm-item theo tương tác dương hợp lệ và factor đã học trong artifact tại cutoff, độc lập với nhãn tương lai và mức đủ bằng chứng Proficiency/Topics. Trên Validation, báo kết quả đầy đủ, nhóm user theo CF và đối chiếu bổ trợ warm-user × warm-item dùng chung theo Architecture §11.5. Đối chiếu warm dùng lại điểm trên tập con ứng viên, không train/tuning lại; chỉ evaluator lọc nhãn tương ứng, kèm số user/candidates/labels giữ hoặc loại. Kết quả tập con không thay kết quả chính.
+- [ ] Báo fallback theo từng biến thể trên Validation: số/tỷ lệ request-user, cặp user–candidate và vị trí top 10 theo score source, thành phần khả dụng và trọng số sau điều chỉnh. Ghi mẫu số riêng/lý do chồng lặp; so sánh ablation ghép cặp trên cùng user/candidates/reference estimator/band, phân biệt đóng góp scorer với coverage hoặc đổi đường fallback. Khóa định nghĩa nhóm, cách tổng hợp và phép đối chiếu trước Test; generic fallback ngoài dataset không vào metrics cá nhân hóa.
+- [ ] Chốt quy tắc chọn Ranking–Challenge Trade-off bằng Validation, tập cấu hình được báo Test, nhóm theo lịch sử trước cutoff, ít nhất 3 seed cho nhánh ngẫu nhiên, cách tổng hợp seed và paired bootstrap theo user. Không mặc định tạo composite metric mới.
+- [ ] Kiểm chứng bằng test P07–P09, `python -m pers.cli validate --config configs/templates/experiments.yaml` và `python -m pers.cli freeze-experiment --config configs/templates/experiments.yaml`; đối chiếu artifact, số đếm/mẫu số và nhóm warm/fallback với đầu ra chẩn đoán trên cùng input/config. Nhãn Validation chỉ tới evaluator, không tới trainer/profile builder/scorer; `test_frozen_config_change_invalidates_test_run` phải phát hiện thay config sau freeze.
+
+**Đầu ra/G3:** bảng/đồ thị trade-off và báo cáo Validation về bằng chứng/độ nhạy Proficiency, tính khả dụng/độ nhạy challenge band, nhóm warm và fallback theo Architecture §11.4–11.5; lý do chọn policy, giới hạn và cấu hình/analysis plan đã khóa; quyết định review trước mở Test. Những lựa chọn nghiên cứu còn thiếu không được điền bằng kết quả Test.
+
+## 3. Điều kiện hoàn thành và xử lý khi chưa đạt
+
+**Điều kiện hoàn thành Phase 5:** G3 review đầy đủ phân tích Validation ở Architecture §11.4–11.5 và xác nhận sáu cấu hình scoring, estimator/band/normalizer, hyperparameters, fallback, nhóm warm/user, seed/bootstrap và quy tắc chọn trade-off đã khóa trước Test. Phạm vi khảo sát, số đếm/mẫu số và các giới hạn còn lại phải truy vết được; không tự coi proxy đã được xác thực.
+
+**Nếu chưa đạt:** Tham số hoặc quy tắc còn thiếu thì hoàn tất bằng Train/Validation. Gate dữ liệu mất hiệu lực thì quay lại review phần dữ liệu, không tiếp tục Test.
+
+## 4. File và hợp đồng cần tra cứu
+
+| Đường dẫn dự kiến | Trách nhiệm | Gói sở hữu |
+| --- | --- | --- |
+| `configs/archive/smoke/pilot.yaml`, `configs/protocols/cf1000-historical-v1/protocol.yaml`, `configs/templates/profiles.yaml`, `configs/templates/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
+| `src/pers/models/base.py`, `popularity.py`, `content.py`, `bpr.py`, `hybrid.py` trong cùng `src/pers/models/` | Scoring interface, ba Baseline và tổ hợp ablation | P08/P09 |
+| `src/pers/recommendation/service.py`, `src/pers/experiments/temporal/runner.py`, `tests/integration/test_models_experiments.py` | Shared ranking/fallback, điều phối runs và khóa trước Test | P08–P10 |
+
+Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
+
+</details>
+
+<details>
+<summary>Nhật ký Validation, audit và các lượt bổ sung</summary>
 
 **Random Test bộ 5.000 đã đủ tám cấu hình ở Top 10/20/50.** Lượt `cf5000-random-test-ablations-v1` hoàn tất trong 2 giờ 12 phút 16 giây với sáu lượt scoring và 0 lượt train mới. Đã kiểm checksum ba đầu ra và so sánh toàn bộ số liệu của sáu cấu hình cũ. Có 4.909 user với 154.238 nhãn. CF + Difficulty đạt NDCG@10 0,31202, Recall@10 19,80% và Band Ratio@10 52,49%, so với 0,36045, 22,31% và 28,64% của BPR. [Báo cáo đủ tám cấu hình](../../output/cf5000/random-ac/test/cf5000-random-test-ablations-v1/top-k-report.md)
 
@@ -257,47 +318,10 @@ Giữ train AC và policy Attempted đã duyệt tại Architecture; `pers.exper
 
 **Dọn bản đánh giá rộng theo yêu cầu người dùng:** bản 962 lượt đã được người dùng chạy hoàn tất nhưng không thuộc phạm vi báo cáo chính. Sau xác nhận không có tiến trình `pers.experiments.temporal.dual_evaluation` đang chạy, đã xóa riêng sáu file trong `output/validation/dual-ground-truth/p09-dual-ground-truth-v1/` (72.551.657 bytes); giữ manifest byte-identical tại `artifacts/maintenance/retired-dual-grid-v1.manifest.json` (336.665 bytes), không giữ report/summary/per-user dư. Đổi tên thư mục recipe nháp sang `p09-main-models-dual-v1` và sửa liên kết. Raw, frozen inputs và rankings/report nguồn của BPR/Hybrid/ablation giữ nguyên.
 
-## 2. Các gói việc
+</details>
 
-<a id="p09-checklist"></a>
-
-### P09 — Hybrid, ablation, lựa chọn Validation và khóa trước Test
-
-**Thời điểm/phụ thuộc:** Phase 5, tuần 4; P08.
-
-**Files:** `models/hybrid.py`, `experiments.py`, `tests/integration/test_models_experiments.py`; bổ sung đầu ra chẩn đoán trong `profiles.py`/`evaluation/metrics.py` và kiểm chứng tương ứng ở `tests/evaluation/test_profiles_evaluation.py`; hoàn thiện `configs/templates/profiles.yaml`, `configs/templates/experiments.yaml`; subcommand `freeze-experiment`.
-
-**Giao diện:** Hybrid dùng cùng scoring contract P08; cấu hình ghi component toggles, estimator/band/normalizer IDs, `alpha/beta/gamma`, `tau`, budget và seed. Freeze artifact chứa config hash, tham chiếu báo cáo Validation, định nghĩa nhóm/policy fallback và danh sách run/so sánh Test được định trước.
-
-- [ ] Viết/chạy `test_difficulty_score_peaks_inside_band`, `test_fusion_weights_and_disabled_components` và `test_normalizer_never_fits_test_scores`: trọng số không âm/tổng 1, thành phần tắt không góp điểm, normalizer chỉ fit trên lịch sử train phù hợp.
-- [ ] Hiện thực fusion trên toàn bộ candidates, không chỉ rerank top 10 CF. Xác minh ma trận đúng sáu cấu hình: Popularity, Content, CF, CF+Topics, CF+Difficulty, CF+Topics+Difficulty.
-- [ ] Thực hiện đúng [kế hoạch chọn cấu hình khai báo trước](../ARCHITECTURE.md#validation-selection-plan) (duyệt hướng 11/11/2026): lưới/ngân sách và thứ tự chọn, đường cong Gap → tỷ lệ Practice Accepted làm căn cứ chọn band với ngưỡng ghi trước, hai transform CF ứng viên, bốn phép so sánh chính với Holm trên NDCG@10. Ghi mọi cấu hình đã thử; mở rộng lưới sau khi xem Validation phải đưa ra review. Đối chiếu Proficiency với contest rating trước cutoff bằng Spearman làm căn cứ chính chọn `q`/cửa sổ (duyệt 11/11/2026, chỉ ở nhánh phân tích; ghi trước mức chênh lệch coi là không đáng kể và công bố giới hạn).
-- [ ] Chọn trên Train/Validation: q/cửa sổ/ngưỡng bằng chứng/smoothing, challenge band và tau, transform CF, trọng số Content/Hybrid, BPR hyperparameters và quy tắc fallback. Giữ band/reference estimator chung khi so sánh trọng số; không mở band để làm đẹp Challenge-Band Ratio.
-- [ ] Phân tích Proficiency trên Train/Validation theo Architecture §11.4: lượng bằng chứng/độ phủ global và effective proficiency, unknown/tag fallback; độ nhạy với q/cửa sổ/ngưỡng bằng chứng trên cùng user/cutoff. Kiểm tra bỏ một bài AC trên mẫu/quy tắc đã ghi và đối chiếu các mốc lịch sử nếu đủ bằng chứng as-of. Ghi ngân sách, phân bố thay đổi và trạng thái đủ/thiếu bằng chứng; khi so estimator giữ band cố định. Không thêm attempts/success rate hoặc coi ổn định là bằng chứng chính xác.
-- [ ] Phân tích challenge band theo Architecture §11.4: báo Gap dưới/trong/trên band, số/tỷ lệ ứng viên và bài khuyến nghị đủ rating/năng lực, user không có hoặc ít ứng viên trong band. Giữ estimator cố định khi khảo sát biên band; đối chiếu độ nhạy/trade-off bằng các metrics đã thống nhất và ghi lý do chọn policy. Thiếu bằng chứng hoặc cấu hình quá nhạy phải đưa ra G3 review; không nới Practice Availability, tối đa hóa riêng Band Ratio hoặc dùng Test để chọn lại.
-- [ ] Ghi rõ budget và việc dùng chung BPR factors/config/seed giữa các biến thể để so sánh công bằng. Mô tả ablation thành phần scoring: bỏ Topics không loại hết tags vì Difficulty còn dùng skill theo tag; Content cũng chứa thông tin độ khó.
-- [ ] Định nghĩa và kiểm chứng nhóm warm-user/warm-item theo tương tác dương hợp lệ và factor đã học trong artifact tại cutoff, độc lập với nhãn tương lai và mức đủ bằng chứng Proficiency/Topics. Trên Validation, báo kết quả đầy đủ, nhóm user theo CF và đối chiếu bổ trợ warm-user × warm-item dùng chung theo Architecture §11.5. Đối chiếu warm dùng lại điểm trên tập con ứng viên, không train/tuning lại; chỉ evaluator lọc nhãn tương ứng, kèm số user/candidates/labels giữ hoặc loại. Kết quả tập con không thay kết quả chính.
-- [ ] Báo fallback theo từng biến thể trên Validation: số/tỷ lệ request-user, cặp user–candidate và vị trí top 10 theo score source, thành phần khả dụng và trọng số sau điều chỉnh. Ghi mẫu số riêng/lý do chồng lặp; so sánh ablation ghép cặp trên cùng user/candidates/reference estimator/band, phân biệt đóng góp scorer với coverage hoặc đổi đường fallback. Khóa định nghĩa nhóm, cách tổng hợp và phép đối chiếu trước Test; generic fallback ngoài dataset không vào metrics cá nhân hóa.
-- [ ] Chốt quy tắc chọn Ranking–Challenge Trade-off bằng Validation, tập cấu hình được báo Test, nhóm theo lịch sử trước cutoff, ít nhất 3 seed cho nhánh ngẫu nhiên, cách tổng hợp seed và paired bootstrap theo user. Không mặc định tạo composite metric mới.
-- [ ] Kiểm chứng bằng test P07–P09, `python -m pers.cli validate --config configs/templates/experiments.yaml` và `python -m pers.cli freeze-experiment --config configs/templates/experiments.yaml`; đối chiếu artifact, số đếm/mẫu số và nhóm warm/fallback với đầu ra chẩn đoán trên cùng input/config. Nhãn Validation chỉ tới evaluator, không tới trainer/profile builder/scorer; `test_frozen_config_change_invalidates_test_run` phải phát hiện thay config sau freeze.
-
-**Đầu ra/G3:** bảng/đồ thị trade-off và báo cáo Validation về bằng chứng/độ nhạy Proficiency, tính khả dụng/độ nhạy challenge band, nhóm warm và fallback theo Architecture §11.4–11.5; lý do chọn policy, giới hạn và cấu hình/analysis plan đã khóa; quyết định review trước mở Test. Những lựa chọn nghiên cứu còn thiếu không được điền bằng kết quả Test.
-
-## 3. Điều kiện hoàn thành và xử lý khi chưa đạt
-
-**Điều kiện hoàn thành Phase 5:** G3 review đầy đủ phân tích Validation ở Architecture §11.4–11.5 và xác nhận sáu cấu hình scoring, estimator/band/normalizer, hyperparameters, fallback, nhóm warm/user, seed/bootstrap và quy tắc chọn trade-off đã khóa trước Test. Phạm vi khảo sát, số đếm/mẫu số và các giới hạn còn lại phải truy vết được; không tự coi proxy đã được xác thực.
-
-**Nếu chưa đạt:** Tham số hoặc quy tắc còn thiếu thì hoàn tất bằng Train/Validation. Gate dữ liệu mất hiệu lực thì quay lại review phần dữ liệu, không tiếp tục Test.
-
-## 4. File và hợp đồng cần tra cứu
-
-| Đường dẫn dự kiến | Trách nhiệm | Gói sở hữu |
-| --- | --- | --- |
-| `configs/archive/smoke/pilot.yaml`, `configs/protocols/cf1000-historical-v1/protocol.yaml`, `configs/templates/profiles.yaml`, `configs/templates/experiments.yaml` | Sampling, evidence policy/cutoffs/gate, estimator và ngân sách thực nghiệm | P01–P09; giá trị nghiên cứu chỉ khóa sau pilot/Validation |
-| `src/pers/models/base.py`, `popularity.py`, `content.py`, `bpr.py`, `hybrid.py` trong cùng `src/pers/models/` | Scoring interface, ba Baseline và tổ hợp ablation | P08/P09 |
-| `src/pers/recommendation/service.py`, `src/pers/experiments/temporal/runner.py`, `tests/integration/test_models_experiments.py` | Shared ranking/fallback, điều phối runs và khóa trước Test | P08–P10 |
-
-Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
+<details>
+<summary>Bằng chứng dò tham số, chọn cấu hình và Random AC ban đầu</summary>
 
 ## 5. Trạng thái bàn giao và bước tiếp theo
 
