@@ -12,7 +12,8 @@ import numpy as np
 from scipy.stats import spearmanr
 
 from pers.core.contracts import utc_datetime
-from pers.data.freeze import _digest, _reference
+from pers.core.provenance import _digest
+from pers.data.freeze import _reference
 from pers.data.run_inputs import _verified_validation
 from pers.data.temporal import _query_rows
 

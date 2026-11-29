@@ -46,7 +46,7 @@ def test_pipeline_publications_record_repository_relative_paths(validation_run, 
 
 
 def test_relative_publications_still_pass_validation_guards(validation_run):
-    from pers.core.execution import execute_validation
+    from pers.experiments.execution import execute_validation
     path, *_ = validation_run
     def evaluate(rankings, labels):
         assert labels.labels[0].problem_ids == ('10/B',)
@@ -74,7 +74,7 @@ def test_relocated_raw_keeps_normalized_label_reader_working_without_junction(in
         source='data/external/fixture',target='data/raw/fixture')])))
     snapshot=prepare(normalization)
     manifest=Path(config['output_root'])/config['snapshot_id']/'manifest.json'
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     assert json.loads(manifest.read_text())['source_checksums']['configs/path-relocations.json']==_digest(registry)
     asof=tmp_path/'temporal.yaml'
     asof.write_text(yaml.safe_dump(dict(schema_version='0.1',policy_id='temporal-evidence-v1',

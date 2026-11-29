@@ -54,7 +54,7 @@ def test_validate_help_lists_config_and_states_validation_only():
 
 def test_validate_on_the_pending_template_exits_with_a_clear_error_not_a_traceback():
     root = Path(__file__).resolve().parents[2]
-    result = subprocess.run([sys.executable, "-m", "pers.cli", "validate", "--config", str(root / "configs" / "experiments.yaml")],
+    result = subprocess.run([sys.executable, "-m", "pers.cli", "validate", "--config", str(root / "configs" / "templates" / "experiments.yaml")],
                             capture_output=True, text=True)
     assert result.returncode != 0
     assert "pending user approval" in result.stderr

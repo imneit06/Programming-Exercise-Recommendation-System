@@ -18,10 +18,10 @@ import duckdb
 import yaml
 
 from pers.core.contracts import SnapshotManifest, utc_datetime
-from pers.core.paths import config_root, record_path, relocation_config
+from pers.core.paths import config_root, record_path, relocation_config, resolve_output
 from pers.data.datasets import SCHEMAS, _exact_keys, _path, _user
-from pers.data.freeze import _digest
-from pers.experiments import _environment, _reference
+from pers.core.provenance import _digest
+from pers.core.provenance import _environment, _reference
 
 
 KIND='merged_normalized_observations_not_as_of'
@@ -281,7 +281,7 @@ def run_merge(config_path):
     if not isinstance(config['sources'],list) or len(config['sources'])<2:raise ValueError('at least two sources required')
     root=config_root(config_path)
     output=(_path(root,config['output_root'])/config['snapshot_id']).resolve()
-    audit=(_path(root,config['audit_root'])/config['merge_id']).resolve()
+    audit=resolve_output(root, Path(config['audit_root']) / config['merge_id'])
     for path in (output,audit):
         if not path.is_relative_to(root.resolve()):raise ValueError('outputs must stay inside workspace')
         if path.exists():raise ValueError('merge/audit output already exists; use new IDs')
@@ -298,7 +298,7 @@ def run_merge(config_path):
     if sum(len(s['raw']['users']) for s in sources)!=config['expected_users']:raise ValueError('source cohort count differs from expected total')
     environment=_environment(root)
     code_root=Path(__file__).resolve().parents[3]
-    code=[Path(__file__),code_root/'src/pers/data/datasets.py',code_root/'src/pers/core/contracts.py',code_root/'src/pers/core/paths.py']
+    code=[Path(__file__),code_root/'src/pers/data/datasets.py',code_root/'src/pers/core/contracts.py',code_root/'src/pers/core/paths.py',code_root/'src/pers/core/provenance.py']
     code_hashes={p.relative_to(code_root).as_posix():_digest(p) for p in code}
     with tempfile.TemporaryDirectory(prefix='pers-merge-') as working,duckdb.connect(str(Path(working)/'merge.duckdb')) as db:
         db.execute("SET memory_limit='512MB'")

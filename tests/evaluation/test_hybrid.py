@@ -74,7 +74,7 @@ def test_cf_vertex_keeps_fixed_content_fallback_without_claiming_cf_factor():
 
 
 def test_default_trial_budgets_are_exact_and_ablation_transform_is_shared():
-    from pers.hybrid_selection import grid_specs
+    from pers.experiments.selection.hybrid import grid_specs
     full=grid_specs('hybrid')
     assert len(full)==288
     assert sum(1 if r['variant'] in ('content','popularity') else 3 for r in full)==818
@@ -86,7 +86,7 @@ def test_default_trial_budgets_are_exact_and_ablation_transform_is_shared():
 
 @pytest.mark.parametrize('mask,expected,fallback,cold',[(17,1,False,True),(23,7,False,True),(14,1,True,False),(5,7,True,False)])
 def test_audit_distinguishes_cold_item_floor_from_missing_component_fallback(mask,expected,fallback,cold):
-    from pers.hybrid_selection import classify_mask
+    from pers.experiments.selection.hybrid import classify_mask
     result=classify_mask(mask,expected)
     assert result['fallback'] is fallback
     assert result['cold_item'] is cold

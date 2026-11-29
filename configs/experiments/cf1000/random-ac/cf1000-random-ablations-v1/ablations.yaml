@@ -1,0 +1,7 @@
+source_manifest:
+  path: output/cf1000/random-ac/validation/cf1000-random-top50-v1-validation/manifest.json
+  sha256: a7f49e955c6c8ce1fd2c93db8fcb161dcb591eb2322892d69ff567fa8c1925e1
+benchmark:
+  path: configs/experiments/cf1000/random-ac/cf1000-random-top50-v1/benchmark.yaml
+  sha256: 7ee0b60893217986c0cb30d2a9b77e90956d6351e917c9bf4fcf35f40a3f1ff6
+output: output/cf1000/random-ac/validation/cf1000-random-ablations-v1

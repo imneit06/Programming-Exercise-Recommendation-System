@@ -83,7 +83,7 @@ def test_band_proposal_uses_nonnegative_user_macro_peak_and_contiguous_region():
 
 
 def test_sensitivity_keeps_known_unknown_transitions_outside_common_gap_sample():
-    from pers.proficiency_analysis import paired_gap_change
+    from pers.experiments.analysis.proficiency_band import paired_gap_change
     result = paired_gap_change([100, float('nan'), 100, 400], [float('nan'), 100, 300, 500], 0, 200)
     assert result['known_to_unknown'] == 1
     assert result['unknown_to_known'] == 1

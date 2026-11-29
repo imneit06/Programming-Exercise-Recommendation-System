@@ -1,63 +1,39 @@
-# Kết quả và đầu ra pipeline
+# Kết quả thực nghiệm
 
-[← Repository](../README.md) · [Recipes](../configs/experiments/README.md) · [Dữ liệu](../data/README.md)
+[Project Summary](../docs/project_summary.md) · [Recipe thực nghiệm](../configs/experiments/README.md) · [Dữ liệu](../data/README.md)
 
-Cập nhật **21/11/2026**. Kết quả được tổ chức theo **protocol → dataset → run**. Mỗi run giữ nguyên report, summary, manifest và các file cần tái lập. Bộ 1.000/5.000 và temporal/random khác phạm vi; không gộp chúng như cùng cohort/task. **Test temporal chưa mở**; random Test bộ 1.000 đã chạy riêng.
+## Báo cáo đang dùng
 
-Chỉ README này được theo dõi trong `output/`. Chỉ mục con, reports, factors và generated configs giữ cục bộ, nên liên kết tới chúng có thể không tồn tại trên một clone Git mới.
+Temporal v2 Test là kết quả chính. Random AC là benchmark bổ trợ. Số cấu hình ghi theo thứ tự Top 10, Top 20 và Top 50.
 
-## Mở kết quả nào?
+| Bộ user | Lượt | Số cấu hình | Báo cáo |
+| --- | --- | --- | --- |
+| 1.000 | Temporal v2 Validation | 8 / 8 / 8 | [Solved và Attempted](cf1000/temporal/validation/runs/cf1000-historical-v2-eight-models-top50-v1/top-k-report.md) |
+| 1.000 | Temporal v2 Test | 8 / 8 / 8 | [Kết quả](cf1000/temporal/test/cf1000-historical-v2-top50-v1/top-k-report.md) · [Tái lập](cf1000/temporal/test/cf1000-historical-v2-top50-v1-reproduction/manifest.json) |
+| 1.000 | Random Validation | 8 / 8 / 8 | [Kết quả tổng hợp](cf1000/random-ac/validation/cf1000-random-ablations-v1/top-k-report.md) |
+| 1.000 | Random Test | 8 / 8 / 8 | [Kết quả tổng hợp](cf1000/random-ac/test/cf1000-random-test-ablations-v1/top-k-report.md) |
+| 5.000 | Temporal v2 Validation | 8 / 8 / 8 | [Sáu mô hình](cf5000/temporal/validation/runs/cf5000-historical-v2-six-methods-top50-v1/top-k-report.md) · [Bốn nhánh ablation](cf5000/temporal/validation/analyses/cf5000-historical-v2-ablations-top50-v1/top-k-report.md) |
+| 5.000 | Temporal v2 Test | 8 / 8 / 8 | [Solved và Attempted](cf5000/temporal/test/cf5000-historical-v2-top50-v1/top-k-report.md) · [Tái lập](cf5000/temporal/test/cf5000-historical-v2-top50-v1-reproduction/manifest.json) |
+| 5.000 | Random Validation | 8 / 8 / 8 | [Kết quả tổng hợp](cf5000/random-ac/validation/cf5000-random-ablations-v1/top-k-report.md) |
+| 5.000 | Random Test | 8 / 8 / 8 | [Kết quả tổng hợp](cf5000/random-ac/test/cf5000-random-test-ablations-v1/top-k-report.md) |
 
-| Nhu cầu | Kết quả / hướng dẫn |
-| --- | --- |
-| Bốn phương pháp temporal bộ 1.000, full metrics | [Report Solved/Attempted](validation/cf1000/main-models/cf1000-four-methods-full-v1/report.md), [recipe](../configs/experiments/cf1000-four-methods-full-v1/README.md) |
-| Random A bộ 1.000: Validation và random Test | [Report](benchmarks/random/cf1000/cf1000-random-ac-v1/report.md), [recipe](../configs/experiments/cf1000-random-ac-v1/README.md) |
-| Sáu nhánh scoring bộ 1.000 | [P09 comparison](validation/cf1000/hybrid-selection/p09-validation-comparison-v1/report.md) |
-| Baselines, grids, profile/band và audits bộ 1.000 | [Chỉ mục bộ 1.000](validation/cf1000/README.md) |
-| Popularity/Content và BPR bộ 5.000 | [Baselines](validation/cf5000/popularity-content-v1/report.md), [BPR](validation/cf5000/bpr-v1/report.md) |
-| Tách cohort gốc/bổ sung trong run 5.000 | [Report cohort](validation/cf5000/cohort-analysis-v1/report.md), [recipe](../configs/experiments/cf5000-cohort-analysis-v1/README.md) |
-| Audit gộp và candidates/nhãn bộ 5.000 | [Data preparation](data-preparation/README.md) |
-| HR/MRR bằng replay rankings nguồn cũ | [Dual v2 recipe](../configs/experiments/p09-main-models-dual-v2/README.md) — chưa có run hoàn tất tại output này; full-metrics mới đã có ở dòng đầu |
-| Liên kết hiện hành của source/report bộ 1.000 | [Bảng tham chiếu](validation/cf1000/references.md) |
+## Gói cũ đã dọn
 
-## Bố cục hiện hành
+Đã dọn sáu gói cũ, tổng khoảng **554 MiB**. Các metric trùng phạm vi đã được đối chiếu và khớp với báo cáo hiện hành. Dung lượng là tổng kích thước file trước khi dọn.
 
-```text
-output/
-├── README.md
-├── data-preparation/cf5000/
-│   ├── cf5000-merge-audit-v1/
-│   └── p06-cf5000-validation-v1/
-├── validation/
-│   ├── cf1000/
-│   │   ├── baselines/
-│   │   ├── analyses/
-│   │   ├── bpr-selection/
-│   │   ├── proficiency-band/
-│   │   ├── hybrid-selection/
-│   │   └── main-models/cf1000-four-methods-full-v1/
-│   └── cf5000/
-│       ├── popularity-content-v1/
-│       ├── bpr-v1/
-│       └── cohort-analysis-v1/
-└── benchmarks/random/cf1000/cf1000-random-ac-v1/
-    ├── report.md, summary.json, manifest.json
-    ├── validation/
-    └── test/                 # Random Test, không phải Test temporal
-```
+| Gói cũ | Dung lượng | Báo cáo dùng thay thế |
+| --- | ---: | --- |
+| `cf1000-historical-v2-top20-v1` | 99,4 | Temporal v2 Validation 1.000 đủ tám cấu hình |
+| `cf1000-random-ac-v1` | 94,4 | Random Validation và Random Test 1.000 |
+| `cf1000-itemknn-als-random-v1-validation` | 29,9 | Random Validation 1.000 |
+| `cf1000-itemknn-als-random-v1-test` | 30,3 | Random Test 1.000 |
+| `cf5000-random-ac-v1-validation` | 192,5 | Random Validation 5.000 |
+| `cf5000-itemknn-als-random-v1-validation` | 107,5 | Random Validation 5.000 |
 
-Các file export/mapping/ZIP lịch sử tại gốc output giữ nguyên; cây trên tập trung các nhóm kết quả đang dùng.
+## Gói dùng cho tái lập và lịch sử
 
-## Đọc số liệu đúng phạm vi
+- Temporal v2 Validation 1.000 sáu mô hình là đầu vào đã ghim của khóa G3 và các audit. Random Top 50 sáu mô hình vẫn cung cấp factors, rankings và manifest cho các báo cáo ablation. [Khóa G3 1.000](../configs/protocols/cf1000-historical-v2/g3-test-lock.yaml) · [Random ablation 5.000](../configs/experiments/cf5000/random-ac/cf5000-random-ablations-v1/ablations.yaml)
+- Temporal v1, các lưới tham số và audit giữ bằng chứng của những cửa sổ và câu hỏi nghiên cứu trước. [Chỉ mục Temporal lịch sử](temporal-validation-index.md)
+- Các gói chuẩn bị dữ liệu, replay và audit nhãn được dùng theo tham chiếu của freeze và recipe Test. [Chỉ mục chuẩn bị](preparation/README.md) · [Protocol](../configs/protocols/README.md)
 
-Run full-metrics temporal bộ 1.000 có 255 user/4.239 nhãn Solved và 267 user/4.531 nhãn Attempted. Random A có 967 user/31.569 nhãn Validation, 982 user/31.244 nhãn Test; nhãn là AC cá nhân Contest + Practice bị giữ lại. Chênh lệch metric giữa các task không chứng minh xử lý temporal sai hoặc dự đoán tương lai tốt hơn.
-
-HR/MRR chỉ có khi report thực sự được tạo với các metric này. Bổ sung evaluator không sửa report cũ. Solved/Attempted dùng cùng rankings nhưng mẫu số khác; user không nhãn là N/A. Challenge metrics cần cùng reference estimator/band khi so sánh. SD giữa seed không phải CI theo user, không ghép các seed thành ensemble.
-
-## Giữ nguyên gói run
-
-Không xóa/tách factors, rankings, candidates, labels, per-user hoặc generated configs khỏi run vì các manifest và run phụ thuộc còn tham chiếu. `data-preparation/` có nhãn/candidates được freeze ghim; đó cũng là đầu vào cần giữ, không chỉ báo cáo để đọc.
-
-Đợt chuyển layout ngày 18/11/2026 gom nguyên 16 gói, bảo toàn SHA-256 của 15.190 file. [Registry tương thích](../configs/artifact-relocations.json) ánh xạ đường dẫn cũ tới vị trí cuối; nguồn/mapping các đợt cũ ở `export-manifest.json`, `relocations.json` và `artifacts/maintenance/output-layout-v2/`. Không sửa manifest/report lịch sử để phản ánh việc di chuyển. Scripts cũ không qua resolver có thể cần workspace tái lập theo layout cũ.
-
-Thư mục output tồn tại không đủ chứng minh thành công. Kiểm publication marker/schema của runner và checksums tương ứng; giữ partial output để điều tra. Lượt mới dùng run ID mới, không chạy lại đè kết quả đã công bố. Provenance/review/script bổ sung tra ở [artifacts](../artifacts/README.md).
+Khi tra output, mở theo thứ tự **dataset → protocol → stage → run**. Khi cần di chuyển một gói đã công bố, giữ nguyên cấu trúc nội bộ, kiểm chứng checksum và cập nhật đường dẫn theo cơ chế relocation. [Registry đường dẫn](../configs/artifact-relocations.json)

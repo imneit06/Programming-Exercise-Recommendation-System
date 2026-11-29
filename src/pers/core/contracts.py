@@ -166,8 +166,13 @@ class CandidateSet:
             require_text(getattr(self, name), name)
         object.__setattr__(self, 'cutoff', utc_datetime(self.cutoff, 'cutoff'))
         ids, sensitivity = tuple(self.problem_ids), tuple(self.sensitivity_problem_ids)
-        if len(ids) != len(set(ids)) or len(sensitivity) != len(set(sensitivity)) or not set(sensitivity) <= set(ids):
+        unique_ids = set(ids)
+        if len(ids) != len(unique_ids):
             raise ValueError('invalid candidate IDs')
+        if sensitivity is not ids:
+            unique_sensitivity = set(sensitivity)
+            if len(sensitivity) != len(unique_sensitivity) or not unique_sensitivity <= unique_ids:
+                raise ValueError('invalid candidate IDs')
         object.__setattr__(self, 'problem_ids', ids)
         object.__setattr__(self, 'sensitivity_problem_ids', sensitivity)
         object.__setattr__(self, 'exclusion_reasons', MappingProxyType(dict(self.exclusion_reasons)))

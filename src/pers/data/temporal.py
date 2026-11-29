@@ -71,9 +71,10 @@ def _query_rows(db,query,parameters=None):
 
 def _event_groups(directory,cutoff,boundary,summary,working):
     """Validate links globally, then stream one user/submission group at a time."""
-    with duckdb.connect() as db:
+    with duckdb.connect(str(working/'event-input.duckdb')) as db:
         db.execute("SET memory_limit='512MB'")
-        db.execute('SET threads=2')
+        db.execute('SET threads=1')
+        db.execute('SET preserve_insertion_order=false')
         db.execute('SET temp_directory=?',[str(working/'event-spill')])
         for table in ('submission_versions','submission_observations'):
             db.read_parquet(str(directory/(table+'.parquet'))).create_view(table)
@@ -86,8 +87,11 @@ def _event_groups(directory,cutoff,boundary,summary,working):
             WHERE v.version_id IS NULL OR v.submission_id IS DISTINCT FROM o.submission_id
                OR v.observed_time IS DISTINCT FROM o.observed_time''').fetchone()[0]
         if broken:raise ValueError('broken normalized observation/version link')
+        # Materialize the join on disk so its working memory is released before the sort.
         # ISO values are normalized datetime objects, never arbitrary SQL text.
-        db.execute(f'''CREATE VIEW event_input AS SELECT v.*,o.user_id,o.request_id,
+        db.execute(f'''CREATE TABLE event_input AS SELECT
+            v.submission_id,v.version_id,v.problem_id,v.event_time,v.observed_time,
+            v.available_time,v.verdict,v.participant_type,v.is_team,v.ghost,o.user_id,o.request_id,
             o.source_reference,o.attribution_verified,
             CASE WHEN v.observed_time > TIMESTAMPTZ '{boundary.isoformat()}' THEN 'observed_after_boundary'
                  WHEN v.event_time IS NULL THEN 'missing_event_time'
@@ -144,7 +148,7 @@ def build_as_of(snapshot: SnapshotManifest, cutoff: datetime, policy_path: Path)
 
 
 def _build_as_of(snapshot,cutoff,policy_path,working,stack):
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     policy_path = policy_path.resolve()
     policy_digest=_digest(policy_path)
     config = _config(policy_path)
@@ -173,7 +177,7 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
         if set(publication['outputs'])!=expected:
             raise ValueError('normalized snapshot must declare all expected outputs')
         input_pins={manifest_path:_sha(publication_bytes)}
-        from pers.data.freeze import _digest
+        from pers.core.provenance import _digest
         for name,digest in publication['outputs'].items():
             file=manifest_path.parent/name
             if _digest(file)!=digest:raise ValueError(f'normalized output checksum mismatch: {name}')
@@ -346,7 +350,7 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
         'inputs': {record_path(p, root): h for p,h in input_pins.items()},
         'source_manifests': [record_path(p, root) for p in verified.source_manifests] if verified else [record_path(manifest_path,root)],
         'raw_manifests': [record_path(p, root) for p in verified.raw_manifests] if verified else []}
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     for file,digest in input_pins.items():
         if _digest(file)!=digest:raise ValueError('temporal input changed before publication')
     with (output/'manifest.json').open('x', encoding='utf-8') as stream:

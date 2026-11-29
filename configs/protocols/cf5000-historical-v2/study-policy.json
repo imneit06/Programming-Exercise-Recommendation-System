@@ -1,0 +1,49 @@
+{
+  "policy_id": "cf5000-historical-v2-study",
+  "rules": {
+    "accepted_history": "All attributed activity types, including team/ghost Accepted, block already-solved candidates before cutoff; no future Accepted filtering.",
+    "alias": "Keep request handles as observed; member attribution case-insensitive. No guessed rename/fuzzy account merge; internal IDs derived from exact observed request handle.",
+    "attempted_evaluation": "Reviewed attempted-practice-evaluator-v1, supplementary to Solved; training remains Accepted-only.",
+    "cohort": "All 5000 collected users; no-label users retained; no future label filter.",
+    "evidence_policy": "temporal-evidence-v1; previously approved, unchanged",
+    "first_AC": "First Accepted across all types; must be individual Practice within evaluator window and candidate at cutoff. Team/ghost first AC or same-time ties are not positives.",
+    "future_labels": "Only label/audit/evaluator branch. No labels or unfiltered snapshot in trainer/profile/scorer inputs; Validation runner rejects Test configuration until G3/P10 support.",
+    "limitations": [
+      "Current verdict/participant/calendar proxies, incomplete/deleted history and alias uncertainty.",
+      "Coverage conditional on pinned catalogs; intervening metadata/membership changes unobserved.",
+      "No calibrated solvability or learning-improvement claim from offline evaluation."
+    ],
+    "metadata": "Use latest pinned Wayback snapshot strictly before each cutoff: Nov 16, 2024 for Dec 1, 2024; Jun 20, 2025 for July 1, 2025. Current metadata is not backdated.",
+    "practice_availability": "P2: regular contest ended strictly before cutoff AND problem present in selected historical catalog; unknown excluded, no relaxed availability.",
+    "precision": "Reviewed hits/10 including short/empty lists, macro labelled cohort; NDCG remains selection criterion.",
+    "proficiency_and_band": "Accepted-only Quantile candidate unchanged; q/window/minimum evidence/smoothing/challenge band remain Train/Validation choices for G3.",
+    "training_activity": {
+      "ghost": "Exclude explicit ghost=True; missing flag remains unknown and is not treated as True (current implemented proxy rule).",
+      "individual_only": true,
+      "other_types": "VIRTUAL/OUT_OF_COMPETITION retained in raw and solved/first-AC history, excluded from individual training/profile activity.",
+      "participant_types": [
+        "CONTESTANT",
+        "PRACTICE"
+      ]
+    },
+    "unknown_identity_history": "Apply verified-acmsguru-problemset-index-v1 only to evaluator histories for v2 Validation. Unresolved identities retain conservative exclusion. Test identity treatment is reviewed at G3 before label access.",
+    "validation_consistency_audit": {
+      "basis": "Reviewed Validation replay summary, per-user counts and candidate checksums; July coverage from cutoff-only view. Full prepared payload integrity is checked by freeze.",
+      "baseline_validation": {
+        "path": "output/preparation/cf5000/cf5000-historical-v2-validation/manifest.json",
+        "sha256": "30d97d1200ee72bcfe37da6c8a28ca14707aef0f8407c75a36825ddb8c6b0ae9"
+      },
+      "validation_replay": {
+        "path": "output/preparation/cf5000/cf5000-historical-v2-validation-acmsguru/manifest.json",
+        "sha256": "c9d6ad48694c36adb379653a460debba8af3cd5996c0ba53e9d23b060c60ecfb"
+      },
+      "july_candidates": {
+        "path": "output/preparation/cf5000/cf5000-historical-v2-july-candidates.json",
+        "sha256": "23c0ddb1b96be7bde53d5659624384650f8a7ee14e08351735cd13015f57d2e1"
+      },
+      "test_labels_loaded": false
+    },
+    "verdict": "Current-observation proxy under P3; SKIPPED not Accepted. Candidate sensitivity uses only pre-cutoff SKIPPED; evaluator label sensitivity may use SKIPPED before window end."
+  },
+  "schema_version": "0.1"
+}

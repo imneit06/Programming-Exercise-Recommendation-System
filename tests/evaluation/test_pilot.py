@@ -186,7 +186,7 @@ def test_dataset_development_scope_does_not_claim_main_gate_or_pilot_size(pilot_
 
 @pytest.mark.parametrize('status',['PENDING','REVIEW_REQUIRED'])
 def test_unreviewed_gate_blocks_main_run(validation_run,status):
-    from pers.core.execution import execute_validation
+    from pers.experiments.execution import execute_validation
     path,_,fixture,_=validation_run
     fixture[3]['gate']['status']=status
     fixture[5]()

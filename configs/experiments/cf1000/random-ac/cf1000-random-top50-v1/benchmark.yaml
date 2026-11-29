@@ -1,0 +1,12 @@
+schema_version: '0.1'
+dataset_root: data/benchmarks/random/cf1000-ac-pair-v1
+dataset_sha256: be7053e2abc461124b6cdfc56e933e310f278b5acccfa91132265fb6e48e603f
+experiments_config:
+  path: configs/experiments/cf1000/random-ac/cf1000-random-top20-v1/models.yaml
+  sha256: c01a15ad8cdf22fbe60d6d922b63a8fd3fbeb8371c3f0120bad576e3149d9bba
+stages:
+- validation
+post_test_development: true
+exploratory_top50: true
+run_id: cf1000-random-top50-v1
+output_root: output/benchmarks/random/cf1000

@@ -1,0 +1,18 @@
+schema_version: '0.1'
+cohort:
+  path: data/frozen/cf1000-historical-v1/cohort.json
+  sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+february_labels:
+  path: output/preparation/cf1000/p09-cf1000-february-validation-prepared-v1/manifest.json
+  sha256: 77dbbd92a1422521d56a3605f73325d361c524f4701d4f5c3e83ffc6765618f4
+february_run:
+  path: output/cf1000/temporal/validation/runs/cf1000-historical-v2-six-methods-v1/manifest.json
+  sha256: 46d5963e2b0af4bcb15452993d108d980653dae2aeab49bfe0879ac9f09887c2
+may_main_run:
+  path: output/cf1000/temporal/validation/runs/cf1000-four-methods-full-v1/manifest.json
+  sha256: 0edabf036325cb1bd38123aa2399d3dacb8ceb9d33f10f39cc9ee701a74c916d
+may_cf_run:
+  path: output/cf1000/temporal/validation/runs/cf1000-itemknn-als-temporal-v1/manifest.json
+  sha256: b9edbb1d39e2cb2df6f2949d20a0471a44f1a551bc379fb84c964ea7eb9b7e7d
+may_labels: output/preparation/cf1000/p09-cf1000-may-acmsguru-validation-v1/manifest.json
+output: output/cf1000/temporal/validation/analyses/p09-cf1000-window-comparison-v1

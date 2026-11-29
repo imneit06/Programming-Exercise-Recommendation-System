@@ -1,0 +1,285 @@
+{
+  "schema_version": "0.1",
+  "aliases": [
+    {
+      "source": "configs/profiles.yaml",
+      "target": "configs/templates/profiles.yaml",
+      "sha256": "c467e252ce3b0bdc3bf45ec1f1fd82a2cca51661df0d9acfd2f66d4057f52964"
+    },
+    {
+      "source": "configs/experiments.yaml",
+      "target": "configs/templates/experiments.yaml",
+      "sha256": "d4e0757e4cceade9a0ed59f10255cc3931f5f4ef526e56540e458c9e4c1e670f"
+    },
+    {
+      "source": "configs/protocol.yaml",
+      "target": "configs/protocols/cf1000-historical-v1/protocol.yaml",
+      "sha256": "71ea3f0d0fb459a905890d21a40cafe97c734ccc0d51c0d764bcb4a48a0c0089"
+    },
+    {
+      "source": "configs/datasets/external1000.yaml",
+      "target": "configs/preparation/cf1000/external1000-v1/normalization.yaml",
+      "sha256": "11b411b6b12eeeb15368b09fe7e6d204a146c124415c8161ecbc01151f1ea196"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/b01.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/b01.yaml",
+      "sha256": "2a63778b1de9bbe7472e9c354150ed0720de81a5446143b0c93432ca490d3ec8"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/b02.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/b02.yaml",
+      "sha256": "b7abc6b433319d8f50909f10256f11eb407be79dc0c8fdcf6795549925c462d7"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/b03.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/b03.yaml",
+      "sha256": "5b9318e169d244a5a89f9b6067f84a6cdc6f743d28d153902abb370888ede40f"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/b04.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/b04.yaml",
+      "sha256": "61c843fa2d7b8b236610066ef5247e0b64013682b854664bce94d166b0dd2704"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/b05.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/b05.yaml",
+      "sha256": "3c6bc42f30838b90aee5bc351076c2b099f812b613bdd686443ca8c5ba2fcd99"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/b06.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/b06.yaml",
+      "sha256": "8772e448dfcf48e819b25218a17bd56b948fe4d7d4a11a9a89940604a954f330"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/b07.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/b07.yaml",
+      "sha256": "5d9814610652b8d229dbd301ab161f02eed43e843e605bf6375b53f237d03ffb"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/b08.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/b08.yaml",
+      "sha256": "5223cd1bf9a50e7972950575d6db050c075f58802144dd61b956994d276262e7"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/g2-preparation.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/g2-preparation.yaml",
+      "sha256": "3bfd53c7b235c5e93f940633d76c9462910ef39023592a6a80617ea7d78c7575"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/merge.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/merge.yaml",
+      "sha256": "13cd6cb3eff87e180541a584b4241cef9d8a322cf35a42415eace23c3f4441de"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/test-cutoff-asof.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/test-cutoff-asof.yaml",
+      "sha256": "23fe5794806dd63e7b7e805b3881f118cf1e78ec46a7c36a2d96866a268b8b77"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/train-asof.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/train-asof.yaml",
+      "sha256": "26933f9d3919fc3bba4f2ebb5273d377e42cb38b7a07189da78749366d4be5f6"
+    },
+    {
+      "source": "configs/datasets/cf5000-expansion-v1/validation.yaml",
+      "target": "configs/preparation/cf5000/expansion-v1/validation.yaml",
+      "sha256": "a93471205c04e92a39b7be06a1cefeb4686ebea2636816ec4f52da399f1ca7cd"
+    },
+    {
+      "source": "configs/g2/cf5000-historical-v1/freeze-inputs.yaml",
+      "target": "configs/protocols/cf5000-historical-v1/freeze-inputs.yaml",
+      "sha256": "c296b9440b94394410706a06529fad37fdfc810d4bc865785c7f3bd7e7cb1b62"
+    },
+    {
+      "source": "configs/g2/cf5000-historical-v1/protocol.yaml",
+      "target": "configs/protocols/cf5000-historical-v1/protocol.yaml",
+      "sha256": "ccbda4b8b22651f019f4d5aa8cd6ec99917fe889aba33bbd2937c71f7ec97116"
+    },
+    {
+      "source": "configs/g2/cf5000-historical-v1/validation_run.yaml",
+      "target": "configs/protocols/cf5000-historical-v1/validation-run.yaml",
+      "sha256": "8077a3463de359a0a53fcc9ecf740411ec587e48a6ce65a2fe4f6f623f95dbd7"
+    },
+    {
+      "source": "configs/g2/protocol.yaml",
+      "target": "configs/protocols/cf1000-historical-v1/development/protocol.yaml",
+      "sha256": "74f581d314cb4e3f938708fe6ae226203606b9a89dfecf2a14d0003346106525"
+    },
+    {
+      "source": "configs/g2/protocol_candidate.yaml",
+      "target": "configs/protocols/cf1000-historical-v1/development/protocol_candidate.yaml",
+      "sha256": "4cadad6e71f0f1192ba0f8fde2c9d217a23e09655af3d12cfb6f0ace6ad5d496"
+    },
+    {
+      "source": "configs/g2/freeze_inputs.yaml",
+      "target": "configs/protocols/cf1000-historical-v1/freeze-inputs.yaml",
+      "sha256": "8961d37e655a8a5ab1071b1935da26ac3d3fe8e5ebc5a5b260535a7fc194cbf3"
+    },
+    {
+      "source": "configs/g2/validation_run.yaml",
+      "target": "configs/protocols/cf1000-historical-v1/validation-run.yaml",
+      "sha256": "a301b709e0ae331553bba5db2db59a68092e02198bcaa19f1fe0e1de8bb3c5be"
+    },
+    {
+      "source": "configs/g2/train_as_of.yaml",
+      "target": "configs/preparation/cf1000/external1000-v1/train-asof.yaml",
+      "sha256": "de22a333979558f1a97962bcdf545d8962cae6a4c6d5135442544cc2053b6032"
+    },
+    {
+      "source": "configs/g2/test_cutoff_asof.yaml",
+      "target": "configs/preparation/cf1000/external1000-v1/test-cutoff-asof.yaml",
+      "sha256": "39c9473db2995866266bf96a4fe0325539d1233402bddb3baae7b241ecf9e483"
+    },
+    {
+      "source": "configs/g2/validation.yaml",
+      "target": "configs/preparation/cf1000/external1000-v1/validation.yaml",
+      "sha256": "66ef1bb0ec35ef7e8404921405e147197a67142fffe3073af7a80cb5f880e7d0"
+    },
+    {
+      "source": "configs/g2/analysis.yaml",
+      "target": "configs/experiments/cf1000/temporal/g2-analysis-v1/analysis.yaml",
+      "sha256": "7f4b62396e07c5fcf9eb8dc0dab094912e343fc9ebd9beaeab6a9dbebbf5bdbc"
+    },
+    {
+      "source": "configs/experiments/cf1000-catalog-audit-v1/audit.yaml",
+      "target": "configs/experiments/cf1000/temporal/cf1000-catalog-audit-v1/audit.yaml",
+      "sha256": "466c0d7ea805208cc069cf360d6a7b93b93e20bdbe0bb13368feee8b19c6203f"
+    },
+    {
+      "source": "configs/experiments/cf1000-four-methods-full-v1/bpr.yaml",
+      "target": "configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/bpr.yaml",
+      "sha256": "4e1951c3ed5d2213912738e82b0d59b733087c6e4af940f05ecd8ca9bcaf4db7"
+    },
+    {
+      "source": "configs/experiments/cf1000-four-methods-full-v1/content.yaml",
+      "target": "configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/content.yaml",
+      "sha256": "abefc2b2205576d51eda91ae893155730867ffc3a53564d56c8392f7afd3f9f5"
+    },
+    {
+      "source": "configs/experiments/cf1000-four-methods-full-v1/experiments.yaml",
+      "target": "configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/experiments.yaml",
+      "sha256": "68f46bddccb7a7c0550c420e30a5535ca86c32887a2b50e13c1b8ef15c7a0ca0"
+    },
+    {
+      "source": "configs/experiments/cf1000-four-methods-full-v1/hybrid.yaml",
+      "target": "configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/hybrid.yaml",
+      "sha256": "d8105dfdc5fc81a717cc658ce98ab5e9d09554b6563865eb384c152f5c1fb8d2"
+    },
+    {
+      "source": "configs/experiments/cf1000-four-methods-full-v1/profiles.yaml",
+      "target": "configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/profiles.yaml",
+      "sha256": "3b980a6a519c8de3b15e54a962c3a5f098396dab974e72b0ad4a5aa39d93c7ce"
+    },
+    {
+      "source": "configs/experiments/cf1000-itemknn-als-v1/experiments.yaml",
+      "target": "configs/experiments/cf1000/temporal/cf1000-itemknn-als-v1/experiments.yaml",
+      "sha256": "7217b6243dd1e27d30d5801c3cd9d29db57bacdd8b9e10492d926e5e1e6a9b92"
+    },
+    {
+      "source": "configs/experiments/cf1000-itemknn-als-v1/models.yaml",
+      "target": "configs/experiments/cf1000/temporal/cf1000-itemknn-als-v1/models.yaml",
+      "sha256": "c9cb23c5d231b02d16ab5bcbc274228984c7181e1d7aec3e5a040d9d28c9b4e4"
+    },
+    {
+      "source": "configs/experiments/cf1000-itemknn-als-v1/random.yaml",
+      "target": "configs/experiments/cf1000/random-ac/cf1000-itemknn-als-v1/random.yaml",
+      "sha256": "e648ff8e0bfe1cca536f6de8ef255befebfca9669846682c5b885651feb67ce7"
+    },
+    {
+      "source": "configs/experiments/cf1000-random-ac-v1/benchmark.yaml",
+      "target": "configs/experiments/cf1000/random-ac/cf1000-random-ac-v1/benchmark.yaml",
+      "sha256": "107a80da546cce8af4e9b4614f3e1170fd5f13210adad8d54dbedafeee596127"
+    },
+    {
+      "source": "configs/experiments/cf5000-bpr-fixed-v1/bpr.yaml",
+      "target": "configs/experiments/cf5000/temporal/cf5000-bpr-fixed-v1/bpr.yaml",
+      "sha256": "26a7ecf92a7c6223383c698f8a83d44728208190273586c54620dad52c67545d"
+    },
+    {
+      "source": "configs/experiments/cf5000-bpr-fixed-v1/experiments.yaml",
+      "target": "configs/experiments/cf5000/temporal/cf5000-bpr-fixed-v1/experiments.yaml",
+      "sha256": "aa4fe1b024cd5e0b7ed9574d8bfee6f3295d580c5d3990bc231e6a4ca30c8a1a"
+    },
+    {
+      "source": "configs/experiments/cf5000-cohort-analysis-v1/analysis.yaml",
+      "target": "configs/experiments/cf5000/temporal/cf5000-cohort-analysis-v1/analysis.yaml",
+      "sha256": "7a7b188bd323d60e7e47f02d3a1f6274fe762a733b4373821b5649ced04e2ab8"
+    },
+    {
+      "source": "configs/experiments/cf5000-popularity-content-v1/bpr.yaml",
+      "target": "configs/experiments/cf5000/temporal/cf5000-popularity-content-v1/bpr.yaml",
+      "sha256": "8da2c71fcf0c1f1803c80e36ca85d6090426e6c284acedc1a11dd38b7c49035e"
+    },
+    {
+      "source": "configs/experiments/cf5000-popularity-content-v1/experiments.yaml",
+      "target": "configs/experiments/cf5000/temporal/cf5000-popularity-content-v1/experiments.yaml",
+      "sha256": "11c56caefcb6d5a462bdc92347a2c4122672c0038404808b3c2f801dee5f059b"
+    },
+    {
+      "source": "configs/experiments/cf5000-random-ac-v1/benchmark.yaml",
+      "target": "configs/experiments/cf5000/random-ac/cf5000-random-ac-v1/benchmark.yaml",
+      "sha256": "0cfcd79e91ffd11bb56db8966ae2cc37162c886c6efce21b55843a19da0b53df"
+    },
+    {
+      "source": "configs/experiments/cf5000-random-ac-v1/models.yaml",
+      "target": "configs/experiments/cf5000/random-ac/cf5000-random-ac-v1/models.yaml",
+      "sha256": "603f3d82615304f54fe59371723c89d1f1704fc7e416dd347ff0543384345284"
+    },
+    {
+      "source": "configs/experiments/p08-baselines-v1/bpr.yaml",
+      "target": "configs/experiments/cf1000/temporal/p08-baselines-v1/bpr.yaml",
+      "sha256": "22ee650844e702ebf26ef9e0780dda8172d891159623d2ee59370d46bcbffa99"
+    },
+    {
+      "source": "configs/experiments/p08-baselines-v1/content.yaml",
+      "target": "configs/experiments/cf1000/temporal/p08-baselines-v1/content.yaml",
+      "sha256": "b6096965454e6853341a209b6652786561ed96fccb46977874c57920ec333162"
+    },
+    {
+      "source": "configs/experiments/p08-baselines-v1/experiments.yaml",
+      "target": "configs/experiments/cf1000/temporal/p08-baselines-v1/experiments.yaml",
+      "sha256": "56a031d6d68bcfa630f4c5f23ed7ad0dc2b0b38392a14bb846bc38f885e74068"
+    },
+    {
+      "source": "configs/experiments/p08-baselines-v1/profiles.yaml",
+      "target": "configs/experiments/cf1000/temporal/p08-baselines-v1/profiles.yaml",
+      "sha256": "8891f7b09042f4882eb51e0811af92250994d90d17277859cfa513058350c0ac"
+    },
+    {
+      "source": "configs/experiments/p08-bpr-diagnostics-v1/diagnostics.yaml",
+      "target": "configs/experiments/cf1000/temporal/p08-bpr-diagnostics-v1/diagnostics.yaml",
+      "sha256": "282c5284e91dc7dbc2b55b61f6120427ec935377b32e4d6f3272c0b94cd51bfd"
+    },
+    {
+      "source": "configs/experiments/p08-bpr-diagnostics-v1/experiments.yaml",
+      "target": "configs/experiments/cf1000/temporal/p08-bpr-diagnostics-v1/experiments.yaml",
+      "sha256": "8c478d1b0f030ce720481370665222ef84fed8ae684542b4c04ccf0e06f20f22"
+    },
+    {
+      "source": "configs/experiments/p09-bpr-grid-v1/selection.yaml",
+      "target": "configs/experiments/cf1000/temporal/p09-bpr-grid-v1/selection.yaml",
+      "sha256": "1cb397f784ffa9dec29b69aafa8ed10c2a598699b074c78a94e7e2e393e120ba"
+    },
+    {
+      "source": "configs/experiments/p09-hybrid-grid-v1/selection.yaml",
+      "target": "configs/experiments/cf1000/temporal/p09-hybrid-grid-v1/selection.yaml",
+      "sha256": "18d7c15798dd78e38094d44380c4931b52a2e793cdb472677ff44fde5587701c"
+    },
+    {
+      "source": "configs/experiments/p09-main-models-dual-v1/evaluation.yaml",
+      "target": "configs/experiments/cf1000/temporal/p09-main-models-dual-v1/evaluation.yaml",
+      "sha256": "dc714350cea4d92e04b964797291492958934d5913ccb5a64fdf0945e1f81741"
+    },
+    {
+      "source": "configs/experiments/p09-main-models-dual-v2/evaluation.yaml",
+      "target": "configs/experiments/cf1000/temporal/p09-main-models-dual-v2/evaluation.yaml",
+      "sha256": "01ef2f71a9f11d4594ce73393a0a2e7b026772babb450b10b87e5392987bb2d9"
+    },
+    {
+      "source": "configs/experiments/p09-proficiency-band-v1/analysis.yaml",
+      "target": "configs/experiments/cf1000/temporal/p09-proficiency-band-v1/analysis.yaml",
+      "sha256": "6e31d44169119d5ed540ffd426eb2f07dc19fbec605fedd5eeea5c85a44a62dc"
+    }
+  ]
+}

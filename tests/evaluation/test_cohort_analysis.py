@@ -93,7 +93,7 @@ def publication(tmp_path):
 
 
 def test_cohort_analysis_conditional_macro_replays_sources_and_preserves_inputs(publication):
-    from pers.cohort_analysis import run_analysis
+    from pers.experiments.analysis.cohorts import run_analysis
     f = publication
     before = {p: digest(p) for p in f['root'].rglob('*') if p.is_file()}
     output = run_analysis(f['config'])
@@ -128,7 +128,7 @@ def test_cohort_analysis_conditional_macro_replays_sources_and_preserves_inputs(
 
 @pytest.mark.parametrize('kind', ['duplicate', 'missing', 'replay', 'context', 'truth_cohort', 'test'])
 def test_cohort_analysis_rejects_invalid_sources(publication, kind):
-    from pers.cohort_analysis import run_analysis
+    from pers.experiments.analysis.cohorts import run_analysis
     f = publication
     if kind == 'duplicate':
         f['change']('baselines', lambda x: x['solved']['popularity'].append(copy.deepcopy(x['solved']['popularity'][0])), dual=True)
@@ -148,7 +148,7 @@ def test_cohort_analysis_rejects_invalid_sources(publication, kind):
 
 
 def test_original_cohort_must_be_a_subset(publication):
-    from pers.cohort_analysis import run_analysis
+    from pers.experiments.analysis.cohorts import run_analysis
     f = publication
     p = f['root']/'cohorts/original.json'
     row = json.loads(p.read_text()); row['user_ids'] = ['u1', 'outsider']; write(p, row)
@@ -158,7 +158,7 @@ def test_original_cohort_must_be_a_subset(publication):
 
 
 def test_group_without_labels_stays_in_coverage_and_has_na_ranking(publication):
-    from pers.cohort_analysis import run_analysis
+    from pers.experiments.analysis.cohorts import run_analysis
     f = publication
     for name in ['baselines', 'bpr']:
         def unlabel(dual):
@@ -184,7 +184,7 @@ def test_group_without_labels_stays_in_coverage_and_has_na_ranking(publication):
 
 
 def test_changed_input_before_publication_leaves_no_complete_manifest(publication, monkeypatch):
-    import pers.cohort_analysis as module
+    import pers.experiments.analysis.cohorts as module
     f = publication
     original = module._report
     def change(summary):
@@ -197,7 +197,7 @@ def test_changed_input_before_publication_leaves_no_complete_manifest(publicatio
 
 
 def test_payload_checksum_mismatch_is_rejected(publication):
-    from pers.cohort_analysis import run_analysis
+    from pers.experiments.analysis.cohorts import run_analysis
     f = publication
     path = f['root']/'sources/baselines/dual_per_user.json'
     path.write_text(path.read_text()+' ')
@@ -206,7 +206,7 @@ def test_payload_checksum_mismatch_is_rejected(publication):
 
 
 def test_cohort_accepts_new_first_hit_fields_and_preserves_legacy_sources(publication):
-    from pers.cohort_analysis import run_analysis
+    from pers.experiments.analysis.cohorts import run_analysis
     f=publication
     for source in ('baselines','bpr'):
         def supplement(payload):

@@ -12,6 +12,7 @@ import subprocess
 
 import yaml
 
+from pers.core.provenance import _digest
 from pers.core.paths import config_root, record_path
 from pers.core.config import ProtocolConfig
 from pers.core.contracts import GateDecision, SnapshotManifest, require_text, utc_datetime
@@ -19,12 +20,6 @@ from pers.data.datasets import SCHEMAS, _exact_keys, _json, _path, _user
 from pers.recommendation.candidates import load_as_of
 
 
-def _digest(path):
-    result = hashlib.sha256()
-    with path.open('rb') as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b''):
-            result.update(block)
-    return result.hexdigest()
 
 
 def _inputs(path):

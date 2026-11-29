@@ -13,7 +13,7 @@ from test_merge import merge_fixture, digest
 def merged_freeze(merge_fixture):
     from pers.data.merge import run_merge
     from pers.data.temporal import prepare_as_of
-    from pers.data.validation_preparation import prepare_validation
+    from pers.evaluation.validation_preparation import prepare_validation
     from pers.core.contracts import SnapshotManifest
     from pers.data.datasets import _user
     f=merge_fixture
@@ -71,7 +71,7 @@ def freeze(f):
 
 
 def test_two_baselines_use_real_prepared_solved_and_attempted(merged_freeze, monkeypatch):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     f = merged_freeze
     freeze(f)
     frozen = f['output']/'manifest.json'
@@ -128,7 +128,7 @@ def test_merged_freeze_keeps_all_sources_and_feature_label_boundary(merged_freez
             return original(p,*args,**kwargs)
         m.setattr(Path,'open',restricted)
         features=load_validation_features(run)
-    from pers.core.execution import execute_validation
+    from pers.experiments.execution import execute_validation
     state={'ranked':False}
     with monkeypatch.context() as m:
         def after_ranking_only(p,*args,**kwargs):
@@ -143,7 +143,7 @@ def test_merged_freeze_keeps_all_sources_and_feature_label_boundary(merged_freez
     assert {l.user_id:l.problem_ids for l in solved.labels}=={_user('Alice'):('10/A',),_user('Bob'):()}
     assert all(l.problem_ids==('10/A',) for l in attempted.labels)
     from pers.data.run_inputs import _verified_validation
-    from pers.dual_evaluation import load_relevances
+    from pers.experiments.temporal.dual_evaluation import load_relevances
     ctx,recipe,root,metadata=_verified_validation(run)
     pins={}
     truths,candidates,_=load_relevances(run,ctx,recipe,root,metadata,pins)

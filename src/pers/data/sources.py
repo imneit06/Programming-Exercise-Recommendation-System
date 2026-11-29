@@ -37,7 +37,7 @@ class NormalizedSources:
 
     def verify_unchanged(self):
         """Consumers must call again immediately before publishing outputs."""
-        from pers.data.freeze import _digest
+        from pers.core.provenance import _digest
         for path, expected in self.inputs.items():
             if _digest(path) != expected:
                 raise ValueError('normalized input changed: ' + str(path))
@@ -52,7 +52,7 @@ def read_normalized_sources(manifest, *, root, observed_through):
     Paths/checksums stay private in the consumer manifest. No Parquet rows or
     future labels are exposed by this function; hashing is streamed from disk.
     """
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     root = Path(root).resolve()
     boundary = utc_datetime(observed_through, 'observed_through')
     path = _path(root, manifest)

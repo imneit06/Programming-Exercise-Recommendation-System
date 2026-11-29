@@ -100,6 +100,13 @@ def _label_reader(snapshot,cutoff,window_end,policy_path):
             WHERE v.observed_time<=?::TIMESTAMPTZ AND (v.event_time IS NULL OR v.event_time<?::TIMESTAMPTZ)''',
             [view.observed_through.isoformat(),window_end.isoformat()])
         db.execute('CREATE INDEX label_users ON label_rows(user_id)')
+        def observed_rows(user_id):
+            """Evaluator/audit-only rows; DB is bounded before Validation end."""
+            if not complete.get(user_id,False):
+                raise ValueError('user history is not complete in collected scope')
+            if user_id not in observed_until or window_end>observed_until[user_id]:
+                raise ValueError('label window exceeds observed collection horizon for user')
+            return _query_rows(db,'SELECT to_json(t) FROM (SELECT * FROM label_rows WHERE user_id=?) t',[user_id])
         def build(candidates, *, relevance='solved'):
             if (not isinstance(candidates,CandidateSet) or candidates.view_id!=view.view_id
                     or candidates.snapshot_id!=snapshot.snapshot_id or candidates.cutoff!=cutoff):
@@ -108,7 +115,7 @@ def _label_reader(snapshot,cutoff,window_end,policy_path):
                 raise ValueError('user history is not complete in collected scope')
             if candidates.user_id not in observed_until or window_end>observed_until[candidates.user_id]:
                 raise ValueError('label window exceeds observed collection horizon for user')
-            rows=_query_rows(db,'SELECT to_json(t) FROM (SELECT * FROM label_rows WHERE user_id=?) t',[candidates.user_id])
+            rows=observed_rows(candidates.user_id)
             if relevance=='attempted':
                 from pers.evaluation.relevance import attempted_from_rows
                 return attempted_from_rows(rows,cutoff,window_end,set(candidates.problem_ids),set(candidates.sensitivity_problem_ids))
@@ -116,11 +123,13 @@ def _label_reader(snapshot,cutoff,window_end,policy_path):
                 raise ValueError('unsupported relevance policy')
             return _labels_from_rows(rows,cutoff,window_end,candidates)
         build.sources=verified
+        build.observed_rows=observed_rows
         yield view,complete,build
         verified.verify_unchanged()
 
 
-def _labels_from_rows(rows,cutoff,window_end,candidates):
+def _labels_from_rows(rows,cutoff,window_end,candidates,*,include_contest=False):
+    eligible_activities = {'PRACTICE', 'CONTESTANT'} if include_contest else {'PRACTICE'}
     groups=defaultdict(list)
     uncertain=set()
     unknown_user_history=False
@@ -171,7 +180,7 @@ def _labels_from_rows(rows,cutoff,window_end,candidates):
                 reason='ambiguous_ghost_first_ac'
             elif first[0]['participant_type'] is None:
                 reason='first_ac_activity_unknown'
-            elif first[0]['participant_type']!='PRACTICE':
+            elif first[0]['participant_type'] not in eligible_activities:
                 reason='first_ac_not_practice'
             else:
                 positives.append(problem)

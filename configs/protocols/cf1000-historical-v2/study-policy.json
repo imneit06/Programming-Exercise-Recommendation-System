@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1",
+  "policy_id": "cf1000-study-v2",
+  "rules": {
+    "evidence_policy": "temporal-evidence-v1; previously approved, unchanged",
+    "cohort": "All 1000; no future-label eligibility filter for training. No-label users retained in coverage/cohort reporting.",
+    "training_activity": {
+      "participant_types": [
+        "CONTESTANT",
+        "PRACTICE"
+      ],
+      "individual_only": true,
+      "ghost": "Exclude explicit ghost=True; missing flag remains unknown and is not treated as True (current implemented proxy rule).",
+      "other_types": "VIRTUAL/OUT_OF_COMPETITION retained in raw and solved/first-AC history, excluded from individual training/profile activity."
+    },
+    "accepted_history": "All attributed activity types, including team/ghost Accepted, block already-solved candidates before cutoff; no future Accepted filtering.",
+    "first_AC": "First Accepted across all types; must be individual Practice within evaluator window and candidate at cutoff. Team/ghost first AC or same-time ties are not positives.",
+    "unknown_identity_history": "For v2 Validation labels only, verified-acmsguru-problemset-index-v1 resolves consistent raw keys in evaluator history. Unresolved identities retain conservative exclusion. The Test identity treatment is a G3 review decision.",
+    "alias": "Keep request handles as observed; member attribution case-insensitive. No guessed rename/fuzzy account merge; internal IDs derived from exact observed request handle.",
+    "verdict": "Current-observation proxy under P3; SKIPPED not Accepted. Candidate sensitivity uses only pre-cutoff SKIPPED; evaluator label sensitivity may use SKIPPED before window end.",
+    "metadata": "Use latest pinned Wayback snapshot strictly before cutoff: Nov 16, 2024 for Feb 1, 2025; Jun 20, 2025 for July 1, 2025. Coverage describes the pinned catalog. The February snapshot gap is about 76 days.",
+    "practice_availability": "P2: regular contest ended strictly before cutoff AND problem present in selected historical catalog; unknown excluded, no relaxed availability.",
+    "future_labels": "Only label/audit/evaluator branch. No labels or unfiltered snapshot in trainer/profile/scorer inputs; Validation runner rejects Test configuration until G3/P10 support.",
+    "proficiency_and_band": "Accepted-only Quantile candidate unchanged; q/window/minimum evidence/smoothing/challenge band remain Train/Validation choices for G3.",
+    "limitations": [
+      "Current verdict/participant/calendar proxies, incomplete/deleted history and alias uncertainty.",
+      "Coverage conditional on pinned catalogs; intervening metadata/membership changes unobserved.",
+      "No calibrated solvability or learning-improvement claim from offline evaluation."
+    ]
+  }
+}

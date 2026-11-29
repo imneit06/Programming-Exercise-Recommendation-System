@@ -72,7 +72,9 @@ def attempted_from_rows(rows,start,end,candidate_ids,sensitivity_ids):
         eligible_submission_verdict_counts=dict(eligible_event_verdicts))
 
 
-def evaluate_stored(rows,labels,user_ids=None):
+def evaluate_stored(rows,labels,user_ids=None,*,k=MAX_RECOMMENDATIONS):
+    if type(k) is not int or k < 1:
+        raise ValueError('k must be a positive integer')
     by_user=dict(rows)
     if set(by_user) != set(labels):
         raise ValueError('ranking/label cohort mismatch')
@@ -82,15 +84,15 @@ def evaluate_stored(rows,labels,user_ids=None):
     per_user=[]
     for uid in sorted(ids):
         top=tuple(by_user[uid])
-        if len(top)>MAX_RECOMMENDATIONS or len(set(top))!=len(top):
+        if len(top)>k or len(set(top))!=len(top):
             raise ValueError('invalid stored ranking')
         positives=set(labels[uid])
         ranks=[rank for rank,pid in enumerate(top,1) if pid in positives]
-        ideal=sum(1/math.log2(rank+1) for rank in range(1,min(len(positives),MAX_RECOMMENDATIONS)+1))
+        ideal=sum(1/math.log2(rank+1) for rank in range(1,min(len(positives),k)+1))
         per_user.append(dict(user_id=uid,positives=len(positives),hit_count=len(ranks),hit_ranks=ranks,
             hit=int(bool(ranks)) if positives else None,
             reciprocal_rank=(1/ranks[0] if ranks else 0.) if positives else None,
-            precision=len(ranks)/MAX_RECOMMENDATIONS if positives else None,
+            precision=len(ranks)/k if positives else None,
             recall=len(ranks)/len(positives) if positives else None,
             ndcg=sum(1/math.log2(rank+1) for rank in ranks)/ideal if ideal else None))
     ranking=[r for r in per_user if r['positives']]

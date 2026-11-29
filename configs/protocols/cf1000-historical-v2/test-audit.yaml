@@ -1,0 +1,12 @@
+g3_lock:
+  path: configs/protocols/cf1000-historical-v2/g3-test-lock.yaml
+  sha256: d71a072fb57d917bd735b5524609a0045a83567c7fa0c166870f3b03f947e770
+validation_run:
+  path: configs/protocols/cf1000-historical-v2/validation-run.yaml
+  sha256: dd339d71938256f63d430fdc12d2cb971fe70434cef0f968b4660f190c0c980e
+validation_replay:
+  path: output/preparation/cf1000/cf1000-g3-validation-identity-replay-v1/manifest.json
+  sha256: 0b98795962878f0751c755644c64f0903f945cc7a4c3d1addc1435b88a219a7a
+label_recipe:
+  path: configs/protocols/cf1000-historical-v2/test-labels.yaml
+  sha256: 89f01bc226c8c5f729b8d36676774f435737a427a017a014b0cce0fb2ba2936a

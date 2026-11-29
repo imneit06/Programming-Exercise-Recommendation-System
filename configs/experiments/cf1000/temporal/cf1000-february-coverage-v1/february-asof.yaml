@@ -1,0 +1,7 @@
+schema_version: '0.1'
+policy_id: temporal-evidence-v1
+normalized_manifest: data/processed/p06-external1000-normalized-v1/manifest.json
+output_root: data/splits
+view_id: p09-cf1000-february-asof-v1
+cutoff: '2025-02-01T00:00:00Z'
+observed_through: '2026-11-05T04:19:08.921915Z'

@@ -48,18 +48,21 @@ Các đường dẫn trong bảng tính từ `data/`:
 | `processed/p06-cf5000-test-cutoff-asof-v1/` | Lịch sử bộ 5.000 trước 01/07/2025 |
 | `frozen/cf1000-historical-v1/`, `frozen/cf5000-historical-v1/` | Metadata/checksums/configs/reviews của hai freeze riêng |
 | `benchmarks/random/cf1000-ac-pair-v1/` | Random assignments, catalog, masked feature views và nhãn riêng |
+| `benchmarks/random/cf5000-ac-pair-v1/` | Bộ chia random5.000 đã complete; mới đánh giá Validation, Test còn giữ lại |
 | `collection-plans/`, `protocol-drafts/` | Private cohort plans và nguồn policy/cohort đã ghim |
 | `archive/` | Dữ liệu lịch sử được lưu riêng theo các đợt dọn |
 
 Vị trí `processed/` của hai views bộ 5.000 là tên đã được công bố, không phải nhầm đường dẫn; không di chuyển/sửa manifest chỉ để đổi tên thư mục.
 
-Candidates/nhãn temporal bộ 1.000 nằm tại `artifacts/runs/p06-g2-validation-practice-v1/`; bộ 5.000 nằm tại `output/data-preparation/cf5000/p06-cf5000-validation-v1/`. Giữ các nguồn này vì freeze/runner còn tham chiếu.
+Candidates/nhãn temporal bộ 1.000 nằm tại `artifacts/runs/p06-g2-validation-practice-v1/`; bộ 5.000 nằm tại `output/preparation/cf5000/p06-cf5000-validation-v1/`. Giữ các nguồn này vì freeze/runner còn tham chiếu.
 
 ## Nhánh random A bổ trợ
 
-[Recipe random](../configs/experiments/cf1000-random-ac-v1/README.md) đã chạy hoàn tất trên bộ 1.000 ngày 21/11/2026. Chỉ dùng lịch sử trước 01/07/2025, giữ catalog temporal tại 01/05/2025, chia cặp AC cá nhân Contest + Practice theo từng user khoảng 70/15/15, split seed 42.
+[Recipe random](../configs/experiments/cf1000/random-ac/cf1000-random-ac-v1/README.md) đã chạy hoàn tất trên bộ 1.000 ngày 21/11/2026. Chỉ dùng lịch sử trước 01/07/2025, giữ catalog temporal tại 01/05/2025, chia cặp AC cá nhân Contest + Practice theo từng user khoảng 70/15/15, split seed 42.
 
 Mọi submission của một cặp holdout đều bị loại khỏi feature view. Failed-only pairs và các cặp ngoài catalog được giữ làm ngữ cảnh Train. Validation dùng Train; random Test refit Train + Validation với cùng cấu hình cố định. Có 967 user mang nhãn Validation và 982 user mang nhãn random Test. Đây là masked-pair completion, không phải first-AC Practice tương lai; random Test không mở hoặc thay Test temporal.
+
+[Bộ chia random5.000](../configs/experiments/cf5000/random-ac/cf5000-random-ac-v1/README.md) đã prepare/run Validation complete, tiếp nhận22/11/2026, cùng seed/cutoff/catalog và cấu hình random1.000. Train723.246/Validation155.843/Test154.238cặp được chia; 4.856user có nhãn Validation,144không nhãn. Mới đánh giá Validation, chưa refit85%/đánh giá random Test. Các con số dung lượng phía dưới là số đo21/11 trước khi thêm bộ chia random5.000, không phải tổng hiện tại của toàn bộ `data/`.
 
 ## Dung lượng tham khảo
 

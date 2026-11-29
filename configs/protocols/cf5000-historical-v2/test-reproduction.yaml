@@ -1,0 +1,7 @@
+audit_config:
+  path: configs/protocols/cf5000-historical-v2/test-audit.yaml
+  sha256: 476e552cd9b0e25ec606715c4b8feb1d1b80cd702441cbdbca311b279dbf85ae
+audit_manifest:
+  path: output/cf5000/temporal/test/cf5000-historical-v2-label-audit-v1/manifest.json
+  sha256: 6cea904064e403e4ac296afa71de343c64ab02d64162b54ab631348307712c5a
+output: output/cf5000/temporal/test/cf5000-historical-v2-top50-v1-reproduction

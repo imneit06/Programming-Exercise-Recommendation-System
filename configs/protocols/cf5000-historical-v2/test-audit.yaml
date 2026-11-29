@@ -1,0 +1,12 @@
+g3_lock:
+  path: configs/protocols/cf5000-historical-v2/g3-test-lock.yaml
+  sha256: 5022c5061f41d94abf3b20aa9332285e3ef36f9ce294d18973f3071500a06503
+validation_run:
+  path: configs/protocols/cf5000-historical-v2/validation-run.yaml
+  sha256: a4bbe4b5b07459619c2a926a29b12968d8c517a1da79414634c51dee8fb3a1e4
+validation_replay:
+  path: output/preparation/cf5000/cf5000-g3-validation-identity-replay-v1/manifest.json
+  sha256: 855180dcf0bd216414c81f56ccd748d4d65ee139ae0432ca65a9f5b315036553
+label_recipe:
+  path: configs/protocols/cf5000-historical-v2/test-labels.yaml
+  sha256: 29274940a3465ca2dac327a8d2891b0ee86fcc7b934c8ca9cc03dbe9604bf120

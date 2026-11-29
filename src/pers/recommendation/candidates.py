@@ -25,7 +25,7 @@ def load_as_of(path: Path, *, include_events=True) -> AsOfDataset:
 
 
 def _read_view(view, *, include_events=True):
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     if not isinstance(view, AsOfDataset):
         raise ValueError('candidates require AsOfDataset, never labels or unfiltered snapshot')
     directory = view.views['events'].parent
@@ -72,6 +72,7 @@ def build_candidates(as_of: AsOfDataset, user_id: str, filters: Mapping | None =
 def build_candidate_sets(as_of: AsOfDataset, user_ids):
     """Batch reads cutoff-only tables once; future histories are not accepted."""
     tables=_read_view(as_of,include_events=False)
+    catalog = _candidate_catalog(as_of, tables)
     with tempfile.TemporaryDirectory(prefix='pers-candidates-') as working,duckdb.connect(str(Path(working)/'history.duckdb')) as db:
         db.execute("SET memory_limit='512MB'")
         db.execute('SET threads=1')
@@ -82,10 +83,10 @@ def build_candidate_sets(as_of: AsOfDataset, user_ids):
         for user_id in user_ids:
             rows=db.execute('SELECT verdict,problem_id FROM history WHERE user_id=?',[user_id]).fetchall()
             events=[dict(user_id=user_id,verdict=verdict,problem_id=pid) for verdict,pid in rows]
-            yield _build_candidates(as_of,user_id,None,{**tables,'events':events})
+            yield _build_candidates(as_of,user_id,None,{'events':events},catalog=catalog)
 
 
-def _build_candidates(as_of,user_id,filters,tables):
+def _build_candidates(as_of,user_id,filters,tables,*,catalog=None):
     require_text(user_id,'user_id')
     filters={} if filters is None else dict(filters)
     if set(filters)-{'tags','rating_min','rating_max'}:
@@ -98,14 +99,40 @@ def _build_candidates(as_of,user_id,filters,tables):
         raise ValueError('rating bounds must be nonnegative integers')
     if lower is not None and upper is not None and lower>upper:
         raise ValueError('invalid rating range')
+    tag_filter = set(tags)
     events=[r for r in tables['events'] if r['user_id']==user_id]
     solved={r['problem_id'] for r in events if r['verdict']=='OK'}
     skipped={r['problem_id'] for r in events if r['verdict']=='SKIPPED'}
+    eligible, base_exclusions, base_counts = _candidate_catalog(as_of, tables) if catalog is None else catalog
+    counts = dict(base_counts)
+    exclusions = dict(base_exclusions)
+    candidates = []
+    for pid, problem in eligible.items():
+        if pid in solved:
+            counts['already_accepted'] += 1
+            exclusions[pid] = 'already_accepted_before_cutoff'
+        elif ((tag_filter and not tag_filter.intersection(problem['tags'] or []))
+                or (lower is not None and problem['rating'] < lower)
+                or (upper is not None and problem['rating'] > upper)):
+            counts['filtered'] += 1
+            exclusions[pid] = 'metadata_filter'
+        else:
+            candidates.append(pid)
+    ids = tuple(candidates)
+    sensitivity = tuple(pid for pid in ids if pid not in skipped) if skipped else ids
+    counts.update(user_candidates=len(ids),sensitivity_candidates=len(sensitivity))
+    identity=_sha(_json([as_of.view_id,user_id,ids,sensitivity,filters]).encode())
+    return CandidateSet(identity,user_id,as_of.view_id,as_of.snapshot_id,as_of.cutoff,
+                        ids,sensitivity,exclusions,counts)
+
+
+def _candidate_catalog(as_of, tables):
+    """Validate and partition the problem catalog once for the cutoff."""
     contests={r['contest_id']:r for r in tables['contests']}
     counts=dict(catalog=0,practice_confirmed=0,practice_unknown=0,practice_excluded=0,
                 missing_rating=0,global_candidates=0,already_accepted=0,filtered=0,
                 user_candidates=0,sensitivity_candidates=0)
-    candidates=[]
+    eligible={}
     exclusions={}
     seen=set()
     for problem in tables['problems']:
@@ -132,21 +159,7 @@ def _build_candidates(as_of,user_id,filters,tables):
             exclusions[pid]='missing_rating'
         else:
             counts['global_candidates']+=1
-            if pid in solved:
-                counts['already_accepted']+=1
-                exclusions[pid]='already_accepted_before_cutoff'
-            elif ((tags and not set(tags).intersection(problem['tags'] or []))
-                    or (lower is not None and problem['rating']<lower)
-                    or (upper is not None and problem['rating']>upper)):
-                counts['filtered']+=1
-                exclusions[pid]='metadata_filter'
-            else:
-                candidates.append(pid)
-    ids=tuple(sorted(candidates))
-    sensitivity=tuple(pid for pid in ids if pid not in skipped)
-    counts.update(user_candidates=len(ids),sensitivity_candidates=len(sensitivity))
+            eligible[pid]=problem
     if sum(counts['practice_'+s] for s in ('confirmed','unknown','excluded'))!=counts['catalog']:
         raise ValueError('Practice partition does not reconcile')
-    identity=_sha(_json([as_of.view_id,user_id,ids,sensitivity,filters]).encode())
-    return CandidateSet(identity,user_id,as_of.view_id,as_of.snapshot_id,as_of.cutoff,
-                        ids,sensitivity,exclusions,counts)
+    return dict(sorted(eligible.items())), exclusions, counts

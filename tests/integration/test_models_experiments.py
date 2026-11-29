@@ -837,9 +837,60 @@ def _strict_json(path):
     return json.loads(path.read_text(encoding='utf-8'), parse_constant=forbid)
 
 
+@pytest.mark.parametrize('include_ablations', [False, True])
+def test_g3_validation_replays_fixed_factors_and_reports_common_warm_subset(
+        multi_experiments, tmp_path, include_ablations):
+    from pathlib import Path
+
+    from pers.core.provenance import _digest
+    from pers.experiments.analysis.g3_validation import run
+    from pers.experiments.temporal.runner import run_validation
+
+    path, config, _, _ = multi_experiments
+    profile = yaml.safe_load(Path(config['profiles_config']['path']).read_text())
+    hybrid = path.with_name('g3-hybrid.yaml')
+    hybrid.write_text(yaml.safe_dump(dict(schema_version='0.1', challenge_band=profile['challenge_band'],
+        hybrid=dict(variant='hybrid', transform='minmax', tau=200, weights=[.8, .1, .1]))))
+    config.update(models=['content', 'bpr', 'hybrid'], relevances=['solved', 'attempted'],
+                  save_factors=True, hybrid_config=dict(path=str(hybrid), sha256=_digest(hybrid)))
+    path.write_text(yaml.safe_dump(config))
+    source = run_validation(path)
+    audit = path.with_name('g3-audit.yaml')
+    audit_config = dict(source_manifest=dict(path=str(source), sha256=_digest(source)),
+                        output=str(tmp_path/'output/g3-audit'))
+    if include_ablations:
+        audit_config['include_ablations'] = True
+    audit.write_text(yaml.safe_dump(audit_config))
+    manifest = _strict_json(run(audit))
+    assert manifest['stage'] == 'validation' and not manifest['test_labels_loaded']
+    assert manifest['new_training_runs'] == 0
+    report = _strict_json(tmp_path/'output/g3-audit/summary.json')
+    families = ['bpr', 'hybrid', 'cf_topics', 'cf_difficulty'] if include_ablations else ['bpr', 'hybrid']
+    assert set(report['runs']) == {f'{family}/seed-{seed}' for family in families for seed in config['seeds']}
+    if include_ablations:
+        assert report['ablation_weights']['cf_topics'] == pytest.approx([8/9, 1/9, 0])
+        assert report['ablation_weights']['cf_difficulty'] == pytest.approx([8/9, 0, 1/9])
+    for seed in config['seeds']:
+        bpr = report['runs'][f'bpr/seed-{seed}']['solved']
+        hybrid_run = report['runs'][f'hybrid/seed-{seed}']['solved']
+        assert bpr['warm_user_warm_item']['candidate_pairs'] == hybrid_run['warm_user_warm_item']['candidate_pairs']
+        assert bpr['warm_user_warm_item']['total_positives'] < bpr['all']['total_positives']
+        assert bpr['no_user_factor']['users_evaluated'] > 0
+        if include_ablations:
+            for family in ('cf_topics', 'cf_difficulty'):
+                row = report['runs'][f'{family}/seed-{seed}']
+                for truth in ('solved', 'attempted'):
+                    for group in ('all', 'warm_user_warm_item'):
+                        expected = report['runs'][f'bpr/seed-{seed}'][truth][group]
+                        assert row[truth][group]['candidate_pairs'] == expected['candidate_pairs']
+                        assert row[truth][group]['total_positives'] == expected['total_positives']
+    with pytest.raises(ValueError, match='must be new'):
+        run(audit)
+
+
 def test_relocated_run_cannot_be_recreated_at_old_path(experiments, monkeypatch):
     import json
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     path, config, _, _ = experiments
     root = path.parents[1]
     config['output_root'] = 'artifacts/runs'
@@ -853,7 +904,7 @@ def test_relocated_run_cannot_be_recreated_at_old_path(experiments, monkeypatch)
 
 
 def test_corrupt_saved_factors_block_labels_and_publication(experiments, monkeypatch):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     import pers.evaluation.run_inputs as inputs
     path, config, _, _ = experiments
     config.update(models=['bpr'], save_factors=True)
@@ -876,7 +927,7 @@ def test_corrupt_saved_factors_block_labels_and_publication(experiments, monkeyp
 
 @pytest.mark.parametrize('value', ['yes', 1, None])
 def test_save_factors_requires_boolean(experiments, value):
-    from pers.experiments import _load_experiments
+    from pers.experiments.temporal.runner import _load_experiments
     path, config, _, _ = experiments
     config['save_factors'] = value
     path.write_text(yaml.safe_dump(config), encoding='utf-8')
@@ -887,9 +938,9 @@ def test_save_factors_requires_boolean(experiments, value):
 def test_bpr_only_saves_reusable_factors_before_labels(experiments, monkeypatch):
     import json
     import numpy as np
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     import pers.evaluation.run_inputs as inputs
-    from pers.bpr_selection import _reuse_bundle
+    from pers.experiments.selection.bpr import _reuse_bundle
     from pers.data.run_inputs import load_validation_features
     path, config, _, _ = experiments
     config.update(models=['bpr'], relevances=['solved', 'attempted'], save_factors=True)
@@ -940,7 +991,7 @@ def test_bpr_only_saves_reusable_factors_before_labels(experiments, monkeypatch)
 
 def test_two_baselines_dual_report_never_trains_bpr(experiments, monkeypatch):
     import json
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     import pers.evaluation.run_inputs as inputs
     path, config, _, _ = experiments
     config.update(models=['popularity', 'content'], relevances=['solved', 'attempted'])
@@ -987,10 +1038,11 @@ def test_two_baselines_dual_report_never_trains_bpr(experiments, monkeypatch):
         assert _sha(target.parent/name) == digest
 
 
-def test_four_methods_retrain_bpr_once_per_seed_and_share_raw_factors_with_hybrid(experiments,monkeypatch):
+@pytest.mark.parametrize('include_ablations', [False, True])
+def test_four_methods_retrain_bpr_once_per_seed_and_share_raw_factors_with_hybrid(experiments,monkeypatch,include_ablations):
     import json
     from pathlib import Path
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     import pers.evaluation.run_inputs as inputs
     path,config,_,_=experiments
     profile=yaml.safe_load(Path(config['profiles_config']['path']).read_text())
@@ -999,6 +1051,12 @@ def test_four_methods_retrain_bpr_once_per_seed_and_share_raw_factors_with_hybri
         hybrid=dict(variant='hybrid',transform='minmax',tau=200,weights=[.8,.1,.1]))))
     config.update(models=['popularity','content','bpr','hybrid'],relevances=['solved','attempted'],
         save_factors=True,hybrid_config=dict(path=str(hybrid_path),sha256=_sha(hybrid_path)))
+    families = {'popularity', 'content', 'bpr', 'hybrid'}
+    expected_runs = 8
+    if include_ablations:
+        config.update(include_ablations=True, exploratory_top50=True)
+        families.update(('cf_topics', 'cf_difficulty'))
+        expected_runs += 6
     path.write_text(yaml.safe_dump(config))
     fits=[]; ranked=[]; raw={}; factors_seen=[]
     original_train=module.train_bpr
@@ -1017,26 +1075,37 @@ def test_four_methods_retrain_bpr_once_per_seed_and_share_raw_factors_with_hybri
         assert result.scorer.cf.user_factors is bundle.scorer.user_factors
         factors_seen.append(bundle.artifacts['seed'])
         return result
-    original_score=module.recommend_many
-    def score(requests,bundle,*args):
+    from pers.recommendation import service
+    original_score=service.rank_offline if include_ablations else module.recommend_many
+    def score(requests,bundle,*args,**kwargs):
+        if include_ablations:
+            requests, bundle = bundle, requests
         ranked.append(bundle.family)
         if bundle.family=='bpr':
             assert bundle.scorer.fallback is not None
             assert bundle.scorer.user_factors is raw[bundle.artifacts['seed']].scorer.user_factors
-        return original_score(requests,bundle,*args)
+        if bundle.family in ('cf_topics', 'cf_difficulty'):
+            seed = bundle.artifacts['cf_parameters']['seed']
+            assert bundle.scorer.cf is raw[seed].scorer
+        if include_ablations:
+            return original_score(bundle, requests, *args, **kwargs)
+        return original_score(requests, bundle, *args, **kwargs)
     original_labels=inputs.load_validation_labels
     def labels(*args,**kwargs):
         assert fits==config['seeds']==factors_seen
-        assert len(ranked)==8
+        assert len(ranked)==expected_runs
         return original_labels(*args,**kwargs)
     monkeypatch.setattr(module,'train_bpr',fit)
     monkeypatch.setattr(module,'train_hybrid',hybrid,raising=False)
-    monkeypatch.setattr(module,'recommend_many',score)
+    if include_ablations:
+        monkeypatch.setattr(service, 'rank_offline', score)
+    else:
+        monkeypatch.setattr(module,'recommend_many',score)
     monkeypatch.setattr(inputs,'load_validation_labels',labels)
     result=module.run_validation(path)
     manifest=json.loads(result.read_text())
-    assert len(manifest['models'])==8
-    assert {r['model'] for r in manifest['models']}=={'popularity','content','bpr','hybrid'}
+    assert len(manifest['models'])==expected_runs
+    assert {r['model'] for r in manifest['models']}==families
     assert manifest['test_labels_loaded'] is False
     for model in manifest['models']:
         for truth in ('solved','attempted'):
@@ -1045,13 +1114,18 @@ def test_four_methods_retrain_bpr_once_per_seed_and_share_raw_factors_with_hybri
                 'macro_hit_rate','macro_mrr','macro_band_ratio','gap_mean','gap_quantiles'))
     assert len(list(result.parent.glob('seed-*-factors.npz')))==3
     summary=json.loads((result.parent/'summary.json').read_text())
-    assert set(summary)=={'popularity','content','bpr','hybrid'}
+    assert set(summary)==families
+    if include_ablations:
+        assert manifest['exploratory_ks'] == [10, 20, 50]
+        top_k = json.loads((result.parent/'top-k-summary.json').read_text())
+        assert set(top_k) == {'solved', 'attempted'}
+        assert all(set(rows) == families for rows in top_k.values())
     assert 'MRR@10' in (result.parent/'report.md').read_text(encoding='utf-8')
     for name,digest in manifest['outputs'].items():assert _sha(result.parent/name)==digest
 
 
 def test_hybrid_band_mismatch_stops_before_training(experiments,monkeypatch):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     path,config,_,_=experiments
     hybrid=path.parent/'hybrid.yaml'
     hybrid.write_text(yaml.safe_dump(dict(schema_version='0.1',challenge_band=dict(delta_low=0,delta_high=99999),
@@ -1068,7 +1142,7 @@ def test_hybrid_band_mismatch_stops_before_training(experiments,monkeypatch):
 @pytest.mark.parametrize('field,value', [('models', []), ('models', ['oops']),
     ('models', ['content', 'content']), ('relevances', ['test']), ('relevances', ['attempted'])])
 def test_baseline_selection_rejects_invalid_scope(experiments, field, value):
-    from pers.experiments import _load_experiments
+    from pers.experiments.temporal.runner import _load_experiments
     path, config, _, _ = experiments
     config[field] = value
     path.write_text(yaml.safe_dump(config), encoding='utf-8')
@@ -1076,8 +1150,38 @@ def test_baseline_selection_rejects_invalid_scope(experiments, field, value):
         _load_experiments(path)
 
 
+@pytest.mark.parametrize('limit', [20, 50])
+def test_exploratory_top_k_publishes_same_prefix_and_separate_metrics(experiments, limit):
+    import gzip
+    import json
+
+    from pers.experiments.temporal.runner import run_validation
+
+    path, _, write, _ = experiments
+    write(models=['popularity'], relevances=['solved', 'attempted'], **{f'exploratory_top{limit}': True})
+    manifest_path = run_validation(path)
+    manifest = _strict_json(manifest_path)
+    assert manifest['k'] == 10 and manifest['exploratory_ks'] == ([10, 20, 50] if limit == 50 else [10, 20])
+    assert manifest['test_labels_loaded'] is False
+    folder = manifest_path.parent
+    top10 = _strict_json(folder/'rankings.json')['popularity']
+    if limit == 50:
+        rankings_name, report_name = 'rankings-top50.json.gz', 'top-k'
+        with gzip.open(folder/rankings_name, 'rt', encoding='utf-8') as stream:
+            extended = json.load(stream)['popularity']
+    else:
+        rankings_name, report_name = 'rankings-top20.json', 'top20'
+        extended = _strict_json(folder/rankings_name)['popularity']
+    assert top10 == [dict(row, items=row['items'][:10]) for row in extended]
+    comparison = _strict_json(folder/f'{report_name}-summary.json')
+    assert set(comparison) == {'solved', 'attempted'}
+    assert comparison['solved']['popularity']['per_seed_top20'][0]['k'] == 20
+    assert comparison['attempted']['popularity'][f'per_seed_top{limit}'][0]['k'] == limit
+    assert {rankings_name, f'{report_name}-summary.json', f'{report_name}-report.md'} <= set(manifest['outputs'])
+
+
 def test_validation_run_writes_manifest_and_per_user_files(experiments, tmp_path):
-    from pers.experiments import run_validation
+    from pers.experiments.temporal.runner import run_validation
     path, config, _, paths = experiments
     manifest_path = run_validation(path)
     assert manifest_path == tmp_path / 'out' / 'runs' / 'fixture-run' / 'manifest.json'
@@ -1106,7 +1210,7 @@ def test_validation_run_writes_manifest_and_per_user_files(experiments, tmp_path
 
 
 def test_manifest_records_fallback_statistics_timings_and_bundle_summaries(experiments):
-    from pers.experiments import run_validation
+    from pers.experiments.temporal.runner import run_validation
     manifest = _strict_json(run_validation(experiments[0]))
     for model in manifest['models']:
         fallback = model['fallback']
@@ -1125,14 +1229,14 @@ def test_manifest_records_fallback_statistics_timings_and_bundle_summaries(exper
 
 def test_peak_memory_is_a_positive_integer_on_windows_and_none_elsewhere():
     import sys
-    from pers.experiments import _peak_working_set
+    from pers.experiments.common import _peak_working_set
     value = _peak_working_set()
     assert (isinstance(value, int) and value > 0) if sys.platform == 'win32' else value is None
 
 
 def test_fallback_statistics_count_returned_sources():
     from pers.core.contracts import RankedItem, RankedList
-    from pers.experiments import _fallback_stats
+    from pers.experiments.common import _fallback_stats
 
     def items(*sources):
         return tuple(RankedItem(f'1/{i}', 1.0, source, None, ()) for i, source in enumerate(sources))
@@ -1147,7 +1251,7 @@ def test_fallback_statistics_count_returned_sources():
 
 def test_runner_trains_and_ranks_before_any_label_file_is_opened(experiments, validation_run, monkeypatch):
     from pathlib import Path
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     labels_root = Path(validation_run[2][4]['validation_manifest']['path']).parent / 'labels'
     events = []
     original = Path.open
@@ -1177,7 +1281,7 @@ def test_runner_trains_and_ranks_before_any_label_file_is_opened(experiments, va
 @pytest.mark.parametrize('target', ['experiments_config', 'profiles_config', 'content_config', 'bpr_config'])
 def test_config_changed_during_ranking_blocks_before_labels_load(experiments, validation_run, monkeypatch, target, tmp_path):
     from pathlib import Path
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     path, _, _, paths = experiments
     changed = path if target == 'experiments_config' else paths[target]
     labels_root = Path(validation_run[2][4]['validation_manifest']['path']).parent / 'labels'
@@ -1207,7 +1311,7 @@ def test_config_changed_during_ranking_blocks_before_labels_load(experiments, va
 
 
 def test_profiles_config_changed_during_evaluation_fails_the_run(experiments, monkeypatch, tmp_path):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     path, _, _, paths = experiments
     original, calls = module.evaluate, []
 
@@ -1228,7 +1332,7 @@ def test_profiles_config_changed_during_evaluation_fails_the_run(experiments, mo
 
 def test_manifest_is_written_last_so_a_failed_write_never_looks_complete(experiments, monkeypatch, tmp_path):
     from pathlib import Path
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     original = Path.open
 
     def fail_on_manifest(p, mode='r', *args, **kwargs):
@@ -1245,7 +1349,7 @@ def test_manifest_is_written_last_so_a_failed_write_never_looks_complete(experim
 
 @pytest.mark.parametrize('name', ['profiles_config', 'content_config', 'bpr_config'])
 def test_wrong_pinned_checksum_blocks_before_training(experiments, monkeypatch, name):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     path, config, write, _ = experiments
     write(**{name: dict(config[name], sha256='0' * 64)})
     monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('reached the guarded runner'))
@@ -1254,7 +1358,7 @@ def test_wrong_pinned_checksum_blocks_before_training(experiments, monkeypatch, 
 
 
 def test_profiles_and_content_challenge_bands_must_be_equal(experiments, tmp_path, monkeypatch):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     path, config, write, _ = experiments
     other = content_config(tmp_path, name='content-other-band.yaml', challenge_band=dict(delta_low=-100, delta_high=250))
     write(content_config=dict(path=str(other), sha256=_sha(other)))
@@ -1264,7 +1368,7 @@ def test_profiles_and_content_challenge_bands_must_be_equal(experiments, tmp_pat
 
 
 def test_an_existing_run_folder_is_never_overwritten(experiments):
-    from pers.experiments import run_validation
+    from pers.experiments.temporal.runner import run_validation
     manifest = run_validation(experiments[0])
     before = {file.name: file.read_bytes() for file in manifest.parent.iterdir()}
     with pytest.raises(ValueError, match='already exists'):
@@ -1274,7 +1378,7 @@ def test_an_existing_run_folder_is_never_overwritten(experiments):
 
 @pytest.mark.parametrize('absolute', [False, True])
 def test_validation_output_must_stay_inside_workspace(experiments, tmp_path, monkeypatch, absolute):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     path, _, write, _ = experiments
     outside = tmp_path.parent / (tmp_path.name + '-outside')
     write(output_root=str(outside) if absolute else '../' + outside.name)
@@ -1286,7 +1390,7 @@ def test_validation_output_must_stay_inside_workspace(experiments, tmp_path, mon
 
 @pytest.mark.parametrize('seeds', [[1, 2], [1, 1, 2], [True, 2, 3], [1, 2, -3], [1, 2, '3'], [1.0, 2, 3], 'abc', None])
 def test_seeds_must_be_three_distinct_non_negative_integers(experiments, monkeypatch, seeds):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     path, _, write, _ = experiments
     write(seeds=seeds)
     monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('reached the guarded runner'))
@@ -1298,7 +1402,7 @@ def test_seeds_must_be_three_distinct_non_negative_integers(experiments, monkeyp
                                     dict(extra_key=1), dict(profiles_config=dict(path='x.yaml')),
                                     dict(bpr_config=dict(path='x.yaml', sha256='not-a-hash'))])
 def test_experiments_config_fails_closed(experiments, monkeypatch, change):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     path, _, write, _ = experiments
     write(**change)
     monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('reached the guarded runner'))
@@ -1307,7 +1411,7 @@ def test_experiments_config_fails_closed(experiments, monkeypatch, change):
 
 
 def test_experiments_config_requires_every_key(experiments, monkeypatch):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     path, config, _, _ = experiments
     config.pop('seeds')
     _write_yaml(path, config)
@@ -1318,7 +1422,7 @@ def test_experiments_config_requires_every_key(experiments, monkeypatch):
 
 def test_profiles_must_match_their_user_and_the_as_of_cutoff():
     from types import SimpleNamespace
-    from pers.experiments import _check_profiles
+    from pers.experiments.temporal.runner import _check_profiles
     as_of = SimpleNamespace(cutoff=CUTOFF)
     _check_profiles({'u1': content_profile('u1')}, as_of)
     with pytest.raises(ValueError, match='profile'):
@@ -1328,9 +1432,9 @@ def test_profiles_must_match_their_user_and_the_as_of_cutoff():
 
 
 def test_committed_pending_template_is_refused_before_any_run(project_root, monkeypatch):
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
     monkeypatch.setattr(module, 'execute_validation', lambda *a: pytest.fail('template reached the guarded runner'))
-    template = project_root / 'configs' / 'experiments.yaml'
+    template = project_root / 'configs' / 'templates' / 'experiments.yaml'
     data = yaml.safe_load(template.read_text(encoding='utf-8'))
     assert data['schema_version'] == '0.1' and data['pending_user_approval']
     assert not {'profiles_config', 'content_config', 'bpr_config', 'seeds', 'run_id'} & set(data)  # nothing resolved
@@ -1345,7 +1449,7 @@ def test_committed_pending_template_is_refused_before_any_run(project_root, monk
 # candidate. Dave has a profile (topic preferences from a WRONG_ANSWER) but no factor -> Content fallback.
 
 def test_manifest_counts_candidates_labels_and_fallbacks_for_a_multi_user_cohort(multi_experiments, multi_validation_run):
-    from pers.experiments import run_validation
+    from pers.experiments.temporal.runner import run_validation
     users = multi_validation_run[1]
     alice, bob, carol, dave = (users[name] for name in ('Alice', 'Bob', 'Carol', 'Dave'))
     manifest_path = run_validation(multi_experiments[0])
@@ -1393,7 +1497,7 @@ def test_manifest_counts_candidates_labels_and_fallbacks_for_a_multi_user_cohort
 
 
 def test_candidate_summary_handles_empty_cohort_and_empty_candidate_sets():
-    from pers.experiments import _candidate_summary
+    from pers.experiments.common import _candidate_summary
     assert _candidate_summary({}) == {'users_total': 0, 'users_with_empty_candidate_set': 0, 'total': 0,
                                       'min': None, 'median': None, 'max': None}
     assert _candidate_summary({'a': 0, 'b': 3, 'c': 5}) == {'users_total': 3, 'users_with_empty_candidate_set': 1,
@@ -1401,7 +1505,7 @@ def test_candidate_summary_handles_empty_cohort_and_empty_candidate_sets():
 
 
 def test_per_user_rows_carry_fallback_flags_and_ranked_score_sources(multi_experiments, multi_validation_run):
-    from pers.experiments import run_validation
+    from pers.experiments.temporal.runner import run_validation
     users = multi_validation_run[1]
     alice, bob, carol, dave = (users[name] for name in ('Alice', 'Bob', 'Carol', 'Dave'))
     manifest_path = run_validation(multi_experiments[0])
@@ -1432,12 +1536,12 @@ def test_per_user_rows_carry_fallback_flags_and_ranked_score_sources(multi_exper
 
 def test_environment_lookup_failure_fails_before_any_trainer_or_the_guarded_runner(experiments, monkeypatch):
     from importlib import metadata
-    import pers.experiments as module
+    import pers.experiments.temporal.runner as module
 
     def missing(name):
         raise metadata.PackageNotFoundError(name)
 
-    monkeypatch.setattr(module.metadata, 'version', missing)
+    monkeypatch.setattr(metadata, 'version', missing)
     for name in ('train_popularity', 'train_content', 'train_bpr', 'execute_validation'):
         monkeypatch.setattr(module, name, lambda *a, **k: pytest.fail('reached heavy work after a failed environment lookup'))
     with pytest.raises(metadata.PackageNotFoundError):
@@ -1448,8 +1552,8 @@ def test_bpr_diagnostics_reproduces_and_persists_before_labels(multi_experiments
     import json
     import numpy as np
     from pathlib import Path
-    from pers.experiments import run_validation
-    from pers.bpr_diagnostics import run_diagnostics
+    from pers.experiments.temporal.runner import run_validation
+    from pers.experiments.analysis.bpr_diagnostics import run_diagnostics
     import pers.evaluation.run_inputs as label_module
 
     path, config, _, _ = multi_experiments
@@ -1521,7 +1625,7 @@ def test_bpr_diagnostics_reproduces_and_persists_before_labels(multi_experiments
 
 
 def test_bpr_diagnostics_rejects_bad_reference_before_training(tmp_path, monkeypatch):
-    import pers.bpr_diagnostics as module
+    import pers.experiments.analysis.bpr_diagnostics as module
     reference = tmp_path / 'source.json'
     reference.write_text('{}', encoding='utf-8')
     path = _write_yaml(tmp_path / 'bad.yaml', dict(schema_version='0.1',
@@ -1536,10 +1640,10 @@ def test_bpr_grid_reuses_one_point_without_early_labels(multi_experiments, tmp_p
     from pathlib import Path
     import gzip
     import numpy as np
-    import pers.bpr_selection as module
+    import pers.experiments.selection.bpr as module
     import pers.evaluation.run_inputs as label_module
-    from pers.experiments import run_validation
-    from pers.bpr_diagnostics import run_diagnostics
+    from pers.experiments.temporal.runner import run_validation
+    from pers.experiments.analysis.bpr_diagnostics import run_diagnostics
 
     path, config, _, _ = multi_experiments
     baseline = run_validation(path)
@@ -1616,7 +1720,7 @@ def test_bpr_grid_reuses_one_point_without_early_labels(multi_experiments, tmp_p
 
 
 def test_bpr_grid_bad_pins_stop_before_features(tmp_path, monkeypatch):
-    import pers.bpr_selection as module
+    import pers.experiments.selection.bpr as module
     p = tmp_path/'ref.yaml'
     p.write_text('{}', encoding='utf-8')
     config = _write_yaml(tmp_path/'selection.yaml', dict(schema_version='0.1', grid_id=module.GRID_ID,

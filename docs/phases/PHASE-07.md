@@ -31,7 +31,7 @@
 - [ ] Viết/chạy `test_incompatible_bundle_is_rejected`, `test_api_and_offline_ranking_match` và `test_requests_never_call_codeforces_or_train`: checksums/mappings lệch không nạp; cùng request/input cho cùng danh sách; không crawl/retrain/live sync trong request.
 - [ ] Hiện thực FastAPI adapter read-only gọi shared recommendation, request k trong 1–10, tags/rating filters; invalid request 422, bundle chưa sẵn sàng/không tương thích 503. Endpoint không nhận đường dẫn file/cutoff tùy ý.
 - [ ] Viết/chạy `test_unknown_handle_returns_offline_domain_state` và `test_generic_fallback_never_claims_accepted_filtering`: handle ngoài dataset trả unavailable hoặc generic đúng mode, không 404 để nói không tồn tại, không giả lập năng lực/lịch sử.
-- [ ] Kiểm chứng bằng `python -m pytest tests/integration/test_demo_api.py -q`, `python -m pers.cli package-demo --config configs/experiments.yaml` và `python -m pers.cli serve-demo --bundle artifacts/demo/prepared`; manifest chỉ được công bố khi bundle hợp lệ.
+- [ ] Kiểm chứng bằng `python -m pytest tests/integration/test_demo_api.py -q`, `python -m pers.cli package-demo --config configs/templates/experiments.yaml` và `python -m pers.cli serve-demo --bundle artifacts/demo/prepared`; manifest chỉ được công bố khi bundle hợp lệ.
 
 **Đầu ra:** bundle có thể mang sang demo và hai endpoint hoạt động cục bộ; chưa nghiệm thu giao diện cho đến P12.
 

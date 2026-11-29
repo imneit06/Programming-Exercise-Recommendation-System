@@ -1,0 +1,34 @@
+schema_version: '0.1'
+run_config: configs/protocols/cf5000-historical-v1/validation-run.yaml
+profiles_config:
+  path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/profiles.yaml
+  sha256: 3b980a6a519c8de3b15e54a962c3a5f098396dab974e72b0ad4a5aa39d93c7ce
+content_config:
+  path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/content.yaml
+  sha256: abefc2b2205576d51eda91ae893155730867ffc3a53564d56c8392f7afd3f9f5
+bpr_config:
+  path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/bpr.yaml
+  sha256: 4e1951c3ed5d2213912738e82b0d59b733087c6e4af940f05ecd8ca9bcaf4db7
+hybrid_config:
+  path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/hybrid.yaml
+  sha256: d8105dfdc5fc81a717cc658ce98ab5e9d09554b6563865eb384c152f5c1fb8d2
+seeds:
+- 0
+- 1
+- 2
+models:
+- popularity
+- content
+- bpr
+- hybrid
+- itemknn
+- als
+relevances:
+- solved
+save_factors: true
+run_id: cf5000-random-top50-v1
+output_root: output/benchmarks/random/cf5000
+additional_cf_config:
+  path: configs/experiments/cf1000/temporal/cf1000-itemknn-als-v1/models.yaml
+  sha256: c9cb23c5d231b02d16ab5bcbc274228984c7181e1d7aec3e5a040d9d28c9b4e4
+exploratory_top20: true

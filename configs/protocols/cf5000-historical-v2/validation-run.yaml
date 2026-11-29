@@ -1,0 +1,6 @@
+schema_version: '0.1'
+stage: validation
+protocol_path: configs/protocols/cf5000-historical-v2/protocol.yaml
+frozen_manifest:
+  path: data/frozen/cf5000-historical-v2/manifest.json
+  sha256: dc7623be884382b1aab4d3c6bb459eab24964d8bdd1e0b05d4250819b7f469f2

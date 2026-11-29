@@ -1,0 +1,8 @@
+schema_version: '0.1'
+cohort:
+  path: data/frozen/cf1000-historical-v1/cohort.json
+  sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+label_policy:
+  path: configs/experiments/cf1000/temporal/cf1000-march-coverage-v1/label-policy.yaml
+  sha256: 7bde92e0d3247ae3ef3fb53d3e6114d58f1b048b48a9927f2522dcf4807ee68d
+output: output/cf1000/temporal/validation/analyses/p09-cf1000-march-coverage-v1

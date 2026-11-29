@@ -1,0 +1,6 @@
+source_manifest:
+  path: output/cf5000/temporal/validation/runs/cf5000-historical-v2-six-methods-top50-v1/manifest.json
+  sha256: e87ac1b7e79854bdab6a61bc44381cd949fe61df3cda18c890f30294b647ad2a
+output: output/cf5000/temporal/validation/analyses/cf5000-historical-v2-ablations-top50-v1
+include_ablations: true
+exploratory_top50: true

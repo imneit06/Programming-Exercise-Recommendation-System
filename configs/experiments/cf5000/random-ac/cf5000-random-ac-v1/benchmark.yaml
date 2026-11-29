@@ -1,0 +1,23 @@
+schema_version: '0.1'
+dataset_id: cf5000-random-ac-v1
+dataset_root: data/benchmarks/random/cf5000-ac-pair-v1
+split_seed: 42
+stages:
+- validation
+frozen_manifest:
+  path: data/frozen/cf5000-historical-v1/manifest.json
+  sha256: 627a04fa8a8c7fce4f47aaa5d987fdce0a257f4cec61b97f96e8caccf90fd9c2
+history_manifest:
+  path: data/processed/p06-cf5000-test-cutoff-asof-v1/manifest.json
+  sha256: 937681c2df8a63cd09a83607b3d2c097fed04f28b1f3135a0ab8ed990d5b0a65
+catalog_manifest:
+  path: data/processed/p06-cf5000-train-asof-v1/manifest.json
+  sha256: f009deb2b26c72fdd06c2a40d4c2ec40f650f44297c0c88cae74851e09acbf42
+cohort:
+  path: data/frozen/cf5000-historical-v1/cohort.json
+  sha256: 8ebbc5ffb008f049d9f58845953e4fa785ebebf343a9fef27e601281e1223e3b
+experiments_config:
+  path: configs/experiments/cf5000-random-ac-v1/models.yaml
+  sha256: 603f3d82615304f54fe59371723c89d1f1704fc7e416dd347ff0543384345284
+output_root: output/benchmarks/random/cf5000
+run_id: cf5000-random-ac-v1

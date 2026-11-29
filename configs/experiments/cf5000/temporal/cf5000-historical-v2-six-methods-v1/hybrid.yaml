@@ -1,0 +1,12 @@
+schema_version: '0.1'
+challenge_band:
+  delta_low: 0
+  delta_high: 200
+hybrid:
+  variant: hybrid
+  transform: minmax
+  tau: 200
+  weights:
+  - 0.8
+  - 0.1
+  - 0.1

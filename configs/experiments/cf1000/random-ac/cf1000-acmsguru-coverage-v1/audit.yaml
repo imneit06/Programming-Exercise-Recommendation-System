@@ -1,0 +1,8 @@
+schema_version: '0.1'
+random_manifest:
+  path: data/benchmarks/random/cf1000-ac-pair-v1/manifest.json
+  sha256: be7053e2abc461124b6cdfc56e933e310f278b5acccfa91132265fb6e48e603f
+normalized_manifest:
+  path: data/processed/p06-external1000-normalized-v1/manifest.json
+  sha256: 5a93a52bb07344de6513b34bc923eb70b60dfafdc56362b4e2ab688829e2b48d
+output: output/cf1000/random-ac/validation/cf1000-acmsguru-coverage-v1

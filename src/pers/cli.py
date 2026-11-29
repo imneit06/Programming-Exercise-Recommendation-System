@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Validation feature context: {context.context_id}; users={len(context.user_ids)}; no models or labels loaded")
         return 0
     if args.command == "validate":
-        from pers.experiments import run_validation
+        from pers.experiments.temporal.runner import run_validation
 
         try:
             manifest = run_validation(args.config)

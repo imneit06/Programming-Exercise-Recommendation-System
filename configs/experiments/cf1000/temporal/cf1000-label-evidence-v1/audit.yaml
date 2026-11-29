@@ -1,0 +1,14 @@
+schema_version: '0.1'
+run_id: p09-temporal-label-evidence-v1
+output_root: output/validation/cf1000/analyses
+run_config:
+  path: configs/protocols/cf1000-historical-v1/validation-run.yaml
+  sha256: a301b709e0ae331553bba5db2db59a68092e02198bcaa19f1fe0e1de8bb3c5be
+label_policy:
+  path: configs/preparation/cf1000/external1000-v1/validation.yaml
+  sha256: 66ef1bb0ec35ef7e8404921405e147197a67142fffe3073af7a80cb5f880e7d0
+funnel_manifest:
+  path: output/validation/cf1000/analyses/p09-temporal-label-funnel-v1/manifest.json
+  sha256: 41e5758953626cd5f3d19a17b9fbcc31225e2f2c1572978443da56b48d02d789
+expected_freeze_id: cf1000-historical-v1
+expected_users: 1000

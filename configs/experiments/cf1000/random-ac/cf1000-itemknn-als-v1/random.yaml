@@ -1,0 +1,11 @@
+schema_version: '0.1'
+dataset_root: data/benchmarks/random/cf1000-ac-pair-v1
+dataset_sha256: be7053e2abc461124b6cdfc56e933e310f278b5acccfa91132265fb6e48e603f
+experiments_config:
+  path: configs/experiments/cf1000-itemknn-als-v1/experiments.yaml
+  sha256: 7217b6243dd1e27d30d5801c3cd9d29db57bacdd8b9e10492d926e5e1e6a9b92
+stages:
+- validation
+post_test_development: true
+run_id: cf1000-itemknn-als-random-v1
+output_root: output/benchmarks/random/cf1000

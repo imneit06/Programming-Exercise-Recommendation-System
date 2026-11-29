@@ -1,0 +1,7 @@
+schema_version: '0.1'
+policy_id: temporal-evidence-v1
+as_of_manifest: data/splits/p06-g2-test-cutoff-asof-v1/manifest.json
+normalized_manifest: data/processed/p06-external1000-normalized-v1/manifest.json
+window_end: '2025-11-01T00:00:00Z'
+output_root: output/cf1000/temporal/test
+run_id: cf1000-historical-v2-label-audit-v1

@@ -56,23 +56,51 @@ def _score(value):
     return score, source
 
 
-def _rank(request, bundle, candidate_set, as_of, catalog) -> RecommendationResult:
+def _rank_items(bundle, candidate_set, catalog, k):
     ids = list(candidate_set.problem_ids)
+    scores = bundle.scorer.score(candidate_set.user_id, ids) if ids else {}
+    if set(scores) != set(ids):
+        raise ValueError('scorer must return exactly one entry per candidate ID')
+    return _items_from_scores({pid: _score(value) for pid, value in scores.items()}, catalog, k)
+
+
+def _items_from_scores(scored, catalog, k):
     items = []
-    if ids:
-        scores = bundle.scorer.score(request.user_id, ids)
-        if set(scores) != set(ids):
-            raise ValueError('scorer must return exactly one entry per candidate ID')
-        scored = {problem_id: _score(value) for problem_id, value in scores.items()}
-        order = sorted(ids, key=lambda p: (scored[p][0] is None, -(scored[p][0] or 0.0), p))
-        for problem_id in order[:request.k]:
-            score, source = scored[problem_id]
-            problem = catalog.get(problem_id) or {}
-            items.append(RankedItem(problem_id, score, source, problem.get('rating'),
-                                    tuple(dict.fromkeys(problem.get('tags') or ()))))
+    order = sorted(scored, key=lambda p: (scored[p][0] is None, -(scored[p][0] or 0.0), p))
+    for problem_id in order[:k]:
+        score, source = scored[problem_id]
+        problem = catalog.get(problem_id) or {}
+        items.append(RankedItem(problem_id, score, source, problem.get('rating'),
+                                tuple(dict.fromkeys(problem.get('tags') or ()))))
+    return tuple(items)
+
+
+def rank_offline_top20(bundle: ModelBundle, as_of: AsOfDataset, candidate_sets) -> list[RankedList]:
+    return rank_offline(bundle, as_of, candidate_sets, k=20)
+
+
+def rank_offline(bundle: ModelBundle, as_of: AsOfDataset, candidate_sets, *, k: int) -> list[RankedList]:
+    """Score the full candidate sets once for an offline comparison."""
+    if type(k) is not int or k not in (20, 50):
+        raise ValueError('offline extended ranking supports k=20 or k=50')
+    context = as_of.view_id, as_of.snapshot_id, as_of.cutoff
+    if (bundle.view_id, bundle.snapshot_id, bundle.cutoff) != context:
+        raise ValueError('model bundle was not built on this as-of view')
+    catalog = {row['problem_id']: row for row in _read_view(as_of, include_events=False)['problems']}
+    rankings = []
+    for candidate in candidate_sets:
+        if (candidate.view_id, candidate.snapshot_id, candidate.cutoff) != context:
+            raise ValueError('candidate set does not match the as-of view')
+        rankings.append(RankedList(candidate.user_id, candidate.candidate_set_id,
+                                   _rank_items(bundle, candidate, catalog, k)))
+    return rankings
+
+
+def _rank(request, bundle, candidate_set, as_of, catalog) -> RecommendationResult:
+    items = _rank_items(bundle, candidate_set, catalog, request.k)
     flags = {item.score_source for item in items} - {bundle.primary_source}
     if any(item.score is None for item in items):
         flags.add('missing_score')
     return RecommendationResult('ok' if items else 'empty', 'personalized',
-                                RankedList(request.user_id, candidate_set.candidate_set_id, tuple(items)),
-                                len(ids), len(items), bundle.model_id, as_of.cutoff, tuple(sorted(flags)))
+                                RankedList(request.user_id, candidate_set.candidate_set_id, items),
+                                len(candidate_set.problem_ids), len(items), bundle.model_id, as_of.cutoff, tuple(sorted(flags)))

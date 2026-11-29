@@ -1,0 +1,5 @@
+source_manifest:
+  path: output/cf1000/temporal/validation/runs/cf1000-historical-v2-six-methods-v1/manifest.json
+  sha256: 46d5963e2b0af4bcb15452993d108d980653dae2aeab49bfe0879ac9f09887c2
+output: output/cf1000/temporal/validation/analyses/cf1000-g3-ablations-v2
+include_ablations: true

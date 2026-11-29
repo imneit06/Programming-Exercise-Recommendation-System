@@ -1,0 +1,27 @@
+schema_version: '0.1'
+run_config: configs/protocols/cf5000-historical-v1/validation-run.yaml
+profiles_config:
+  path: configs/experiments/cf1000/temporal/p08-baselines-v1/profiles.yaml
+  sha256: 8891f7b09042f4882eb51e0811af92250994d90d17277859cfa513058350c0ac
+content_config:
+  path: configs/experiments/cf1000/temporal/p08-baselines-v1/content.yaml
+  sha256: b6096965454e6853341a209b6652786561ed96fccb46977874c57920ec333162
+bpr_config:
+  path: configs/experiments/cf5000/temporal/cf5000-bpr-fixed-v1/bpr.yaml
+  sha256: 26a7ecf92a7c6223383c698f8a83d44728208190273586c54620dad52c67545d
+additional_cf_config:
+  path: configs/experiments/cf1000/temporal/cf1000-itemknn-als-v1/models.yaml
+  sha256: c9cb23c5d231b02d16ab5bcbc274228984c7181e1d7aec3e5a040d9d28c9b4e4
+seeds:
+- 0
+- 1
+- 2
+models:
+- itemknn
+- als
+relevances:
+- solved
+- attempted
+save_factors: false
+run_id: cf5000-itemknn-als-temporal-v1
+output_root: output/cf5000/temporal/validation/runs

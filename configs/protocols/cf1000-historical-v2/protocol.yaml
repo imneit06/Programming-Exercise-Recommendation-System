@@ -1,0 +1,17 @@
+schema_version: '0.1'
+protocol_version: cf1000-historical-v2
+state: locked
+evaluation_mode: historical_temporal
+cutoffs:
+  t_train: '2025-02-01T00:00:00Z'
+  t_test: '2025-07-01T00:00:00Z'
+  t_end: '2025-11-01T00:00:00Z'
+gate:
+  status: PASS
+  review_reference: artifacts/reviews/g2-approval-cf1000-historical-v2/gate-review.json
+  thresholds:
+    coverage_min: 0.95
+    candidates_per_user_min: 100
+    users_min: 200
+    practice_labels_min: 1000
+g2_review_reference: artifacts/reviews/g2-approval-cf1000-historical-v2/g2-review.json

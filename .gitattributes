@@ -5,12 +5,36 @@ configs/**/*.json text eol=crlf
 
 # Published recipes below were hashed with their original LF/CRLF bytes.
 # Preserve them exactly across clone/checkout; do not normalize their EOLs.
-configs/datasets/cf5000-expansion-v1/g2-preparation.yaml -text
-configs/datasets/cf5000-expansion-v1/test-cutoff-asof.yaml -text
-configs/experiments/cf1000-four-methods-full-v1/*.yaml -text
-configs/experiments/cf1000-random-ac-v1/*.yaml -text
-configs/experiments/cf5000-bpr-fixed-v1/*.yaml -text
-configs/experiments/cf5000-cohort-analysis-v1/*.yaml -text
-configs/experiments/cf5000-popularity-content-v1/*.yaml -text
-configs/experiments/p09-main-models-dual-v2/*.yaml -text
-configs/g2/cf5000-historical-v1/*.yaml -text
+configs/preparation/cf5000/expansion-v1/g2-preparation.yaml -text
+configs/preparation/cf5000/expansion-v1/test-cutoff-asof.yaml -text
+configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/*.yaml -text
+configs/experiments/cf1000/random-ac/cf1000-random-ac-v1/*.yaml -text
+configs/experiments/cf5000/temporal/cf5000-bpr-fixed-v1/*.yaml -text
+configs/experiments/cf5000/temporal/cf5000-cohort-analysis-v1/*.yaml -text
+configs/experiments/cf5000/temporal/cf5000-popularity-content-v1/*.yaml -text
+configs/experiments/cf1000/temporal/p09-main-models-dual-v2/*.yaml -text
+configs/protocols/cf5000-historical-v1/*.yaml -text
+
+# Additional moved recipes retain their original LF bytes and pinned hashes.
+configs/preparation/cf5000/expansion-v1/train-asof.yaml -text
+configs/preparation/cf5000/expansion-v1/validation.yaml -text
+configs/experiments/cf1000/temporal/p09-hybrid-grid-v1/selection.yaml -text
+configs/experiments/cf1000/temporal/p09-proficiency-band-v1/analysis.yaml -text
+
+# Experiment and protocol inputs pinned with LF in completed local runs.
+configs/experiments/cf1000/random-ac/cf1000-random-top50-test-v1/ablations.yaml -text
+configs/experiments/cf1000/temporal/cf1000-february-coverage-v1/protocol-draft.yaml -text
+configs/experiments/cf1000/temporal/cf1000-g3-validation-v1/audit.yaml -text
+configs/experiments/cf1000/temporal/cf1000-historical-v2-six-methods-v1/experiments-top50-ablation.yaml -text
+configs/experiments/cf5000/random-ac/cf5000-random-top50-v1/ablations-test.yaml -text
+configs/experiments/cf5000/random-ac/cf5000-random-top50-v1/benchmark-test.yaml -text
+configs/experiments/cf5000/temporal/cf5000-historical-v2-six-methods-v1/ablations.yaml -text
+configs/protocols/cf1000-historical-v2/test-labels.yaml -text
+configs/protocols/cf1000-historical-v2/validation-identity-replay.yaml -text
+configs/protocols/cf5000-historical-v2/g3-test-lock.yaml -text
+configs/protocols/cf5000-historical-v2/test-audit.yaml -text
+configs/protocols/cf5000-historical-v2/test-labels.yaml -text
+configs/protocols/cf5000-historical-v2/test-reproduction.yaml -text
+configs/protocols/cf5000-historical-v2/test-run.yaml -text
+configs/protocols/cf5000-historical-v2/validation-identity-replay.yaml -text
+configs/protocols/cf5000-historical-v2/study-policy.json -text

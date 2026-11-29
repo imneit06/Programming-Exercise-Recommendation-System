@@ -15,7 +15,7 @@ def write(path, value):
 
 @pytest.fixture
 def dual_fixture(validation_run, tmp_path):
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     from pers.data.run_inputs import _verified_validation
     from pers.evaluation.run_inputs import load_validation_labels
     from pers.evaluation.relevance import evaluate_stored
@@ -60,9 +60,9 @@ def dual_fixture(validation_run, tmp_path):
 
 
 def test_main_models_report_reuses_eight_rankings_and_publishes_both_ground_truths(dual_fixture, monkeypatch):
-    from pers import dual_evaluation as runner
+    from pers.experiments.temporal import dual_evaluation as runner
     config, _, target, sources = dual_fixture
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     before = {s['manifest']['path']:_digest(Path(s['manifest']['path'])) for s in sources}
     original = runner.load_relevances
     def load(*args, **kwargs):
@@ -100,8 +100,8 @@ def test_main_models_report_reuses_eight_rankings_and_publishes_both_ground_trut
 
 @pytest.mark.parametrize('failure',['source_hash','context','test','candidate','solved_replay','missing_metric','nonfinite_metric','precision_replay','hit_rate_replay','mrr_replay'])
 def test_invalid_sources_do_not_publish_a_dual_report(dual_fixture, failure, monkeypatch):
-    from pers import dual_evaluation as runner
-    from pers.data.freeze import _digest
+    from pers.experiments.temporal import dual_evaluation as runner
+    from pers.core.provenance import _digest
     config, _, target, sources = dual_fixture
     source = Path(sources[0]['manifest']['path'])
     body = json.loads(source.read_text())
@@ -139,8 +139,8 @@ def test_invalid_sources_do_not_publish_a_dual_report(dual_fixture, failure, mon
 
 
 def test_legacy_source_without_precision_is_replayed_without_retraining(dual_fixture):
-    from pers import dual_evaluation as runner
-    from pers.data.freeze import _digest
+    from pers.experiments.temporal import dual_evaluation as runner
+    from pers.core.provenance import _digest
     config,_,target,sources=dual_fixture
     source=Path(sources[0]['manifest']['path'])
     table_path=source.parent/'scoreboard.json'
@@ -160,8 +160,8 @@ def test_legacy_source_without_precision_is_replayed_without_retraining(dual_fix
 
 
 def test_dual_evaluator_rejects_test_stage_before_future_inputs(validation_run, tmp_path):
-    from pers import dual_evaluation as runner
-    from pers.data.freeze import _digest
+    from pers.experiments.temporal import dual_evaluation as runner
+    from pers.core.provenance import _digest
     run, data, _, _ = validation_run
     data['stage']='test'
     run.write_text(yaml.safe_dump(data))
@@ -172,8 +172,8 @@ def test_dual_evaluator_rejects_test_stage_before_future_inputs(validation_run, 
 
 
 def test_unselected_grid_point_is_not_evaluated(dual_fixture):
-    from pers import dual_evaluation as runner
-    from pers.data.freeze import _digest
+    from pers.experiments.temporal import dual_evaluation as runner
+    from pers.core.provenance import _digest
     config, _, target, sources=dual_fixture
     directory=Path(sources[0]['manifest']['path']).parent
     table=json.loads((directory/'scoreboard.json').read_text())
@@ -200,7 +200,7 @@ def test_unselected_grid_point_is_not_evaluated(dual_fixture):
 
 @pytest.mark.parametrize('selection',[None,[],['unknown'],['hybrid','hybrid']])
 def test_explicit_unique_existing_config_selection_is_required(dual_fixture, selection):
-    from pers import dual_evaluation as runner
+    from pers.experiments.temporal import dual_evaluation as runner
     config, _, target, _=dual_fixture
     policy=yaml.safe_load(config.read_text())
     policy['sources'][0]['config_ids']=['hybrid']

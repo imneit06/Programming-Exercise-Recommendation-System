@@ -1,0 +1,192 @@
+schema_version: '0.1'
+review_id: cf1000-historical-v2-g3-v1
+status: LOCKED
+test_labels_loaded_at_review: false
+protocol:
+  path: configs/protocols/cf1000-historical-v2/protocol.yaml
+  sha256: cf13acabb94463553205c74871d85122c5f788f3b414e98395b8022282c1bed7
+g2_review:
+  path: artifacts/reviews/g2-approval-cf1000-historical-v2/g2-review.json
+  sha256: 5e3b20c49507340e007394bac53081abad1294787bd69930ec9f0f78a276482c
+feasibility_review:
+  path: artifacts/reviews/g2-approval-cf1000-historical-v2/gate-review.json
+  sha256: 410b67cc341f9daf9a7af804e96ca8eaaa723131d56e78cf4489fa4ae2562f99
+frozen_dataset:
+  path: data/frozen/cf1000-historical-v2/manifest.json
+  sha256: ef5d7d5a2e3e3c773945e0dcfd799dd5030a90654e9c8c6469485136d8060410
+study_policy:
+  path: configs/protocols/cf1000-historical-v2/study-policy.json
+  sha256: 60c16248d6eb82f5ee1a931320db234117af2411b052a1afcd96b50ee7bd0250
+cutoffs:
+  t_train: '2025-02-01T00:00:00Z'
+  t_test: '2025-07-01T00:00:00Z'
+  t_end: '2025-11-01T00:00:00Z'
+validation_evidence:
+  context_id: 82c6970cd821d50f6df3bbc049946468e80e9c705c0ff3b026f5f191403ab9b0
+  six_models:
+    path: output/cf1000/temporal/validation/runs/cf1000-historical-v2-six-methods-v1/manifest.json
+    sha256: 46d5963e2b0af4bcb15452993d108d980653dae2aeab49bfe0879ac9f09887c2
+  coverage_and_fallback:
+    path: output/cf1000/temporal/validation/analyses/cf1000-g3-validation-v1/manifest.json
+    sha256: c257fd2044e7aa59f7d9c71f959f4cdcad9c967c352119fefa2ed03ba2aee2f2
+  ablations:
+    path: output/cf1000/temporal/validation/analyses/cf1000-g3-ablations-v2/manifest.json
+    sha256: 91bbeeb20b699515d3ce35b650c604e91aaab6490394ff2fb2f473c7088b5261
+test_identity_policy:
+  policy_id: verified-acmsguru-problemset-index-v1
+  replay_mode: rebuild_version_keys_from_frozen_evidence_using_same_validation_rules
+  scope: test_label_construction_and_audit_only
+  use_for:
+  - solved
+  - attempted
+  evidence_bounds: frozen_cohort_and_observed_sources_with_same_temporal_rules_through_t_end
+  unknown_or_conflicting: retain_existing_conservative_exclusion
+  audit_keys_are_catalog_items: false
+  applies_to_training_profiles_scoring_or_candidates: false
+  validation_preparation_manifest:
+    path: output/preparation/cf1000/p09-cf1000-february-validation-prepared-v1/manifest.json
+    sha256: 77dbbd92a1422521d56a3605f73325d361c524f4701d4f5c3e83ffc6765618f4
+  cohort:
+    path: data/frozen/cf1000-historical-v1/cohort.json
+    sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+  identity_rules_source:
+    path: src/pers/experiments/analysis/acmsguru_replay.py
+    sha256: 990620f68f119bc7a794d2ee336b8ca7c7f6effe426025e8391b1b5bb8e051be
+  current_evidence_extractor:
+    path: src/pers/experiments/analysis/label_evidence_audit.py
+    sha256: 0d106e7ddb8bdd21593cd14e7001d08e9351c0e6fd05b2a55866483634ea5e8f
+  validation_evidence_extractor_sha256: 844d94771375dbea77bda0020585cda6981637d18586b33257ddb7cb47f76525
+  before_opening_test_labels: verify_extractor_reproduces_sealed_validation_labels_and_resolved_observation_count
+  if_validation_replay_differs: REVIEW_REQUIRED
+label_audit:
+  primary: solved
+  supplementary:
+  - attempted
+  solved_first_ac_scope: all_attributed_activity_types
+  require_individual_practice_and_cutoff_candidate: true
+  disjoint_from_training: true
+  report_exclusion_counts: true
+  report_no_label_users: true
+  failed_integrity_or_empty_solved: REVIEW_REQUIRED
+  g2_validation_label_thresholds_apply_to_test: false
+fit:
+  policy: refit_on_eligible_as_of_history_strictly_before_t_test
+  scoring_cutoff: t_test
+  model_seeds:
+  - 0
+  - 1
+  - 2
+  share_bpr_factors_across_ablation_per_seed: true
+  config_refs:
+    profiles_config:
+      path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/profiles.yaml
+      sha256: 3b980a6a519c8de3b15e54a962c3a5f098396dab974e72b0ad4a5aa39d93c7ce
+    content_config:
+      path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/content.yaml
+      sha256: abefc2b2205576d51eda91ae893155730867ffc3a53564d56c8392f7afd3f9f5
+    bpr_config:
+      path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/bpr.yaml
+      sha256: 4e1951c3ed5d2213912738e82b0d59b733087c6e4af940f05ecd8ca9bcaf4db7
+    hybrid_config:
+      path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/hybrid.yaml
+      sha256: d8105dfdc5fc81a717cc658ce98ab5e9d09554b6563865eb384c152f5c1fb8d2
+    additional_cf_config:
+      path: configs/experiments/cf1000/temporal/cf1000-itemknn-als-v1/models.yaml
+      sha256: c9cb23c5d231b02d16ab5bcbc274228984c7181e1d7aec3e5a040d9d28c9b4e4
+  fusion:
+    cf_topics:
+    - 0.888888888888889
+    - 0.11111111111111112
+    - 0.0
+    cf_difficulty:
+    - 0.888888888888889
+    - 0.0
+    - 0.11111111111111112
+    hybrid:
+    - 0.8
+    - 0.1
+    - 0.1
+  normalizer: existing_minmax_on_cutoff_candidate_cf_scores
+  fallback: existing_adapters_and_fusion_available_component_policy
+evaluation:
+  primary_models:
+  - popularity
+  - content
+  - bpr
+  - cf_topics
+  - cf_difficulty
+  - hybrid
+  additional_models:
+  - itemknn
+  - als
+  primary_k: 10
+  supplementary_ks:
+  - 20
+  - 50
+  maximum_rank: 50
+  primary_truth: solved
+  primary_population: full_candidates
+  supplementary_truth: attempted
+  supplementary_ks_truth:
+  - solved
+  - attempted
+  metric_names:
+  - precision
+  - recall
+  - ndcg
+  - hit_rate
+  - mrr
+  - band_ratio
+  - difficulty_gap
+  incremental_hit_intervals:
+  - - 11
+    - 20
+  - - 21
+    - 50
+  report_seed_summary: mean_and_sample_sd
+  report_ranking_denominator: users_with_labels
+  report_challenge_denominator: users_with_evaluable_gap
+  report_unavailable_as: N/A
+  warm_groups:
+  - warm_user
+  - no_user_factor
+  - warm_user_warm_item
+  history_distinct_ac_bins:
+  - '0'
+  - 1-4
+  - 5+
+  warm_basis: eligible_pre_cutoff_positive_and_used_factor_mapping
+  fallback_denominators:
+  - request_user
+  - candidate_pair
+  - top10_position
+inference:
+  primary_metric: ndcg_at_10_solved
+  highlighted_contrast:
+  - cf_difficulty
+  - bpr
+  holm_family:
+  - - hybrid
+    - bpr
+  - - cf_topics
+    - bpr
+  - - cf_difficulty
+    - bpr
+  - - hybrid
+    - popularity
+  bootstrap:
+    unit: paired_user
+    resamples: 10000
+    seed: 2026
+    confidence_level: 0.95
+    interval: percentile
+    seed_aggregation: mean_per_user_before_resampling
+    holm_input: two_sided_centered_bootstrap_monte_carlo_p_value
+    descriptive_metrics:
+    - recall_at_10
+    - band_ratio_at_10
+    - mean_gap_at_10
+approval:
+  by: dataset owner in workspace conversation
+  recorded_at_utc: '2026-11-24T03:49:58+00:00'
+  scope: temporal_test_v2_analysis_plan_and_identity_policy

@@ -1,0 +1,7 @@
+schema_version: '0.1'
+policy_id: temporal-evidence-v1
+normalized_manifest: data/processed/p06-cf5000-merged-v1/manifest.json
+output_root: data/processed
+view_id: cf5000-historical-v2-train-asof
+cutoff: '2024-12-01T00:00:00Z'
+observed_through: '2026-11-16T00:00:00Z'

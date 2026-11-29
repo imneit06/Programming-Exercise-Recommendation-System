@@ -2,7 +2,7 @@
 
 [← Chỉ mục cấu hình](../README.md) · [Dữ liệu](../../data/README.md)
 
-**Cập nhật 21/11/2026:** đã hoàn thành 8/8 batch, 4.000 handle mới; báo cáo queue cuối không còn partial/chưa xử lý. Crawl kết thúc ngày 15/11 lúc 13:13 giờ Việt Nam. Sau đó bộ cũ và tám batch đã normalize/audit/gộp thành 5.000 user, được duyệt G2 và freeze riêng. Xem [preparation](../datasets/cf5000-expansion-v1/README.md) và [G2 bộ 5.000](../g2/cf5000-historical-v1/README.md). [Queue summary cuối](../../data/raw/cf5000-expansion-v1/queue-summary-f2b4257d105d418c916a7f9637b14efc.json) giữ nguyên như bằng chứng crawl.
+**Cập nhật 21/11/2026:** đã hoàn thành 8/8 batch, 4.000 handle mới; báo cáo queue cuối không còn partial/chưa xử lý. Crawl kết thúc ngày 15/11 lúc 13:13 giờ Việt Nam. Sau đó bộ cũ và tám batch đã normalize/audit/gộp thành 5.000 user, được duyệt G2 và freeze riêng. Xem [preparation](../preparation/cf5000/expansion-v1/README.md) và [G2 bộ 5.000](../protocols/cf5000-historical-v1/README.md). [Queue summary cuối](../../data/raw/cf5000-expansion-v1/queue-summary-f2b4257d105d418c916a7f9637b14efc.json) giữ nguyên như bằng chứng crawl.
 
 Các lệnh bên dưới giữ để tra cứu vận hành/tái lập. **Không chạy lại plan/collect cho batch đã complete.** Không xóa checkpoint, response hoặc các manifest cũ khi đã kết thúc crawl; chúng giữ provenance và lịch sử resume.
 
@@ -44,4 +44,4 @@ Sau batch 1, kiểm tra completeness/lỗi/request/time trước khi tiếp tụ
 .\.venv\Scripts\python.exe -B -m pers.data.expansion collect --config configs/collection/cf5000-expansion-v1/expansion.yaml --batch 1 --resume
 ```
 
-Request và elapsed cộng dồn qua resume. Batch complete bất biến; hết budget phải review, không sửa config/plan/checkpoint để renew. Giữ manifest và raw khi retry. Khóa `.codeforces-expansion-network.lock` hoặc `writer.lock` còn sau sự cố chỉ xử lý khi đã xác minh không có collector chạy. Code/config/nguồn đổi sau plan sẽ bị chặn. Các bước sau thu hiện đã hoàn tất; tra [preparation](../datasets/cf5000-expansion-v1/README.md) thay vì chạy lại collector. Chưa mở nhãn Test temporal.
+Request và elapsed cộng dồn qua resume. Batch complete bất biến; hết budget phải review, không sửa config/plan/checkpoint để renew. Giữ manifest và raw khi retry. Khóa `.codeforces-expansion-network.lock` hoặc `writer.lock` còn sau sự cố chỉ xử lý khi đã xác minh không có collector chạy. Code/config/nguồn đổi sau plan sẽ bị chặn. Các bước sau thu hiện đã hoàn tất; tra [preparation](../preparation/cf5000/expansion-v1/README.md) thay vì chạy lại collector. Chưa mở nhãn Test temporal.

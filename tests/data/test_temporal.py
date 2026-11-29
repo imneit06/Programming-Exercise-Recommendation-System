@@ -93,6 +93,26 @@ def test_future_metadata_is_not_backdated(source):
     assert 'labels' not in view.views
 
 
+def test_event_sort_does_not_hold_the_normalized_join_open(source, monkeypatch):
+    from pers.data import temporal
+
+    contract, _, _, _, save = source
+    query_rows = temporal._query_rows
+    event_plans = []
+
+    def inspect_plan(db, query, parameters=None):
+        if 'FROM event_input' in query and 'ORDER BY' in query:
+            plan = db.execute('EXPLAIN '+query, parameters or []).fetchall()
+            event_plans.append(' '.join(text for _, text in plan))
+        yield from query_rows(db, query, parameters)
+
+    monkeypatch.setattr(temporal, '_query_rows', inspect_plan)
+    view, _ = build_as_of(contract, CUTOFF, save())
+    assert len(read(view, 'events')) == 1
+    assert len(event_plans) == 1
+    assert 'JOIN' not in event_plans[0]
+
+
 def test_metadata_comes_from_latest_snapshot_before_cutoff(source):
     contract, _, tables, _, save = source
     tables['problem_versions'].append(dict(tables['problem_versions'][0], problem_id='10/C', problem_index='C'))

@@ -14,7 +14,7 @@ from scipy.stats import rankdata
 import yaml
 
 from pers.data.datasets import _exact_keys
-from pers.evaluation.metrics import K
+from pers.core.contracts import MAX_RECOMMENDATIONS as K
 from pers.models.base import ModelBundle
 from pers.models.content import _topic_score
 from pers.profiles import effective_proficiency
@@ -71,6 +71,16 @@ def validate_weights(weights):
             or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 for v in weights)
             or not math.isclose(sum(weights), 1., rel_tol=0, abs_tol=1e-9)):
         raise ValueError('fusion weights must be finite, nonnegative and sum to 1')
+
+
+def ablation_weights(weights):
+    """Drop one component and keep the remaining weights proportional."""
+    validate_weights(weights)
+    cf, topics, difficulty = weights
+    if min(weights) <= 0:
+        raise ValueError('ablation source must have three positive component weights')
+    return {'cf_topics': (cf/(cf + topics), topics/(cf + topics), 0),
+            'cf_difficulty': (cf/(cf + difficulty), 0, difficulty/(cf + difficulty))}
 
 
 def fuse(components, weights, fallback=None, cold=None):

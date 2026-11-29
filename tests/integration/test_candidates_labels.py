@@ -209,14 +209,25 @@ def test_label_snapshot_must_match_view_source_checksum_not_only_id(case):
         build_labels(snapshot,view.cutoff,datetime(2025,7,1,tzinfo=timezone.utc),candidates,policy)
 
 
-def test_batch_candidates_match_single_user_results(case):
+def test_batch_candidates_match_single_user_results(case, monkeypatch):
     from pers.recommendation import candidates as module
     user,event,make,*_=case
     event(when='2024-12-01T00:00:00Z',ptype='CONTESTANT')
     _,view,_=make()
-    expected=build_candidates(view,user)
-    actual=list(module.build_candidate_sets(view,[user,'u_empty']))
-    assert actual[0]==expected
+    users=[user,'u_empty']
+    expected=[build_candidates(view,uid) for uid in users]
+    availability_checks=0
+    original=module.utc_datetime
+
+    def count_availability(value, field):
+        nonlocal availability_checks
+        availability_checks += field == 'metadata availability'
+        return original(value, field)
+
+    monkeypatch.setattr(module,'utc_datetime',count_availability)
+    actual=list(module.build_candidate_sets(view,users))
+    assert actual==expected
+    assert availability_checks==actual[0].counts['catalog']
     assert '10/A' not in actual[0].problem_ids
     assert '10/A' in actual[1].problem_ids
 

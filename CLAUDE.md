@@ -33,7 +33,7 @@ Trạng thái hiện tại nằm ở `docs/PLAN.md` §1 và file Phase đang là
 uv sync --locked --no-managed-python
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m pers.cli --help
-.\.venv\Scripts\python.exe -m pers.cli check-run-inputs --config configs/g2/validation_run.yaml
+.\.venv\Scripts\python.exe -m pers.cli check-run-inputs --config configs/protocols/cf1000-historical-v1/validation-run.yaml
 ```
 
 - `configs/**/*.yaml` được ghim checksum theo CRLF: không đổi xuống dòng; không chạy config trong `configs/archive/`.

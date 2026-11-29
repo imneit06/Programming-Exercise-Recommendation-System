@@ -27,7 +27,7 @@ def test_feature_context_has_no_future_inputs(validation_run,monkeypatch):
 
 
 def test_labels_are_loaded_only_after_ranking(validation_run,monkeypatch):
-    from pers.core.execution import execute_validation
+    from pers.experiments.execution import execute_validation
     path,_,fixture,_=validation_run
     labels_root=Path(fixture[4]['validation_manifest']['path']).parent/'labels'
     original=Path.open
@@ -65,7 +65,7 @@ def test_future_label_corruption_does_not_change_features(validation_run):
 
 @pytest.mark.parametrize('failure',['frozen_hash','no_freeze','copied_protocol','forged_roles','freeze_id','revoked_review','future_events'])
 def test_invalid_main_inputs_never_dispatch_ranker(validation_run,failure):
-    from pers.core.execution import execute_validation
+    from pers.experiments.execution import execute_validation
     import hashlib
     path,config,fixture,directory=validation_run
     if failure=='frozen_hash':
@@ -120,7 +120,7 @@ def test_validation_config_cannot_select_test_stage(validation_run):
 
 
 def test_config_change_during_rank_blocks_evaluator(validation_run):
-    from pers.core.execution import execute_validation
+    from pers.experiments.execution import execute_validation
     path,config,*_=validation_run
     def rank(features):
         config['stage']='test'
@@ -133,7 +133,7 @@ def test_config_change_during_rank_blocks_evaluator(validation_run):
 
 
 def test_lazy_ranking_is_exhausted_before_labels(validation_run,monkeypatch):
-    from pers.core.execution import execute_validation
+    from pers.experiments.execution import execute_validation
     path,_,fixture,_=validation_run
     labels_root=Path(fixture[4]['validation_manifest']['path']).parent/'labels'
     state={'completed':False}
@@ -153,7 +153,7 @@ def test_lazy_ranking_is_exhausted_before_labels(validation_run,monkeypatch):
 
 
 def test_lazy_rank_config_mutation_is_checked_before_evaluation(validation_run):
-    from pers.core.execution import execute_validation
+    from pers.experiments.execution import execute_validation
     path,config,*_=validation_run
     def rank(features):
         config['stage']='test'
@@ -187,7 +187,7 @@ FOREIGN_ROOT=r'C:\Users\teammate\CODE\Programming-Exercise-Recommendation-System
 
 
 def test_freeze_recorded_in_another_checkout_runs_in_this_checkout(validation_run):
-    from pers.core.execution import execute_validation
+    from pers.experiments.execution import execute_validation
     from pers.data.run_inputs import load_validation_features
     path,*_=validation_run
     expected=load_validation_features(path)
@@ -200,7 +200,7 @@ def test_freeze_recorded_in_another_checkout_runs_in_this_checkout(validation_ru
 
 
 def test_foreign_checkout_still_requires_same_relative_protocol(validation_run):
-    from pers.core.execution import execute_validation
+    from pers.experiments.execution import execute_validation
     path,*_=validation_run
     _record_freeze_on_other_machine(validation_run,FOREIGN_ROOT,relative='other-protocol.yaml')
     def forbidden(*args):

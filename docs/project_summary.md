@@ -1,8 +1,8 @@
 # Tóm tắt hướng làm — Programming Exercise Recommendation System
 
-Cập nhật **23/11/2026**. Tài liệu này gom phương pháp, cấu hình, số liệu và giới hạn để viết báo cáo môn. Phần kết quả tóm tắt nằm ở mục 6, phần diễn giải và bảng số liệu đầy đủ ở các mục 7–8. Tra yêu cầu, thiết kế và checklist tại [PRD](PRD.md), [Architecture](ARCHITECTURE.md) và [PLAN](PLAN.md).
+Cập nhật **29/11/2026**. Công thức đang dùng nằm ở mục 4, tiến độ thực nghiệm ở mục 6, diễn giải và bảng kết quả ở các mục 7–8. Tra yêu cầu, thiết kế và checklist tại [PRD](PRD.md), [Architecture](ARCHITECTURE.md) và [PLAN](PLAN.md).
 
-**Hiện trạng.** Hai bộ 1.000 và 5.000 user đã có dataset freeze riêng ở G2. Bộ 1.000 có Temporal Validation trên hai cửa sổ và đã hoàn tất audit warm/cold, fallback và Proficiency/band cho v2. Random AC đã chạy đủ sáu mô hình trên Validation và Test ở cả hai bộ. G3 còn mở và Temporal Test chưa chạy. [Chỉ mục kết quả](../output/README.md)
+**Hiện trạng.** Hai bộ đã freeze dữ liệu và khóa G3 cho Temporal v2. Cả Temporal v2 và Random AC đều có đủ tám cấu hình ở Top 10/20/50 trên Validation và Test của hai bộ. [Chỉ mục kết quả](../output/README.md)
 
 ## 1. Mình đang làm đồ án gì?
 
@@ -57,38 +57,59 @@ Candidates phải có bằng chứng Practice Availability trước cutoff và c
 
 Khi mô tả provenance, phân biệt **event time** (lúc submission xảy ra), **observed time** (lúc pipeline quan sát được bản ghi) và **available time** (lúc một thuộc tính hoặc bằng chứng có thể dùng hợp lệ). Một submission xảy ra trước cutoff vẫn có thể có verdict hoặc metadata được quan sát sau cutoff. Tập ứng viên được chốt từ view tại cutoff và dùng chung cho các mô hình trong cùng lượt. Manifest lưu định danh view, protocol, nguồn, tham số, seed và checksum để tái lập. [Thiết kế temporal và provenance](ARCHITECTURE.md)
 
-Các protocol đã được review ở G2 dùng mốc **00:00 UTC** trong năm 2025. Cửa sổ bao gồm ngày bắt đầu và loại ngày kết thúc.
+Các protocol đã được review ở G2 dùng mốc **00:00 UTC**. Cửa sổ bao gồm ngày bắt đầu và loại ngày kết thúc. Các mốc ở ba dòng đầu thuộc năm 2025.
 
 | Protocol | Train trước | Validation | Temporal Test đã định mốc |
 | --- | --- | --- | --- |
 | [1.000 user v1](../configs/protocols/cf1000-historical-v1/protocol.yaml) | 01/05 | [01/05, 01/07) | [01/07, 01/09) |
 | [1.000 user v2](../configs/protocols/cf1000-historical-v2/protocol.yaml) | 01/02 | [01/02, 01/07) | [01/07, 01/11) |
 | [5.000 user v1](../configs/protocols/cf5000-historical-v1/protocol.yaml) | 01/05 | [01/05, 01/07) | [01/07, 01/09) |
+| [5.000 user v2](../configs/protocols/cf5000-historical-v2/protocol.yaml) | 01/12/2024 | [01/12/2024, 01/07/2025), 7 tháng | [01/07/2025, 01/01/2026), 6 tháng |
 
 **Random AC** là benchmark bổ trợ. Cặp Accepted cá nhân Contest + Practice được chia ngẫu nhiên khoảng 70/15/15 theo user. Validation dùng Train. Random Test refit với Train + Validation và đo khả năng tìm lại các cặp Accepted giữ lại.
 
 **Hai nhãn Temporal trên cùng rankings.** Solved là bài thuộc tập ứng viên mà lần Accepted đầu tiên của user rơi vào Practice trong cửa sổ. Attempted là bài thuộc cùng tập ứng viên có ít nhất một lần submit Practice cá nhân hợp lệ trong cửa sổ, gồm cả thành công và thất bại. Mỗi cặp user–bài được tính một lần. Attempted có thể gồm bài từng thử trước cutoff và vẫn chưa Accepted. Khi báo cáo, ghi riêng số user có nhãn và số cặp dương cho từng relevance. [Quy tắc nhãn và độ nhạy SKIPPED](ARCHITECTURE.md#attempted-supplement)
 
+Replay `acmsguru` dựa trên bằng chứng identity đã freeze được dùng cho xây dựng và audit nhãn Temporal theo recipe tương ứng. Phạm vi của khóa Test 1.000 v2 gồm cả Solved và Attempted. Candidate, Train, hồ sơ và scoring vẫn lấy từ view tại cutoff. [Khóa G3 và phạm vi replay](../configs/protocols/cf1000-historical-v2/g3-test-lock.yaml)
+
 ## 4. Mô hình và cách đánh giá
 
-### Hồ sơ người dùng
+### Hồ sơ và tín hiệu nội dung
 
-- **Global Proficiency:** công thức ứng viên Quantile-based Proficiency từ độ khó các bài Accepted khác nhau có rating hợp lệ trước cutoff. Quantile, cửa sổ và minimum evidence chọn bằng Train/Validation.
-- **Skill Profiles:** kỹ năng theo tag từ các bài Accepted, làm trơn về global proficiency.
-- **Topic Preferences:** phân bố tương tác với các chủ đề; có thể dùng cả bài đã thử nhưng chưa AC như bằng chứng quan tâm.
+Gọi `u` là user, `i` là bài, `r_i` là rating của bài, `T_i` là tập tag phân biệt và `A_u` là tập bài đã AC cá nhân hợp lệ trong Train. Ma trận dùng cho CF là `X[u,i] = 1` nếu `i ∈ A_u`, bằng 0 ở các cặp còn lại.
 
-Thiếu bằng chứng thì trả unknown/fallback, không gán năng lực bằng 0. Proficiency là proxy từ thành tích quan sát; Accepted-only có thiên lệch chọn bài và không thể hiện đầy đủ số lần thử hoặc mức trợ giúp.
-
-### Các mô hình phải có
-
-| Mô hình | Ý tưởng |
+| Thành phần | Công thức trong code |
 | --- | --- |
-| Popularity-based | Đề xuất bài có nhiều người dùng khác nhau AC trong lịch sử Train hợp lệ |
-| Content-based | Kết hợp chủ đề quan tâm với mức phù hợp độ khó |
-| BPR-MF | Collaborative Filtering từ tương tác user–problem Accepted nhị phân |
-| Difficulty-aware Hybrid | Kết hợp CF, Topics và Difficulty; trọng số/challenge band chọn bằng Train/Validation |
+| Global Proficiency `P_u` | Lấy quantile tuyến tính `Q_q` trên rating của các bài AC khác nhau trong cửa sổ estimator. Với rating tăng dần `r[0…n−1]`, đặt `h=(n−1)q`, `j=floor(h)`, `a=h−j`. Nội suy `P_u=(1−a)r[j]+a·r[ceil(h)]`. Thiếu số bài có rating thì `P_u` là unknown. |
+| Tag skill `S[u,t]` | Mỗi bài AC có rating góp `1/size(T_i)` cho mỗi tag của nó. Gọi `W_t` là tổng trọng số và `R_t` là tổng rating có trọng số. Skill làm trơn `S[u,t]=(R_t+5P_u)/(W_t+5)`, đủ bằng chứng khi `W_t ≥ 2`. |
+| Proficiency hiệu dụng `P_eff(u,i)` | Trung bình skill trên các tag của bài. Tag thiếu bằng chứng dùng `P_u` và gắn cờ bất định. Bài không có tag dùng `P_u`. |
+| Topic preferences `p[u,t]` | Trên mỗi bài riêng biệt có tương tác Train hợp lệ, kể cả đã thử nhưng chưa AC, cộng `1/size(T_i)` cho từng tag. Chia tổng của từng tag cho tổng khối lượng trên mọi tag của user. |
+| Topics `T(u,i)` | Cosine giữa vector `p_u` và vector tag nhị phân của bài. Tử số là tổng `p[u,t]` trên `T_i`, mẫu số là `norm₂(p_u) × sqrt(size(T_i))`. Với user có hồ sơ Topics và bài không có tag, điểm bằng 0. Thiếu hồ sơ Topics thì bỏ thành phần. |
+| Difficulty `Dτ(u,i)` | `gap = r_i − P_eff(u,i)`, `distance = max(L − gap, gap − H, 0)`, `Dτ = exp(−distance/τ)`. Điểm bằng 1 trong band `[L,H]`. Thiếu rating hoặc Proficiency thì bỏ thành phần. |
 
-Ablation gồm **CF**, **CF + Topics**, **CF + Difficulty**, **CF + Topics + Difficulty**. CF chính là BPR-MF Baseline: tổng cộng **6 cấu hình scoring**, không phải 7. Bỏ Topics scorer vẫn có thể còn tags trong Difficulty qua skill theo tag. Không đặt điều kiện Hybrid phải thắng.
+[Hồ sơ người dùng](../src/pers/profiles.py) · [Topics và Difficulty](../src/pers/models/content.py)
+
+### Công thức xếp hạng
+
+| Phương pháp | Điểm và cách xây mô hình |
+| --- | --- |
+| [Popularity](../src/pers/models/popularity.py) | `score(i) = Σu X[u,i]`, tức số user khác nhau đã AC bài trong Train. Bài chưa có AC Train nhận 0. |
+| [Content](../src/pers/models/content.py) | `score = 0,5T + 0,5D₁₀₀` khi đủ hai tín hiệu. Nếu chỉ có một tín hiệu thì dùng điểm của tín hiệu đó. |
+| [BPR-MF](../src/pers/models/bpr.py) | Fit factors từ `X` với mục tiêu xếp cặp dương `(u,i)` trên cặp chưa quan sát `(u,j)`. BPR tối ưu log-sigmoid của `score(u,i) − score(u,j)` kèm L2. Điểm thực tế là tích vô hướng factor user và item, gồm cột bias của backend. Cold item nhận `min(score các ứng viên warm) − 1`, hoặc 0 nếu không có ứng viên warm. |
+| [ItemKNN](../src/pers/models/itemknn.py) | `sim(j,i) = dot(X[:,j],X[:,i]) / (norm₂(X[:,j]) × norm₂(X[:,i]))`. Với mỗi bài `j`, giữ 100 hàng xóm có cosine dương cao nhất, bỏ chính nó. Điểm bài `i` là tổng `sim(j,i)` từ các bài `j ∈ A_u` mà `i` thuộc danh sách hàng xóm của `j`. |
+| [Implicit ALS](../src/pers/models/als.py) | `score(u,i) = dot(x_u,y_i)`. Fit luân phiên factors để giảm tổng `Σ[u,i] c[u,i](X[u,i] − dot(x_u,y_i))² + λ(Σu norm₂(x_u)² + Σi norm₂(y_i)²)`. Confidence thực tế là 20 cho cặp AC và 1 cho cặp chưa quan sát. |
+| [Hybrid và ablation](../src/pers/models/hybrid.py) | Dùng lại BPR factors cùng seed. Tính `score = Σ(w_j·s_j) / Σw_j` trên các thành phần khả dụng có trọng số dương. Các tín hiệu là CF đã chuẩn hóa, `T` và `D₂₀₀`. |
+
+Hybrid chuẩn hóa CF riêng cho từng user trên toàn bộ ứng viên warm. Với `n` ứng viên warm, điểm BPR thô `s`, min `a` và max `b`, công thức là `CF = [1+(n−1)(s−a)/(b−a)]/n`. Khi mọi điểm warm bằng nhau thì `CF=1`. Với user có BPR factor, cold item nhận `CF=0` và vẫn có thể lên hạng nhờ Topics hoặc Difficulty. Với user thiếu factor, Hybrid bỏ CF khỏi công thức. Baseline BPR, ItemKNN và ALS dùng Content fallback cho cold user khi recipe gắn fallback. Khi thiếu mọi tín hiệu, điểm ở trạng thái unknown.
+
+| Nhánh ablation cố định | CF | Topics | Difficulty |
+| --- | ---: | ---: | ---: |
+| CF, tức BPR-MF | 1 | 0 | 0 |
+| CF + Topics | 8/9 | 1/9 | 0 |
+| CF + Difficulty | 8/9 | 0 | 1/9 |
+| CF + Topics + Difficulty, tức Hybrid | 0,8 | 0,1 | 0,1 |
+
+Nhánh CF + Difficulty vẫn đọc tags để tính Proficiency hiệu dụng. BPR và ALS fit factors bằng thuật toán lặp. ItemKNN dựng ma trận láng giềng từ Train. Popularity đếm AC, Content dựng hồ sơ, còn Hybrid và các nhánh ablation dùng lại BPR factors. [Recipe ablation Temporal](../configs/experiments/cf1000/temporal/cf1000-g3-validation-v1/README.md) · [Recipe ablation Random 5.000](../configs/experiments/cf5000/random-ac/cf5000-random-ablations-v1/README.md)
 
 ### Cấu hình đã dùng trong Temporal Validation 1.000 v2
 
@@ -103,7 +124,7 @@ Ablation gồm **CF**, **CF + Topics**, **CF + Difficulty**, **CF + Topics + Dif
 | ItemKNN và implicit ALS | ItemKNN cosine giữ tối đa 100 hàng xóm mỗi item. ALS dùng 128 factors, regularization 0,01, alpha 20, 20 iterations, 1 thread. |
 | Seed | BPR, Hybrid và ALS dùng 0/1/2. Hybrid dùng lại BPR factors cùng seed. Popularity, Content và ItemKNN chạy một lượt mỗi phương pháp. |
 
-Với bài có rating và đủ bằng chứng hồ sơ, đặt `gap = rating - proficiency_hiệu_dụng`. Khoảng cách đến band `[L, H]` là `max(L - gap, gap - H, 0)`. Điểm Difficulty là `exp(-khoảng_cách / tau)`, bằng 1 trong band và giảm khi bài lệch band. Điểm BPR, Content, Hybrid, ItemKNN và ALS dùng để sắp hạng. Các tham số trên là cấu hình Validation đã quan sát và còn chờ quyết định khóa G3. [Recipe v2](../configs/experiments/cf1000/temporal/cf1000-historical-v2-six-methods-v1/README.md) · [Cấu hình bổ trợ](../configs/experiments/cf1000/temporal/cf1000-itemknn-als-v1/README.md)
+Temporal Test 1.000 v2 dùng cấu hình đã khóa ở G3. Temporal Validation 5.000 v2 dùng quantile 0,8 và band `[0, 200]`, nên tỷ lệ trong band giữa hai bộ cần đọc cùng biên tham chiếu. [Recipe 1.000](../configs/experiments/cf1000/temporal/cf1000-historical-v2-six-methods-v1/README.md) · [Khóa G3 1.000](../configs/protocols/cf1000-historical-v2/g3-test-lock.yaml) · [Recipe 5.000](../configs/experiments/cf5000/temporal/cf5000-historical-v2-six-methods-v1/README.md)
 
 ### Evaluation
 
@@ -116,14 +137,17 @@ Dùng chung reference estimator/band giữa các mô hình; phân tích Validati
 
 Các metric độ khó chỉ là **proxy**, chưa chứng minh xác suất giải đúng được hiệu chuẩn hoặc Actual Learning Improvement. Kết quả không cải thiện cũng phải được báo cáo. Thí nghiệm Practice-only so với Contest + Practice là phần bổ sung, không bắt buộc.
 
-| Chỉ số | Mẫu số và cách đọc |
+Gọi `Y_u` là tập nhãn dương trong candidates của user, `H_u(K)` là tập các hạng từ 1 đến K có hit và `G_u(K)` là tập các lượt đề xuất có Gap hợp lệ, giữ cả những Gap trùng giá trị.
+
+| Chỉ số | Công thức và cách đọc |
 | --- | --- |
-| Precision@10 | Số bài có nhãn trong danh sách chia cho 10, kể cả danh sách ngắn. |
-| Recall@10 | Số bài có nhãn trong danh sách chia cho tổng số bài có nhãn của user trong tập ứng viên. |
-| NDCG@10 | Tổng gain nhị phân chiết khấu theo vị trí, chuẩn hóa bằng thứ hạng lý tưởng với tối đa 10 nhãn. Hit ở đầu danh sách có trọng số cao hơn. |
-| Hit Rate@10 và MRR@10 | Hit Rate là tỷ lệ user có ít nhất một hit. MRR lấy nghịch đảo hạng của hit đầu tiên, bằng 0 nếu user có nhãn nhưng không có hit. |
-| Challenge-Band Ratio | Tính tỷ lệ bài nằm trong band trên các bài đề xuất đủ rating và Proficiency của từng user, rồi lấy trung bình theo user đủ điều kiện. |
-| Mean Difficulty Gap | Trung bình gộp các Gap hợp lệ trên bài được đề xuất. Giá trị âm cho biết rating bài dưới Proficiency tham chiếu. |
+| Precision@K | `size(H_u(K))/K` cho từng user, kể cả khi danh sách ngắn hơn K. |
+| Recall@K | `size(H_u(K))/size(Y_u)` cho từng user. |
+| NDCG@K | `DCG/IDCG`. DCG cộng `1/log₂(r+1)` tại từng hạng hit `r`. IDCG cộng cùng trọng số tại các hạng 1 đến `min(K,size(Y_u))`. |
+| Hit Rate@K | Lấy trung bình chỉ báo `I(size(H_u(K)) > 0)`. |
+| MRR@K | Lấy trung bình `1/min(H_u(K))`, quy ước 0 khi user không có hit. |
+| Challenge-Band Ratio | Với từng user, chia số Gap trong `[L,H]` cho `size(G_u(K))`, rồi lấy trung bình theo user có Gap hợp lệ. |
+| Mean Difficulty Gap | Cộng Gap hợp lệ từ mọi user và chia cho tổng số Gap hợp lệ. Giá trị âm cho biết rating trung bình thấp hơn Proficiency tham chiếu theo các lượt đề xuất này. |
 
 Năm metric ranking lấy macro theo **user có ít nhất một nhãn**. User có nhãn mà không có hit đóng góp 0. Mẫu số của metric độ khó có thể lớn hơn mẫu số ranking vì nó phụ thuộc bằng chứng hồ sơ và rating. Mean và SD theo seed mô tả biến động giữa các lượt khởi tạo. Khoảng tin cậy theo user cần paired bootstrap theo kế hoạch khóa trước Test. [Định nghĩa evaluator](ARCHITECTURE.md#12-evaluator-và-ý-nghĩa-metrics)
 
@@ -142,15 +166,33 @@ Câu hỏi nghiên cứu dự kiến: **bổ sung Topics và Difficulty vào CF 
 | Temporal Validation 1.000, tháng 5–6 | Sáu mô hình. Solved có 255 user và 4.239 cặp dương, Attempted có 267 user và 4.531 cặp dương. Hybrid đạt NDCG@10 Solved 0,06066. [Bốn mô hình](../output/cf1000/temporal/validation/runs/cf1000-four-methods-full-v1/report.md) · [ItemKNN/ALS](../output/cf1000/temporal/validation/runs/cf1000-itemknn-als-temporal-v1/report.md) |
 | Temporal Validation 1.000, tháng 2–6 | Sáu mô hình. Solved có 419 user và 13.449 cặp dương, Attempted có 439 user và 14.458 cặp dương. BPR đạt Recall@10 3,748% và NDCG@10 0,07907 trên Solved. Hybrid đạt 3,716% và 0,07773, với Band Ratio 50,10% so với 29,08% của BPR. [Báo cáo v2](../output/cf1000/temporal/validation/runs/cf1000-historical-v2-six-methods-v1/report.md) |
 | Temporal Validation 5.000, tháng 5–6 | Popularity, Content và BPR. Solved có 1.312 user và 24.602 cặp dương, Attempted có 1.370 user và 26.306 cặp dương. BPR đạt NDCG@10 Solved 0,04929. Band tham chiếu là [0, 200], còn các lượt đủ sáu mô hình của bộ 1.000 dùng [0, 400]. [Chỉ mục](../output/cf5000/temporal/validation/README.md) |
-| Random AC 1.000 và 5.000 | Đủ sáu mô hình trên Validation và Test ở cả hai bộ. ALS dẫn Recall@10 và NDCG@10 trong cả bốn lượt. Random Test đạt Recall@10 28,28% / 28,93% và NDCG@10 0,4393 / 0,4266 cho ALS, theo thứ tự 1.000 / 5.000. [Kết quả 1.000](../output/cf1000/random-ac) · [Kết quả 5.000](../output/cf5000/random-ac) |
-| Temporal Test | Chờ khóa cấu hình và kế hoạch phân tích ở G3. |
+| Temporal Validation 5.000 v2, 7 tháng | Solved có 2.405 user và 106.743 cặp dương. Attempted có 2.505 user và 114.074 cặp dương. CF + Difficulty dẫn NDCG trong bốn nhánh ablation ở cả ba K và cả hai nhãn. Trên Solved Top 10, CF + Difficulty đạt NDCG 0,08974 và Band Ratio 46,25%, so với 0,08610 và 27,27% của BPR. ALS dẫn Recall@50 Solved với 10,96%. [Sáu mô hình](../output/cf5000/temporal/validation/runs/cf5000-historical-v2-six-methods-top50-v1/top-k-report.md) · [Bốn nhánh ablation](../output/cf5000/temporal/validation/analyses/cf5000-historical-v2-ablations-top50-v1/top-k-report.md) |
+| Temporal Test 1.000 v2, 4 tháng | Solved có 328 user và 8.288 cặp dương. Attempted có 346 user và 8.839 cặp dương. Trên Solved, CF + Difficulty đạt NDCG@10 0,06312 và Band Ratio 52,63%, so với BPR 0,05857 và 28,57%. Chênh lệch NDCG chưa đạt ý nghĩa thống kê sau hiệu chỉnh Holm (`p=0,11549`). [Báo cáo Test](../output/cf1000/temporal/test/cf1000-historical-v2-top50-v1/top-k-report.md) |
+| Temporal Test 5.000 v2, 6 tháng | Solved có 1.698 user và 52.871 cặp dương. Attempted có 1.789 user và 56.128 cặp dương. Trên Solved@10, CF + Difficulty đạt NDCG 0,06200 và Band Ratio 47,03%, so với 0,06056 và 26,82% của BPR. Chênh lệch NDCG là +0,00145, CI bootstrap 95% [−0,00050; +0,00336], p Holm 0,28477. [Báo cáo Test](../output/cf5000/temporal/test/cf5000-historical-v2-top50-v1/top-k-report.md) |
+| Random AC Validation 5.000 | 4.856 user có nhãn và 155.843 cặp dương. Ablation chấm thêm hai nhánh trên ba BPR seed đã lưu. Ở Top 10, CF + Topics có NDCG 0,2430 và Band Ratio 27,55%, CF + Difficulty có 0,2192 và 51,87%, BPR có 0,2496 và 27,10%. ALS dẫn Recall@10/20/50: 23,70%/34,21%/50,31%. [Báo cáo ablation](../output/cf5000/random-ac/validation/cf5000-random-ablations-v1/top-k-report.md) |
+| Random AC Test 1.000 và 5.000 | ALS dẫn Recall và NDCG ở cả ba mức K trên hai bộ. Recall@10 là 28,28%/28,93%, NDCG@10 là 0,4393/0,4266 theo thứ tự 1.000/5.000. Trên bộ 5.000, CF + Difficulty đạt Band Ratio@10 52,49% và NDCG@10 0,31202, so với 28,64% và 0,36045 của BPR. [Random Test 1.000](../output/cf1000/random-ac/test/cf1000-random-test-ablations-v1/top-k-report.md) · [Random Test 5.000](../output/cf5000/random-ac/test/cf5000-random-test-ablations-v1/top-k-report.md) |
+
+### Tiến độ theo bộ, split và K
+
+Sáu cấu hình gồm Popularity, Content, BPR, Hybrid, ItemKNN và ALS. Tám cấu hình có thêm CF + Topics và CF + Difficulty. K=10 là mốc chính, K=20/50 là phân tích bổ trợ.
+
+| Bộ và split | Top 10 | Top 20 | Top 50 |
+| --- | --- | --- | --- |
+| 1.000 Temporal v2 Validation | 8 | 8 | 8 |
+| 1.000 Temporal v2 Test | 8 | 8 | 8 |
+| 1.000 [Random Validation](../output/cf1000/random-ac/validation/cf1000-random-ablations-v1/top-k-report.md) | 8 | 8 | 8 |
+| 1.000 Random Test | 8 | 8 | 8 |
+| 5.000 Temporal v2 Validation | 8 | 8 | 8 |
+| 5.000 Temporal v2 Test | 8 | 8 | 8 |
+| 5.000 Random Validation | 8 | 8 | 8 |
+| 5.000 Random Test | 8 | 8 | 8 |
 
 **Đối chiếu hai cửa sổ.** Sau xử lý `acmsguru` cho Solved, NDCG@10 tăng ở cả sáu mô hình trên 268 user chung từ tháng 5–6 sang tháng 2–6. Recall@10 tăng ở năm mô hình và giảm ở ItemKNN. Lịch sử train, catalog và số nhãn thay đổi theo cutoff, nên đây là so sánh mô tả giữa hai thiết lập. [Báo cáo đối chiếu](../output/cf1000/temporal/validation/analyses/p09-cf1000-window-comparison-v1/report.md)
 
 **Bằng chứng cho G3.** Audit v2 tái dùng BPR factors ba seed. Trên warm-user × warm-item có 416 user có nhãn Solved và 13.096 cặp dương, BPR/Hybrid đạt NDCG@10 0,07964/0,07829. Chênh lệch giữ cùng chiều với tập đầy đủ. Estimator phủ 944/1.000 user, mỗi user trong số đó có ít nhất 10 ứng viên trong band [0, 400]. Nhóm thiếu user factor chỉ có một user có nhãn Solved, nên bằng chứng về hiệu quả fallback ở nhóm này còn ít. [Báo cáo audit](../output/cf1000/temporal/validation/analyses/cf1000-g3-validation-v1/report.md)
 
-1. **P09/G3.** Đối chiếu các nhánh ablation theo protocol được chốt. Khóa estimator, band, cấu hình, fallback và kế hoạch phân tích. Top 10 là mốc chính. K=3/5 là hướng khảo sát bổ trợ được đề xuất trên Validation. [Phase 5](phases/PHASE-05.md)
-2. **P10.** Chạy Temporal Test sau G3 và báo kết quả theo nhóm, seed và khoảng tin cậy bootstrap theo user. [Phase 6](phases/PHASE-06.md)
+1. **Bộ 1.000.** G3 và P10 Temporal v2 đã có kết quả, kèm phân tích bootstrap theo user. [Khóa G3](../configs/protocols/cf1000-historical-v2/g3-test-lock.yaml) · [Lượt tái lập](../output/cf1000/temporal/test/cf1000-historical-v2-top50-v1-reproduction/manifest.json)
+2. **Bộ 5.000.** Temporal v2 Test và đối chiếu tái lập đã hoàn tất. Lượt tái lập khớp 18 bản ghi theo cấu hình và seed, báo cáo Top 10/20/50 và phân tích bootstrap. [Phân tích Test](../output/cf5000/temporal/test/cf5000-historical-v2-top50-v1/analysis.json) · [Manifest tái lập](../output/cf5000/temporal/test/cf5000-historical-v2-top50-v1-reproduction/manifest.json)
 3. **P11–P13/G4.** Có thể chuẩn bị demo bằng fixture trong lúc review. Sau đó tích hợp bundle cuối, kiểm tra offline và hoàn thiện báo cáo, slide, hướng dẫn tái lập. [Demo](phases/PHASE-07.md) · [Bàn giao](phases/PHASE-08.md)
 
 ## 7. Diễn giải kết quả cho báo cáo môn
@@ -183,6 +225,18 @@ Trình bày Random AC như benchmark tìm lại các cặp Accepted giữ lại.
 5. **Demo và tái lập.** Mô tả luồng offline, cutoff và fallback trong phần thiết kế. Khi có bản chạy nghiệm thu, bổ sung ảnh demo, bundle ID, môi trường, lệnh và manifest tương ứng. [Kế hoạch nghiệm thu](phases/PHASE-07.md)
 
 ## 8. Bảng số liệu đầy đủ
+
+Các bảng bảy metric theo K mới nhất nằm trong báo cáo của từng lượt. Các bảng bên dưới lưu số liệu Top 10 và các lượt đối chiếu lịch sử.
+
+| Lượt | Bảng metric |
+| --- | --- |
+| Temporal v2 1.000 Validation | [Tám cấu hình Top 10/20/50](../output/cf1000/temporal/validation/runs/cf1000-historical-v2-eight-models-top50-v1/top-k-report.md) · [Audit ablation và nhóm warm](../output/cf1000/temporal/validation/analyses/cf1000-g3-ablations-v2/report.md) |
+| Temporal v2 1.000 Test | [Top 10/20/50, Solved và Attempted](../output/cf1000/temporal/test/cf1000-historical-v2-top50-v1/top-k-report.md) |
+| Temporal v2 5.000 Validation | [Sáu mô hình Top 10/20/50](../output/cf5000/temporal/validation/runs/cf5000-historical-v2-six-methods-top50-v1/top-k-report.md) · [Ablation Top 10/20/50, Solved và Attempted](../output/cf5000/temporal/validation/analyses/cf5000-historical-v2-ablations-top50-v1/top-k-report.md) |
+| Temporal v2 5.000 Test | [Top 10/20/50, Solved và Attempted](../output/cf5000/temporal/test/cf5000-historical-v2-top50-v1/top-k-report.md) |
+| Random 1.000 Validation và Test | [Validation Top 10/20/50](../output/cf1000/random-ac/validation/cf1000-random-ablations-v1/top-k-report.md) · [Test Top 10/20/50](../output/cf1000/random-ac/test/cf1000-random-test-ablations-v1/top-k-report.md) |
+| Random 5.000 Validation | [Top 10/20/50](../output/cf5000/random-ac/validation/cf5000-random-ablations-v1/top-k-report.md) |
+| Random 5.000 Test | [Tám cấu hình Top 10/20/50](../output/cf5000/random-ac/test/cf5000-random-test-ablations-v1/top-k-report.md) |
 
 Các bảng ghi mean. Với BPR, Hybrid và ALS, phần **±** là sample SD qua ba seed khi có trong nguồn. Các chỉ số ranking và Band Ratio dùng thang 0–1. Mean Gap dùng điểm rating. Dấu **—** nghĩa là report nguồn chưa có độ đo này.
 
@@ -271,7 +325,7 @@ Nguồn: [popularity-content-v1](../output/cf5000/temporal/validation/runs/popul
 | ItemKNN | 0,20414 | 0,15653 | 0,24912 | 0,80558 | 0,42614 | 0,18395 | -164,39 |
 | ALS | 0,23120 ± 0,00182 | 0,20462 ± 0,00206 | 0,29867 ± 0,00147 | 0,88900 ± 0,00215 | 0,49881 ± 0,01079 | 0,18711 ± 0,00176 | -177,80 ± 1,56 |
 
-Nguồn: [cf1000-random-ac-v1](../output/cf1000/random-ac/combined/cf1000-random-ac-v1/report.md) / [cf1000-itemknn-als-random-v1-validation](../output/cf1000/random-ac/validation/cf1000-itemknn-als-random-v1-validation/report.md)
+Nguồn chỉ số: [Báo cáo tổng hợp](../output/cf1000/random-ac/validation/cf1000-random-ablations-v1/top-k-report.md)
 
 ### Random AC 1.000 Test
 
@@ -286,7 +340,7 @@ Nguồn: [cf1000-random-ac-v1](../output/cf1000/random-ac/combined/cf1000-random
 | ItemKNN | 0,28462 | 0,20058 | 0,36094 | 0,84827 | 0,55414 | 0,19726 | -147,34 |
 | ALS | 0,32566 ± 0,00242 | 0,28282 ± 0,00185 | 0,43926 ± 0,00262 | 0,92464 ± 0,00529 | 0,65154 ± 0,00721 | 0,21879 ± 0,00049 | -151,00 ± 1,33 |
 
-Nguồn: [cf1000-random-ac-v1](../output/cf1000/random-ac/combined/cf1000-random-ac-v1/report.md) / [cf1000-itemknn-als-random-v1-test](../output/cf1000/random-ac/test/cf1000-itemknn-als-random-v1-test/report.md)
+Nguồn chỉ số: [Báo cáo tổng hợp](../output/cf1000/random-ac/test/cf1000-random-test-ablations-v1/top-k-report.md)
 
 ### Random AC 5.000 Validation
 
@@ -301,7 +355,7 @@ Nguồn: [cf1000-random-ac-v1](../output/cf1000/random-ac/combined/cf1000-random
 | ItemKNN | 0,23433 | 0,18596 | 0,29835 | 0,85894 | 0,49328 | 0,16999 | -180,85 |
 | ALS | 0,25248 ± 0,00193 | 0,23701 ± 0,00104 | 0,32773 ± 0,00210 | 0,90809 ± 0,00206 | 0,51035 ± 0,00253 | 0,20256 ± 0,00231 | -167,90 ± 0,99 |
 
-Nguồn: [cf5000-random-ac-v1-validation](../output/cf5000/random-ac/validation/cf5000-random-ac-v1-validation/report.md) / [cf5000-itemknn-als-random-v1-validation](../output/cf5000/random-ac/validation/cf5000-itemknn-als-random-v1-validation/report.md)
+Nguồn chỉ số: [Báo cáo tổng hợp](../output/cf5000/random-ac/validation/cf5000-random-ablations-v1/top-k-report.md)
 
 ### Random AC 5.000 Test
 

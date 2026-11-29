@@ -1,0 +1,21 @@
+schema_version: '0.1'
+freeze_id: cf1000-historical-v2
+output_root: data/frozen
+normalized_manifest:
+  path: data/processed/p06-external1000-normalized-v1/manifest.json
+  sha256: 5a93a52bb07344de6513b34bc923eb70b60dfafdc56362b4e2ab688829e2b48d
+train_as_of_manifest:
+  path: data/splits/p09-cf1000-february-asof-v1/manifest.json
+  sha256: f04c4bef8dae95000c74517bcf2b144cfb1531cc12d5c94f1cf0f40c20e5183e
+test_as_of_manifest:
+  path: data/splits/p06-g2-test-cutoff-asof-v1/manifest.json
+  sha256: d1e9dfff83e7e8a6fa265923980d87948fdb83b8fb02b296a0e235766ac137fd
+validation_manifest:
+  path: output/preparation/cf1000/p09-cf1000-february-validation-prepared-v1/manifest.json
+  sha256: 77dbbd92a1422521d56a3605f73325d361c524f4701d4f5c3e83ffc6765618f4
+cohort:
+  path: data/frozen/cf1000-historical-v1/cohort.json
+  sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+study_policy:
+  path: configs/protocols/cf1000-historical-v2/study-policy.json
+  sha256: 60c16248d6eb82f5ee1a931320db234117af2411b052a1afcd96b50ee7bd0250

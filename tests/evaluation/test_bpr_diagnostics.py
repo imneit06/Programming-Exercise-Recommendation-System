@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from pers.bpr_diagnostics import label_ranks
+from pers.experiments.analysis.bpr_diagnostics import label_ranks
 
 
 def test_full_rank_uses_descending_score_id_ties_and_missing_last():
@@ -30,6 +30,6 @@ def test_full_rank_rejects_misaligned_or_invalid_inputs(ids, scores, labels):
 
 @pytest.mark.parametrize('bad', [np.array([[np.nan]]), np.array([[np.inf]]), np.array([1., 2.])])
 def test_diagnostic_factor_capture_rejects_corrupt_arrays(bad):
-    from pers.bpr_diagnostics import _factor_stats
+    from pers.experiments.analysis.bpr_diagnostics import _factor_stats
     with pytest.raises(ValueError, match='factor'):
         _factor_stats(bad)

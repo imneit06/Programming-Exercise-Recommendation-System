@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from pers.random_data import partition_pairs, prepare_views, load_stage, load_labels
+from pers.experiments.random_ac.preparation import partition_pairs, prepare_views, load_stage, load_labels
 
 
 def test_partition_is_order_independent_and_per_user():
@@ -67,11 +67,29 @@ def test_tamper_and_immutable_output(random_case):
         load_stage(dest/'manifest.json','validation')
 
 
-def test_preparation_uses_frozen_pre_test_source(validation_run,tmp_path,project_root):
+def test_random_candidate_identity_matches_existing_serialization(random_case, monkeypatch):
+    import hashlib
+    dest, _ = random_case
+    original_dumps = json.dumps
+
+    def reject_full_catalog_encoding(value, *args, **kwargs):
+        assert not (isinstance(value, list) and len(value) == 3 and isinstance(value[2], tuple))
+        return original_dumps(value, *args, **kwargs)
+
+    monkeypatch.setattr(json, 'dumps', reject_full_catalog_encoding)
+    for stage in ('validation', 'test'):
+        view, _, candidates = load_stage(dest/'manifest.json', stage)
+        for candidate in candidates:
+            old_payload = original_dumps([view.view_id, candidate.user_id, candidate.problem_ids]).encode()
+            assert candidate.candidate_set_id == hashlib.sha256(old_payload).hexdigest()
+
+
+@pytest.mark.parametrize('stages',[None,['validation']])
+def test_preparation_uses_frozen_pre_test_source(validation_run,tmp_path,project_root,stages):
     import yaml
     from pathlib import Path
-    from pers.data.freeze import _digest
-    from pers.random_data import prepare_config
+    from pers.core.provenance import _digest
+    from pers.experiments.random_ac.preparation import prepare_config
     _,_,case,frozen_dir=validation_run
     recipe=case[4]
     def ref(path):
@@ -79,8 +97,10 @@ def test_preparation_uses_frozen_pre_test_source(validation_run,tmp_path,project
     cfg=dict(schema_version='0.1',dataset_id='fixture-random',dataset_root=str(tmp_path/'random'),split_seed=42,
         frozen_manifest=ref(frozen_dir/'manifest.json'),history_manifest=recipe['test_as_of_manifest'],
         catalog_manifest=recipe['train_as_of_manifest'],cohort=ref(frozen_dir/'cohort.json'),
-        experiments_config=ref(project_root/'configs/experiments/cf1000-four-methods-full-v1/experiments.yaml'),
+        experiments_config=ref(project_root/'configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/experiments.yaml'),
         output_root=str(tmp_path/'output'),run_id='fixture-random')
+    if stages is not None:
+        cfg['stages']=stages
     config=tmp_path/'random.yaml'
     config.write_text(yaml.safe_dump(cfg))
     path=prepare_config(config)

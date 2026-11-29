@@ -94,6 +94,9 @@ def test_relative_recorded_path_resolves_in_current_checkout(tmp_path):
 @pytest.mark.parametrize('source,target', [
     ('artifacts/runs/fixture-run', 'output/validation/baselines/fixture-run'),
     ('output/data-preparation/fixture-run', 'output/data-preparation/cf5000/fixture-run'),
+    ('output/data-preparation/cf5000/fixture', 'output/preparation/cf5000/fixture'),
+    ('output/validation/cf1000/analyses/fixture', 'output/cf1000/temporal/validation/analyses/fixture'),
+    ('output/benchmarks/random/cf5000/fixture-test', 'output/cf5000/random-ac/test/fixture-test'),
     ('output/validation/bpr-fixed/fixture-run', 'output/validation/cf5000/bpr-v1')])
 def test_artifact_move_resolves_legacy_config_without_changing_data_registry(tmp_path, source, target):
     import json
@@ -118,6 +121,8 @@ def test_artifact_move_resolves_legacy_config_without_changing_data_registry(tmp
     ('artifacts/runs/fixture', 'data/raw/fixture'),
     ('output/data-preparation/fixture', 'output/validation/cf5000/fixture'),
     ('output/validation/fixture', 'output/data-preparation/cf5000/fixture'),
+    ('output/benchmarks/random/cf5000/fixture', 'output/cf5000/temporal/validation/runs/fixture'),
+    ('output/benchmarks/random/cf5000/fixture', 'output/cf1000/random-ac/test/fixture'),
     ('artifacts/runs/fixture', 'output/validation/../escape')])
 def test_artifact_relocations_reject_other_scopes(tmp_path, source, target):
     import json
@@ -127,6 +132,23 @@ def test_artifact_relocations_reject_other_scopes(tmp_path, source, target):
         schema_version='0.1', aliases=[dict(source=source, target=target)])))
     with pytest.raises(ValueError):
         resolve_path(tmp_path, 'artifacts/runs/fixture/manifest.json')
+
+
+@pytest.mark.parametrize('legacy,stage,destination', [
+    ('output/benchmarks/random/cf5000/run-test', 'test', 'output/cf5000/random-ac/test/run-test'),
+    ('output/cf5000/random-ac/run-test', 'test', 'output/cf5000/random-ac/test/run-test'),
+    ('output/benchmarks/random/cf5000/run-validation', 'validation', 'output/cf5000/random-ac/validation/run-validation'),
+    ('output/benchmarks/random/cf1000/run', 'combined', 'output/cf1000/random-ac/combined/run'),
+    ('output/validation/cf1000/main-models/run', None, 'output/cf1000/temporal/validation/runs/run'),
+    ('output/data-preparation/run', None, 'output/preparation/cf5000/run'),
+    ('custom/run-test', 'test', 'custom/run-test'),
+])
+def test_output_routes_new_runs_and_finds_existing_destination(tmp_path, legacy, stage, destination):
+    from pers.core.paths import resolve_output
+    expected = tmp_path/destination
+    assert resolve_output(tmp_path, legacy, random_stage=stage) == expected
+    expected.mkdir(parents=True)
+    assert resolve_output(tmp_path, legacy, random_stage=stage).is_dir()
 
 
 def relocation_registry(tmp_path, aliases=None):
@@ -186,9 +208,29 @@ def test_relocated_missing_child_resolution_is_idempotent(tmp_path):
     assert record_path(result,tmp_path)=='data/raw/fixture/missing.json'
 
 
+def test_relocation_validation_reuses_unchanged_registry_and_detects_edits(tmp_path, monkeypatch):
+    from pers.core import paths
+
+    registry = relocation_registry(tmp_path)
+    original = paths._artifact_aliases
+    validations = []
+
+    def count_validation(*args):
+        validations.append(True)
+        return original(*args)
+
+    monkeypatch.setattr(paths, '_artifact_aliases', count_validation)
+    for name in ('one.json', 'two.json'):
+        assert paths.resolve_path(tmp_path, f'data/external/fixture/{name}') == tmp_path/'data/raw/fixture'/name
+    assert len(validations) == 1
+    registry.write_text(registry.read_text().replace('data/raw/fixture', 'data/new/fixture'))
+    assert paths.resolve_path(tmp_path, 'data/external/fixture/one.json') == tmp_path/'data/new/fixture/one.json'
+    assert len(validations) == 2
+
+
 @pytest.mark.parametrize('module,class_name,stage,run_id', [
-    ('pers.proficiency_analysis', '_Run', 'profiles', 'fixture'),
-    ('pers.hybrid_selection', '_Session', 'hybrid', 'fixture')])
+    ('pers.experiments.analysis.proficiency_band', '_Run', 'profiles', 'fixture'),
+    ('pers.experiments.selection.hybrid', '_Session', 'hybrid', 'fixture')])
 def test_relocated_stage_still_refuses_published_output(tmp_path,module,class_name,stage,run_id):
     import importlib
     import json
@@ -210,7 +252,7 @@ def test_relocated_stage_still_refuses_published_output(tmp_path,module,class_na
 
 def test_relocated_selection_stops_before_loading_or_training_inputs(tmp_path):
     import json
-    from pers.bpr_selection import GRID_ID, run_selection
+    from pers.experiments.selection.bpr import GRID_ID, run_selection
     relocation_registry(tmp_path)
     old='output/validation/bpr-selection/fixture'
     new='output/validation/cf1000/bpr-selection/fixture'
@@ -228,7 +270,7 @@ def test_relocated_selection_stops_before_loading_or_training_inputs(tmp_path):
 
 def test_relocated_preparation_refuses_existing_candidate_and_label_bundle(tmp_path,monkeypatch):
     import json
-    from pers.data import validation_preparation
+    from pers.evaluation import validation_preparation
     relocation_registry(tmp_path)
     old='output/data-preparation/fixture'
     new='output/data-preparation/cf5000/fixture'

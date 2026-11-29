@@ -296,7 +296,7 @@ def test_missing_problem_identity_is_retained_and_audited_at_reference_cutoff(me
 def test_merged_temporal_and_dual_labels_keep_future_out_of_candidates(merge_fixture,metadata_variant):
     from pers.data.merge import run_merge
     from pers.data.temporal import prepare_as_of
-    from pers.data.validation_preparation import prepare_validation
+    from pers.evaluation.validation_preparation import prepare_validation
     from pers.data.datasets import _user
     f=merge_fixture
     for i,verdict in enumerate(['OK','WRONG_ANSWER']):
@@ -384,7 +384,7 @@ def test_same_time_calendar_conflicts_still_fail():
 
 
 def test_preparation_rejects_config_mutation_during_initial_load(case,monkeypatch):
-    from pers.data import validation_preparation as module
+    from pers.evaluation import validation_preparation as module
     _,_,make,_,_,_=case
     _,_,policy=make()
     original=module.load_as_of

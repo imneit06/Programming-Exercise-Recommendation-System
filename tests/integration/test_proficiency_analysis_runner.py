@@ -7,7 +7,7 @@ import yaml
 
 
 def config_file(tmp_path, run_path, *, pending=False):
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     profile = tmp_path / 'reference.yaml'
     profile.write_text(yaml.safe_dump(dict(schema_version='0.1',
         estimator=dict(estimator_version='fixture', quantile=0.8, window='all', min_evidence=5,
@@ -27,7 +27,7 @@ def config_file(tmp_path, run_path, *, pending=False):
 
 
 def test_pending_decisions_stop_before_data_loading(tmp_path, monkeypatch):
-    import pers.proficiency_analysis as module
+    import pers.experiments.analysis.proficiency_band as module
     fake = tmp_path / 'run.yaml'
     fake.write_text('fixture', encoding='utf-8')
     path = config_file(tmp_path, fake, pending=True)
@@ -37,7 +37,7 @@ def test_pending_decisions_stop_before_data_loading(tmp_path, monkeypatch):
 
 
 def test_profiles_stage_never_loads_labels_and_publishes_all_sixteen(multi_validation_run, tmp_path, monkeypatch):
-    import pers.proficiency_analysis as module
+    import pers.experiments.analysis.proficiency_band as module
     import pers.evaluation.run_inputs as labels
     path = config_file(tmp_path, multi_validation_run[0])
     monkeypatch.setattr(labels, 'load_validation_labels', lambda *a, **kw: pytest.fail('future labels loaded'))
@@ -60,7 +60,7 @@ def test_profiles_stage_never_loads_labels_and_publishes_all_sixteen(multi_valid
 
 
 def test_band_rejects_insufficient_estimator_evidence_before_labels(multi_validation_run, tmp_path, monkeypatch):
-    import pers.proficiency_analysis as module
+    import pers.experiments.analysis.proficiency_band as module
     path = config_file(tmp_path, multi_validation_run[0])
     profiles = module.run_profiles(path)
     monkeypatch.setattr(module, 'execute_validation', lambda *a, **kw: pytest.fail('future labels loaded'))
@@ -78,9 +78,9 @@ def test_band_rejects_insufficient_estimator_evidence_before_labels(multi_valida
 def test_band_known_profiles_macro_curve_and_fixed_cf_metrics(make_as_of, tmp_path, monkeypatch):
     from types import SimpleNamespace
     import gzip
-    import pers.proficiency_analysis as module
+    import pers.experiments.analysis.proficiency_band as module
     from pers.core.contracts import LabelSet
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     from pers.recommendation.candidates import build_candidate_sets
     users = ['a', 'b', 'c']
     problems = [dict(problem_id=f'1/P{i:02d}', rating=800 + 100*i, tags=['dp']) for i in range(14)]

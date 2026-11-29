@@ -1,7 +1,7 @@
 """Selection rules use synthetic metrics; no study result is assumed."""
 import pytest
 
-from pers.bpr_selection import grid_points, score_trials
+from pers.experiments.selection.bpr import grid_points, score_trials
 
 
 def trial(values):
@@ -54,7 +54,7 @@ def test_reuse_checks_arrays_and_preserves_raw_scores(tmp_path, problem):
     from datetime import datetime, timezone
     from types import SimpleNamespace
     import numpy as np
-    from pers.bpr_selection import _reuse_bundle
+    from pers.experiments.selection.bpr import _reuse_bundle
     uf, itf = np.ones((2, 3), dtype=np.float32), np.ones((3, 3), dtype=np.float32)
     users = ['a', 'b']
     if problem == 'mapping': users = ['b', 'a']

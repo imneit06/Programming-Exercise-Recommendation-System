@@ -106,7 +106,7 @@ def test_stored_metrics_match_existing_evaluator(make_as_of, tmp_path):
 
 def test_precision_seed_mean_sd_and_empty_macro():
     from pers.evaluation.relevance import evaluate_stored
-    from pers.dual_evaluation import stats
+    from pers.experiments.temporal.dual_evaluation import stats
     rows=[evaluate_stored({'u':top},{'u':('x','y')}) for top in [('x',),(),('x','y')]]
     summary=stats(rows)
     assert summary['mean_precision']==pytest.approx(.1)
@@ -143,7 +143,7 @@ def test_reciprocal_rank_at_top10_boundary(rank):
 
 def test_hit_rate_mrr_seed_stats_include_zero_hits_and_na_cohorts():
     from pers.evaluation.relevance import evaluate_stored
-    from pers.dual_evaluation import stats
+    from pers.experiments.temporal.dual_evaluation import stats
     reports=[evaluate_stored({'u':top},{'u':('a',)}) for top in [('a',),('x','a'),()]]
     result=stats(reports)
     assert result['mean_hit_rate']==pytest.approx(2/3)

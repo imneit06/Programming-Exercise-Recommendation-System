@@ -291,7 +291,7 @@ def test_invalid_estimator_config_fails_closed(case, tmp_path, make_config):
 
 def test_checked_in_config_declares_grid_and_is_not_runnable(case, project_root):
     from pers.profiles import build_profile
-    path = project_root / 'configs' / 'profiles.yaml'
+    path = project_root / 'configs' / 'templates' / 'profiles.yaml'
     config = yaml.safe_load(path.read_text(encoding='utf-8'))
     assert 'estimator' not in config
     assert config['candidate_grid'] == dict(quantile=[0.5, 0.7, 0.8, 0.9], window=['all', '12_months'],
@@ -587,7 +587,7 @@ def test_evaluate_rejects_bad_config(tmp_path, config):
 
 def test_checked_in_config_has_no_resolved_band(project_root):
     from pers.evaluation.metrics import evaluate
-    path = project_root / 'configs' / 'profiles.yaml'
+    path = project_root / 'configs' / 'templates' / 'profiles.yaml'
     config = yaml.safe_load(path.read_text(encoding='utf-8'))
     assert 'challenge_band' not in config and 'challenge_band' in config['pending_user_approval']
     rankings, labels, profiles = fail_closed_inputs()

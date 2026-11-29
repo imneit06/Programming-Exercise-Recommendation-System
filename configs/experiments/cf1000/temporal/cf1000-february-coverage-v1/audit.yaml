@@ -1,0 +1,9 @@
+schema_version: '0.1'
+cohort:
+  path: data/frozen/cf1000-historical-v1/cohort.json
+  sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+label_policy:
+  path: configs/experiments/cf1000/temporal/cf1000-february-coverage-v1/label-policy.yaml
+  sha256: 13ba96419dbfe7d9617b72356e733593ab1f52eb4e2c709b574aee78ef3cffd0
+output: output/cf1000/temporal/validation/analyses/p09-cf1000-february-coverage-v1
+cutoff: '2025-02-01T00:00:00Z'

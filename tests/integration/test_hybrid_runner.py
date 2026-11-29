@@ -17,9 +17,9 @@ def write(path, data):
 
 @pytest.fixture
 def fusion_fixture(multi_validation_run, tmp_path, monkeypatch):
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     from pers.data.run_inputs import load_validation_features
-    from pers.experiments import _environment
+    from pers.core.provenance import _environment
     from pers.models.bpr import train_bpr
     from pers.models.hybrid import weight_grid
     run_path, _ = multi_validation_run
@@ -63,7 +63,7 @@ def fusion_fixture(multi_validation_run, tmp_path, monkeypatch):
 
 
 def test_grid_uses_factors_and_writes_all_rankings_before_labels(fusion_fixture, tmp_path, monkeypatch):
-    import pers.hybrid_selection as module
+    import pers.experiments.selection.hybrid as module
     import pers.evaluation.run_inputs as labels_module
     from pers.models.hybrid import weight_grid
     config, features, _ = fusion_fixture
@@ -104,7 +104,7 @@ def test_grid_uses_factors_and_writes_all_rankings_before_labels(fusion_fixture,
     assert {r['variant'] for r in second_table}=={'popularity','cf','cf_topics','cf_difficulty'}
     # Same temporal context does not mean the same estimator/band. A transform
     # reviewed with one set cannot silently be paired with another set.
-    from pers.data.freeze import _digest
+    from pers.core.provenance import _digest
     data=yaml.safe_load(config.read_text(encoding='utf-8'))
     profile_data=yaml.safe_load(Path(data['profiles_config']['path']).read_text(encoding='utf-8'))
     profile_data['challenge_band']['delta_high']=300

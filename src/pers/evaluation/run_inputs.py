@@ -63,9 +63,9 @@ def load_validation_labels(config_path: Path, *, expected_context_id: str | None
     if not prepared and relevance=='attempted':
         # Compatibility bridge for the frozen 1,000-user dataset. This function
         # is evaluator-only; the shared dual loader also replays Solved labels.
-        from pers.dual_evaluation import load_relevances
+        from pers.experiments.temporal.dual_evaluation import load_relevances
         from pers.data.datasets import _json, _sha
-        from pers.data.freeze import _digest
+        from pers.core.provenance import _digest
         pins={}
         branches,_,_=load_relevances(config_path,features,recipe,root,frozen,pins)
         if any(_digest(p)!=digest for p,digest in pins.items()):

@@ -10,7 +10,8 @@ from pers.core.config import ProtocolConfig
 from pers.core.contracts import SnapshotManifest, ValidationFeatures, require_text, utc_datetime
 from pers.core.paths import config_root, is_archived_config, rebase_recorded
 from pers.data.datasets import _exact_keys, _json, _path
-from pers.data.freeze import _digest, _inputs, _reference, _review
+from pers.core.provenance import _digest
+from pers.data.freeze import _inputs, _reference, _review
 from pers.recommendation.candidates import load_as_of
 
 

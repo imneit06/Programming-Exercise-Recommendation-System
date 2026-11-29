@@ -12,12 +12,12 @@ from pers.core.config import ProtocolConfig
 from pers.core.contracts import SnapshotManifest, utc_datetime
 from pers.core.paths import config_root, record_path
 from pers.data.datasets import _exact_keys, _json, _path
-from pers.data.freeze import _digest
+from pers.core.provenance import _digest
 from pers.data.sources import read_normalized_sources
 from pers.evaluation.labels import _label_reader
 from pers.evaluation.prepared import verify_prepared, prepared_user
 from pers.recommendation.candidates import build_candidate_sets, load_as_of
-from pers.experiments import _environment
+from pers.core.provenance import _environment
 
 
 ROLES=('normalized_manifest','train_as_of_manifest','test_as_of_manifest','validation_manifest',

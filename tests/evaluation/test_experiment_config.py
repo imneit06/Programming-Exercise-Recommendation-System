@@ -2,7 +2,7 @@
 import pytest
 import yaml
 
-from pers.experiments import _load_experiments
+from pers.experiments.temporal.runner import _load_experiments
 
 
 @pytest.mark.parametrize('seeds', [[[0], 1, 2], [{'seed': 0}, 1, 2]])
