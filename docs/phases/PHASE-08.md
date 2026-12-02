@@ -55,7 +55,7 @@ Viết dần theo artifact của từng Phase; hoàn thiện nghiệm thu và re
 
 ### EDA mô tả hai bộ dữ liệu — 02/12/2026
 
-Theo yêu cầu người dùng và tài liệu `EDA.pdf`, đã viết [notebook EDA](../../notebook/eda.ipynb) bằng các bước SQL/Python đơn giản, có Markdown tiếng Việt ngắn gọn. Giữ notebook đang có tại `notebook/` thay vì tạo thêm bản ở `notebooks/eda/` như đường dẫn đề xuất trong PDF.
+Theo yêu cầu người dùng và tài liệu `EDA.pdf`, đã viết [notebook EDA](../../notebook/eda/eda.ipynb) bằng các bước SQL/Python đơn giản, có Markdown tiếng Việt ngắn gọn.
 
 - Phạm vi: toàn bộ lịch sử quan sát của cf1000/cf5000; đọc trực tiếp ba bảng Parquet bằng DuckDB, dùng cohort đủ 1.000/5.000 user và catalog `current_api` chung mới nhất của bộ 5.000. Metadata hiện tại chỉ phục vụ EDA, không thay dữ liệu as-of, protocol hoặc cấu hình mô hình.
 - Đã chạy đủ **23 ô code**, không có ô lỗi. Tổng submission duy nhất **685.948 / 3.368.187** khớp hồ sơ nguồn; giữ riêng submission duy nhất và cặp user–submission đã xác minh, user 0 tương tác, team, dữ liệu thiếu và xung đột verdict.
@@ -64,6 +64,8 @@ Theo yêu cầu người dùng và tài liệu `EDA.pdf`, đã viết [notebook 
 - Giới hạn tài nguyên: hai lượt đầu vượt mức 512 MB/1 GB tại bước window khử trùng. Bản hoàn tất dùng DuckDB một luồng, giới hạn 1 GB, database trên đĩa tạm và 16 nhóm submission ID; không lấy mẫu hoặc bỏ submission để chạy được. Không chạy lại thí nghiệm, tuning Test hay đánh dấu hoàn tất P13/G4 từ đầu ra EDA này.
 
 **Bổ sung môi trường notebook — 02/12/2026:** sau báo lỗi `numpy.dtype size changed`, kiểm tra Python mới trong `.venv` thấy NumPy 1.26.4/pandas 2.3.3 đã import được; kernel đang mở cần restart sau khi đổi thư viện. Đã cài Matplotlib 3.10.9 còn thiếu, cập nhật ô hướng dẫn cài đặt theo môi trường `.venv` (DuckDB 1.5.6) và ghi rõ Restart Kernel → Run All. Kiểm tra trực tiếp bằng `.venv/Scripts/python.exe` gồm imports, `numpy.random`, DuckDB → pandas, sparse matrix và render Matplotlib; không chạy lại toàn bộ EDA hoặc ghi đè manifest/kết quả của lượt chạy trước. Checksum source trong manifest cũ thuộc notebook trước lần sửa hướng dẫn này.
+
+**Chỉnh cách vẽ:** Hình 01 và 02 chia khoảng 100 submission và 50 bài AC, có cột riêng cho nhóm từ 1.000 submission hoặc 500 bài AC trở lên. Hình 06 tách từng lần nộp từ 1 đến 5 và nhóm 6+. Hình 10 thêm trung vị theo rating. Kiểm tra cú pháp 23 ô code, tìm đường dẫn từ hai thư mục chạy và kiểm tra dữ liệu truyền vào tám lượt vẽ bằng fixture tổng hợp. Lượt chạy trên dữ liệu thật đã có [manifest](../../output/eda-v2/manifest.json) với checksum khớp source notebook, đủ 20 PNG 300 DPI và các bảng `summary.csv`, `audit.csv`, `source-check.csv` khớp số liệu của bản trước.
 
 Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.
 
