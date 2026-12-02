@@ -28,7 +28,7 @@
 | [P10](phases/PHASE-06.md#p10) | Chạy Test và đối chiếu tái lập | Hoàn thành cả hai bộ | Temporal Test, bootstrap, kiểm chứng tái lập và kết quả Random AC bổ trợ |
 | [P11](phases/PHASE-07.md#p11) | Đóng gói bundle và làm API cục bộ | Chưa bắt đầu | Bundle có manifest và hai endpoint dùng dịch vụ gợi ý |
 | [P12](phases/PHASE-07.md#p12) | Làm giao diện và kiểm chứng offline | Chưa bắt đầu | React + Vite, bộ lọc, gợi ý tối đa 10 bài và xử lý thiếu dữ liệu |
-| [P13](phases/PHASE-08.md#p13) | Hoàn thiện báo cáo và bàn giao | Chưa nghiệm thu | Báo cáo, slide, hướng dẫn chạy và hồ sơ G4 |
+| [P13](phases/PHASE-08.md#p13) | Hoàn thiện báo cáo và bàn giao | Chưa nghiệm thu | Đã có notebook EDA hai bộ dữ liệu; báo cáo, slide, hướng dẫn chạy và hồ sơ G4 còn lại |
 
 ### 1.1. Cách dùng bộ kế hoạch
 

@@ -3,7 +3,7 @@
 [← PLAN tổng](../PLAN.md) · [Phase 7](PHASE-07.md)
 
 - Phiên bản bộ kế hoạch: **0.12**; cập nhật 26/10/2026.
-- **Trạng thái:** Chưa bắt đầu gói P13; related work và bằng chứng tái lập được tích lũy từ các Phase trước. Chưa review G4.
+- **Trạng thái:** P13 đã có notebook EDA mô tả dữ liệu; báo cáo, slide và bàn giao chưa nghiệm thu. Related work và bằng chứng tái lập được tích lũy từ các Phase trước. Chưa review G4.
 - **Cơ sở:** [PRD](../PRD.md), [Architecture](../ARCHITECTURE.md), [References](../REFERENCES.md). Đọc cùng [AGENTS.md](../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
 
@@ -52,6 +52,18 @@ Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa tr
 ## 5. Trạng thái bàn giao và bước tiếp theo
 
 Viết dần theo artifact của từng Phase; hoàn thiện nghiệm thu và review G4 sau P10–P12.
+
+### EDA mô tả hai bộ dữ liệu — 02/12/2026
+
+Theo yêu cầu người dùng và tài liệu `EDA.pdf`, đã viết [notebook EDA](../../notebook/eda.ipynb) bằng các bước SQL/Python đơn giản, có Markdown tiếng Việt ngắn gọn. Giữ notebook đang có tại `notebook/` thay vì tạo thêm bản ở `notebooks/eda/` như đường dẫn đề xuất trong PDF.
+
+- Phạm vi: toàn bộ lịch sử quan sát của cf1000/cf5000; đọc trực tiếp ba bảng Parquet bằng DuckDB, dùng cohort đủ 1.000/5.000 user và catalog `current_api` chung mới nhất của bộ 5.000. Metadata hiện tại chỉ phục vụ EDA, không thay dữ liệu as-of, protocol hoặc cấu hình mô hình.
+- Đã chạy đủ **23 ô code**, không có ô lỗi. Tổng submission duy nhất **685.948 / 3.368.187** khớp hồ sơ nguồn; giữ riêng submission duy nhất và cặp user–submission đã xác minh, user 0 tương tác, team, dữ liệu thiếu và xung đột verdict.
+- Đầu ra cục bộ: `output/eda/summary.csv`, `audit.csv`, `source-check.csv`, `comments.md`, `manifest.json` và **20 PNG 300 DPI** trong `figures/cf1000/`, `figures/cf5000/`. Đã xem cả 20 hình; manifest ghi checksum đầu vào, nguồn/thời điểm catalog UTC, revision, checksum source notebook và phiên bản thư viện. Các artifact này nằm ngoài Git theo `.gitignore`.
+- Kiểm chứng: `C:/Users/edric/AppData/Local/Temp/pers-eda-env/Scripts/python.exe -X utf8 output/eda/verification/fixture_check.py` — **18 assertions trên fixture tổng hợp PASS**, kiểm tra khử trùng, tie-break, timestamp, attribution/team, user 0 tương tác, catalog mới nhất và tag phân biệt; tất cả ô code compile được. `nbformat.validate` PASS. Notebook đã thực thi bằng `nbclient` qua script tạm `C:/Users/edric/AppData/Local/Temp/run_pers_eda.py`; dependencies/cách Run All được ghi ngay đầu notebook.
+- Giới hạn tài nguyên: hai lượt đầu vượt mức 512 MB/1 GB tại bước window khử trùng. Bản hoàn tất dùng DuckDB một luồng, giới hạn 1 GB, database trên đĩa tạm và 16 nhóm submission ID; không lấy mẫu hoặc bỏ submission để chạy được. Không chạy lại thí nghiệm, tuning Test hay đánh dấu hoàn tất P13/G4 từ đầu ra EDA này.
+
+**Bổ sung môi trường notebook — 02/12/2026:** sau báo lỗi `numpy.dtype size changed`, kiểm tra Python mới trong `.venv` thấy NumPy 1.26.4/pandas 2.3.3 đã import được; kernel đang mở cần restart sau khi đổi thư viện. Đã cài Matplotlib 3.10.9 còn thiếu, cập nhật ô hướng dẫn cài đặt theo môi trường `.venv` (DuckDB 1.5.6) và ghi rõ Restart Kernel → Run All. Kiểm tra trực tiếp bằng `.venv/Scripts/python.exe` gồm imports, `numpy.random`, DuckDB → pandas, sparse matrix và render Matplotlib; không chạy lại toàn bộ EDA hoặc ghi đè manifest/kết quả của lượt chạy trước. Checksum source trong manifest cũ thuộc notebook trước lần sửa hướng dẫn này.
 
 Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.
 
