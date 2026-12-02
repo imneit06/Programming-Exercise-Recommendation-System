@@ -1,0 +1,45 @@
+{
+  "scope": "Full observed history EDA; current metadata; no training or Test tuning",
+  "created_utc": "2026-12-02T03:23:54.862662+00:00",
+  "code_revision": "68217adc6508628f8c7eab1bee58a56d2f023add",
+  "notebook_source_sha256": "5e14a7337f8311feeedd89bed1279fbdac3541584fba5d01f57973a8c745121a",
+  "python": "3.10.11",
+  "packages": {
+    "duckdb": "1.5.6",
+    "pandas": "2.3.3",
+    "numpy": "1.26.4",
+    "scipy": "1.15.3",
+    "matplotlib": "3.10.9",
+    "pytz": "2026.6"
+  },
+  "catalog_time_utc": "2026-11-15 04:42:19.160309+00:00",
+  "catalog_source_reference": "data/raw/cf5000-expansion-v1/cf5000-expansion-v1-b08/responses/4ffc086eed13441fb5f470a0054406c3.json.gz",
+  "latest_version_order": "observation_time DESC, version_id DESC",
+  "attribution": "Any verified joined observation within cohort; use globally latest submission version",
+  "first_ac_attempts": "All pair timestamps present; event_time, submission_id; inclusive of first OK",
+  "matrix_order": "Sorted cohort user IDs; sorted union of interacted problem IDs; no sampling",
+  "input_sha256": {
+    "data/frozen/cf1000-historical-v1/cohort.json": "811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4",
+    "data/frozen/cf5000-historical-v1/cohort.json": "8ebbc5ffb008f049d9f58845953e4fa785ebebf343a9fef27e601281e1223e3b",
+    "data/processed/cf1000/normalized-v1/submission_observations.parquet": "95cf53d73ab301eba973f485580b69dbbb8dd68d35446464d0b34ede0123aa11",
+    "data/processed/cf1000/normalized-v1/submission_versions.parquet": "690065c7e9aa0d723980cce08593908da7ff31493125b0a1b72637823eca6723",
+    "data/processed/cf1000/normalized-v1/problem_versions.parquet": "b857392ce4f1b1ffc0f1885c571c54db19baaabbe99841e01dd97e3f62caca8a",
+    "data/processed/cf5000/normalized-v1/submission_observations.parquet": "05f2b16a9d09bd07abde2109d275a24894d3fd0759173cde8465ed0f3abcb8dd",
+    "data/processed/cf5000/normalized-v1/submission_versions.parquet": "4df8b700b2793d7d0969f9f90c5cb1ba792a4c9605049695eee7648631327045",
+    "data/processed/cf5000/normalized-v1/problem_versions.parquet": "e5a009dc5947085bacfc047cf1c16136d60863edd9299994ee14d52469444b29"
+  },
+  "source_check": {
+    "source_submission_ids": {
+      "cf1000": 685948,
+      "cf5000": 3368187
+    },
+    "counted_submission_ids": {
+      "cf1000": 685948,
+      "cf5000": 3368187
+    },
+    "difference": {
+      "cf1000": 0,
+      "cf5000": 0
+    }
+  }
+}

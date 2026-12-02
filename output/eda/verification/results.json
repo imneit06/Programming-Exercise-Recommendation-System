@@ -1,0 +1,25 @@
+{
+  "notebook_schema": "PASS",
+  "source_checksum": "PASS",
+  "executed_code_cells": 23,
+  "cell_errors": 0,
+  "synthetic_fixture_assertions": 18,
+  "png_count": 20,
+  "png_dpi": 300,
+  "source_submission_counts": {
+    "source_submission_ids": {
+      "cf1000": 685948,
+      "cf5000": 3368187
+    },
+    "counted_submission_ids": {
+      "cf1000": 685948,
+      "cf5000": 3368187
+    },
+    "difference": {
+      "cf1000": 0,
+      "cf5000": 0
+    }
+  },
+  "new_notebook_link": "PASS",
+  "git_diff_check": "PASS"
+}

@@ -14,7 +14,6 @@ dist/
 !/data/README.md
 /artifacts/*
 !/artifacts/README.md
-/output/*
 !/output/README.md
 # Handoff/data packages placed at the repository root (contain raw data and handle mappings)
 /*.zip
