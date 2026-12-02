@@ -1,6 +1,6 @@
 # Phase 2 — Pilot Data Collection và Feasibility Gate
 
-[← PLAN tổng](../PLAN.md) · [Phase 1](PHASE-01.md) · [Phase 3](PHASE-03.md)
+[← PLAN tổng](../../../PLAN.md) · [Phase 1](phase01-foundation.md) · [Phase 3](phase03-dataset-and-protocol.md)
 
 ## Các task
 
@@ -10,7 +10,7 @@
 
 **Trạng thái.** Hoàn thành. Collector có checkpoint. Đã chạy smoke test trước khi thu pilot 50 user.
 
-[Recipe thu thập](../../configs/collection/README.md) · [Checklist gốc](#p02-checklist)
+[Recipe thu thập](../../../../configs/collection/README.md) · [Checklist gốc](#p02-checklist)
 
 <a id="p03"></a>
 
@@ -18,7 +18,7 @@
 
 **Trạng thái.** Hoàn thành trong phạm vi pilot. Đã chuẩn hóa submissions và tạo view lịch sử với mốc thời gian và nguồn bằng chứng.
 
-[Recipe xử lý](../../configs/preparation/README.md) · [Checklist gốc](#p03-checklist)
+[Recipe xử lý](../../../../configs/preparation/README.md) · [Checklist gốc](#p03-checklist)
 
 <a id="p04"></a>
 
@@ -26,7 +26,7 @@
 
 **Trạng thái.** Hoàn thành trong phạm vi pilot. Đã kiểm tra lọc bài từng AC và xác định first-AC Practice theo cutoff.
 
-[Kiểm thử ứng viên và nhãn](../../tests/integration/test_candidates_labels.py) · [Checklist gốc](#p04-checklist)
+[Kiểm thử ứng viên và nhãn](../../../../tests/integration/test_candidates_labels.py) · [Checklist gốc](#p04-checklist)
 
 <a id="p05"></a>
 
@@ -38,7 +38,7 @@
 
 ## Để tiếp nhận
 
-Việc freeze và đánh giá Gate của dataset chính được ghi ở [Phase 03](PHASE-03.md#p06).
+Việc freeze và đánh giá Gate của dataset chính được ghi ở [Phase 03](phase03-dataset-and-protocol.md#p06).
 
 ## Checklist và bằng chứng
 
@@ -49,8 +49,8 @@ Các trạng thái trong phần này phản ánh thời điểm ghi nhận.
 
 - Phiên bản bộ kế hoạch: **0.12**. Bằng chứng và quyết định của các lượt smoke/pilot nằm trong checklist bên dưới.
 - **Hiện trạng P02–P05.** Đã thu pilot 50 user, kiểm chứng P03–P05 và review G1 để duyệt bước thu thập tiếp có điều kiện. Mục khảo sát bổ sung metadata tại đúng cutoff pilot còn mở.
-- **Trạng thái sau pilot.** Dataset chính đã được duyệt riêng ở Phase 3. Hai protocol Temporal v2 hiện có Gate PASS. Các dòng `PENDING` trong ghi chép cũ phản ánh trạng thái tại thời điểm chạy pilot. [Protocol 1.000](../../configs/protocols/cf1000-historical-v2/protocol.yaml) · [Protocol 5.000](../../configs/protocols/cf5000-historical-v2/protocol.yaml)
-- **Cơ sở:** [PRD](../PRD.md), [Architecture](../ARCHITECTURE.md), [References](../REFERENCES.md). Đọc cùng [AGENTS.md](../../AGENTS.md).
+- **Trạng thái sau pilot.** Dataset chính đã được duyệt riêng ở Phase 3. Hai protocol Temporal v2 hiện có Gate PASS. Các dòng `PENDING` trong ghi chép cũ phản ánh trạng thái tại thời điểm chạy pilot. [Protocol 1.000](../../../../configs/protocols/cf1000-historical-v2/protocol.yaml) · [Protocol 5.000](../../../../configs/protocols/cf5000-historical-v2/protocol.yaml)
+- **Cơ sở:** [PRD](../../../PRD.md), [Architecture](../../../ARCHITECTURE.md), [References](../../../REFERENCES.md). Đọc cùng [AGENTS.md](../../../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
 
 ## 1. Mục tiêu và điều kiện bắt đầu
@@ -90,7 +90,7 @@ Các trạng thái trong phần này phản ánh thời điểm ghi nhận.
 | Vòng tìm nguồn lịch sử 1 (25/10) | 20 truy vấn tìm kiếm, 11 requests trực tiếp; tìm thấy archive Denk nhưng thiếu tags/participantType/submission ID; viewer lỗi 500 hai lần, chưa đo coverage ở vòng này. Open R1 được tạo sau cutoff minh họa | `artifacts/runs/p02-temporal-evidence-01/report.md`, `verification.json` |
 | Vòng archive A1 + A3 (25/10) | 4 requests; Wayback 16/11/2024 có 9.939 bài. So với catalog 24/10/2026: 0/9.920 bài chung đổi giá trị rating; 75 bài đổi tags, còn 6 bài đổi tag chủ đề nếu bỏ `*special`. Khoảng trống 46 ngày tới cutoff không được quan sát; bài mới bị mất có hệ thống | `artifacts/runs/p02-temporal-evidence-02/report.md`, `drift-report.json`, `gap-check.json`, `verification.json` |
 | Audit smoke (25/10) | 0/1.504 bài có Practice trước contest end; 50 `SKIPPED`; 235 team submissions. Là căn cứ policy trên mẫu 10 user, không suy cho toàn nền tảng | `artifacts/runs/p02-smoke-audit-01/README.md`, `verification.json` |
-| Quyết định review (25/10) | Người dùng đã duyệt `temporal-evidence-v1`; chưa duyệt Gate PASS, cutoffs/ngưỡng hoặc mở crawl pilot. Review ảnh hưởng lịch còn chờ | [Architecture §7.5](../ARCHITECTURE.md#evidence-policy-v1) |
+| Quyết định review (25/10) | Người dùng đã duyệt `temporal-evidence-v1`; chưa duyệt Gate PASS, cutoffs/ngưỡng hoặc mở crawl pilot. Review ảnh hưởng lịch còn chờ | [Architecture §7.5](../../../ARCHITECTURE.md#evidence-policy-v1) |
 
 Nội dung policy đã duyệt chỉ có một nguồn tại Architecture §7.5; bảng trên tóm tắt bằng chứng, không thay policy. Báo cáo cũ được giữ nguyên theo run và có thể chứa kết luận trước review; khi thực hiện dùng quyết định mới nhất. Các giới hạn về verdict/rejudge, participantType, team và khoảng trống snapshot phải tiếp tục công bố/audit. Các nguồn được ghim và số liệu chi tiết tra trong artifacts; không tải lại hoặc sửa raw chỉ để đồng bộ tài liệu.
 
@@ -115,7 +115,7 @@ Collector và 24 ingestion tests đã được kiểm chứng trong suite 62 tes
 | --- | --- |
 | Catalog và metadata | Có cơ sở xác định bài đã thuộc catalog, rating/tags cần thiết đã khả dụng tại cutoff hay chưa; lưu nguồn, event/observed/available time. Không gán metadata ngày crawl cho quá khứ |
 | Verdict và lịch sử Accepted | Kiểm tra độ đầy đủ lịch sử, first AC trên mọi participant type và khả năng biết verdict tại cutoff; ghi trường hợp rejudge/attribution không xác minh được, không tự lùi verdict hiện tại về quá khứ |
-| Practice Availability | Áp dụng policy đã duyệt [Architecture §7.5, P2](../ARCHITECTURE.md#evidence-policy-v1): contest thường đã kết thúc trước cutoff và bài có trong snapshot catalog; contest start/end đơn lẻ hoặc lượt Practice sau cutoff không đủ để xác nhận |
+| Practice Availability | Áp dụng policy đã duyệt [Architecture §7.5, P2](../../../ARCHITECTURE.md#evidence-policy-v1): contest thường đã kết thúc trước cutoff và bài có trong snapshot catalog; contest start/end đơn lẻ hoặc lượt Practice sau cutoff không đủ để xác nhận |
 | Tác động thiếu bằng chứng | Ghi số bài/sự kiện/user được khảo sát, số có/thiếu evidence và nguyên nhân mất ứng viên/nhãn trên mẫu. Không suy coverage toàn catalog từ mẫu nhỏ; nếu chưa có mẫu số catalog đáng tin thì Candidate Coverage là N/A |
 
 **Đầu ra:** manifest/kết quả Smoke Test, bảng evidence và kết luận temporal sơ bộ có nguồn/cutoff/giới hạn, sau đó mới có pilot raw snapshot nếu đủ cơ sở tăng quy mô. Lưu ghi nhận trong artifacts/run hiện có, không yêu cầu tài liệu thiết kế mới. Bước sơ bộ không đánh giá đủ quy mô mẫu dataset chính, không thay EDA/Candidate Coverage đầy đủ tại P05 hoặc G1/G2, không tự xác nhận Feasibility Gate PASS và không cho phép chạy thực nghiệm chính.
@@ -225,7 +225,7 @@ Ghi riêng quyết định review G1 và trạng thái Feasibility Gate `PENDING
 
 **Điều kiện hoàn thành Phase 2:** Raw/processed pilot, EDA, coverage/temporal audit và kết luận G1 đã được review, với quyết định rõ về kế hoạch thu thập tiếp. Nếu còn thiếu bằng chứng, tiếp tục kiểm chứng trong Phase 2; chỉ chuyển sang phần thu thập của Phase 3 theo phạm vi được G1 cho phép. Hoàn tất Pilot Review hoặc cho phép thu thêm không tự xác nhận Gate PASS và không cho phép chạy thực nghiệm chính.
 
-**Nếu chưa đạt:** PENDING thì bổ sung audit/ngưỡng/review còn thiếu; có thể đề xuất thu thêm dữ liệu kiểm chứng trong phạm vi được review. REVIEW_REQUIRED thì nêu nguyên nhân và dừng phần thực nghiệm chính liên quan; mọi bước thu tiếp phải đúng phạm vi được cho phép, không tự chuyển prospective, backdate metadata hoặc nới Practice Availability. Thực hiện đường xử lý và review ảnh hưởng lịch theo [quy trình Gate](../PLAN.md#gate-recovery), kể cả trở ngại phát hiện ngay sau Smoke Test.
+**Nếu chưa đạt:** PENDING thì bổ sung audit/ngưỡng/review còn thiếu; có thể đề xuất thu thêm dữ liệu kiểm chứng trong phạm vi được review. REVIEW_REQUIRED thì nêu nguyên nhân và dừng phần thực nghiệm chính liên quan; mọi bước thu tiếp phải đúng phạm vi được cho phép, không tự chuyển prospective, backdate metadata hoặc nới Practice Availability. Thực hiện đường xử lý và review ảnh hưởng lịch theo [quy trình Gate](../../../PLAN.md#gate-recovery), kể cả trở ngại phát hiện ngay sau Smoke Test.
 
 ## 4. File và hợp đồng cần tra cứu
 
@@ -238,11 +238,11 @@ Ghi riêng quyết định review G1 và trạng thái Feasibility Gate `PENDING
 | `src/pers/recommendation/candidates.py`, `src/pers/evaluation/labels.py`, `tests/integration/test_candidates_labels.py` | Candidate policy và hai chỉ mục Accepted tách theo mục đích | P04 |
 | `src/pers/evaluation/pilot.py`, `tests/evaluation/test_pilot.py` | EDA, coverage và kiểm tra gate theo cấu hình đã review | P05/P06 |
 
-Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
+Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../../../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../../../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
 
 ## 5. Trạng thái bàn giao và bước tiếp theo
 
-Sau review G1, ngày 29/10 người dùng duyệt metadata audit rồi đợt thu 300 có giới hạn; đợt đó gián đoạn do checkpoint Windows và được giữ nguyên. Cập nhật 05/11: người dùng cung cấp bộ 1.000 users và duyệt tích hợp; đã normalize/audit/EDA phát triển tại [Phase 3/P06](PHASE-03.md#external1000), không resume 300. Đây chưa là phê duyệt dataset chính/G2 hoặc Gate PASS. Các báo cáo smoke/pilot cũ giữ nguyên trạng thái tại thời điểm công bố.
+Sau review G1, ngày 29/10 người dùng duyệt metadata audit rồi đợt thu 300 có giới hạn; đợt đó gián đoạn do checkpoint Windows và được giữ nguyên. Cập nhật 05/11: người dùng cung cấp bộ 1.000 users và duyệt tích hợp; đã normalize/audit/EDA phát triển tại [Phase 3/P06](phase03-dataset-and-protocol.md#external1000), không resume 300. Đây chưa là phê duyệt dataset chính/G2 hoặc Gate PASS. Các báo cáo smoke/pilot cũ giữ nguyên trạng thái tại thời điểm công bố.
 
 <a id="pilot-50-proposal"></a>
 
@@ -295,7 +295,7 @@ Lệnh đã chạy **một lần sau phê duyệt**:
 .\.venv\Scripts\python.exe -m pers.cli collect --config configs/archive/pilot50/pilot_50.yaml
 ```
 
-Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.
+Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../../../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.
 
 <a id="gate-recovery-detail"></a>
 
@@ -315,7 +315,7 @@ PENDING và REVIEW_REQUIRED đều chưa cho phép thực nghiệm chính; khôn
 
 Trong khi chờ review, được tiếp tục test fixture, sửa lỗi collector/kiểm tra dữ liệu, related work và bản thảo không phụ thuộc kết quả chính, miễn nằm trong phạm vi/nguồn lực đã duyệt. Không gọi kết quả fixture hoặc demo là hoàn tất thực nghiệm/MVP khi điều kiện bắt buộc còn thiếu.
 
-Sau mỗi vòng bổ sung: cập nhật audit/coverage và trạng thái Gate theo cùng tiêu chí đã duyệt → ghi kết quả và quyết định review cần thiết → chỉ mở lại phần phụ thuộc khi Gate PASS có bằng chứng và G2 hoàn tất. Không đặt số ngưỡng mới hoặc chỉnh protocol theo nhãn/metric Test. Quy tắc kỹ thuật chi tiết kế thừa [Architecture §7.4](../ARCHITECTURE.md).
+Sau mỗi vòng bổ sung: cập nhật audit/coverage và trạng thái Gate theo cùng tiêu chí đã duyệt → ghi kết quả và quyết định review cần thiết → chỉ mở lại phần phụ thuộc khi Gate PASS có bằng chứng và G2 hoàn tất. Không đặt số ngưỡng mới hoặc chỉnh protocol theo nhãn/metric Test. Quy tắc kỹ thuật chi tiết kế thừa [Architecture §7.4](../../../ARCHITECTURE.md).
 
 ### 6.2. Thời điểm bắt buộc review ảnh hưởng tới lịch
 

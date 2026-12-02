@@ -1,11 +1,19 @@
 # Phase 7 — Prepared Bundle, API và demo React + Vite
 
-[← PLAN tổng](../PLAN.md) · [Phase 6](PHASE-06.md) · [Phase 8](PHASE-08.md)
+[← PLAN tổng](../../../PLAN.md) · [Phase 6](phase06-test-and-analysis.md) · [Phase 8](phase08-report-and-handoff.md)
 
 - Phiên bản bộ kế hoạch: **0.12**; cập nhật 26/10/2026.
-- **Trạng thái:** Chưa bắt đầu. Chuẩn bị fixture sau P08; nghiệm thu dùng bundle cuối đã kiểm chứng.
-- **Cơ sở:** [PRD](../PRD.md), [Architecture](../ARCHITECTURE.md), [References](../REFERENCES.md). Đọc cùng [AGENTS.md](../../AGENTS.md).
+- **Trạng thái:** P11 và P12 chưa bắt đầu. P08 đã bàn giao luồng xếp hạng và P10 đã có hồ sơ Test cho hai bộ Temporal v2. [Luồng xếp hạng P08](phase04-profiles-and-baselines.md#p08) · [Hồ sơ P10](phase06-test-and-analysis.md#p10)
+- **Cơ sở:** [PRD](../../../PRD.md), [Architecture](../../../ARCHITECTURE.md), [References](../../../REFERENCES.md). Đọc cùng [AGENTS.md](../../../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
+
+## Thứ tự thực hiện
+
+| Bước | Việc thực hiện | Bằng chứng cần bàn giao |
+| --- | --- | --- |
+| 1. P11 — Bundle và hợp đồng API | Dùng fixture để kiểm tra tương thích manifest, mappings và policy. Sau đó nối hai endpoint FastAPI với dịch vụ xếp hạng dùng chung. | Kiểm thử từ chối bundle lỗi, đối chiếu danh sách API với xếp hạng offline và phân biệt handle ngoài dataset. [Checklist P11](#p11) |
+| 2. P12 — Giao diện | Dùng hợp đồng JSON của P11 để làm form, bộ lọc, danh sách và các trạng thái thiếu dữ liệu/lỗi. | `typecheck` và `build` thành công, kèm kết quả kiểm tra bộ lọc, API lỗi và response về sai thứ tự. [Checklist P12](#p12) |
+| 3. Tích hợp và nghiệm thu | Nạp bundle tạo từ artifacts đã kiểm chứng ở P10, phục vụ frontend build từ API localhost rồi ngắt Internet để diễn tập. | Manifest bundle, kết quả kiểm tra FR-01–FR-07 và biên bản demo offline dùng cho G4. [Tiêu chí nghiệm thu](#3-điều-kiện-hoàn-thành-và-xử-lý-khi-chưa-đạt) |
 
 ## 1. Mục tiêu và điều kiện bắt đầu
 
@@ -68,10 +76,10 @@
 | `frontend/package.json`, `frontend/index.html`, `frontend/vite.config.ts`, `frontend/tsconfig.json` | Cấu hình React + Vite/TypeScript và proxy phát triển | P12 |
 | `frontend/src/main.tsx`, `frontend/src/App.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/styles.css` | Form/request state, JSON contract, danh sách/lỗi/fallback | P12 |
 
-Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
+Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../../../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../../../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
 
 ## 5. Trạng thái bàn giao và bước tiếp theo
 
-Sau hợp đồng P08 ổn định có thể chuẩn bị fixture; tích hợp bundle thật sau P10 và kiểm chứng offline.
+Bắt đầu từ fixture của P11. Sau khi đầu ra API ổn định, dùng cùng hợp đồng cho P12 và ghi kết quả chạy với bundle thật vào hồ sơ bàn giao.
 
-Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.
+Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../../../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.

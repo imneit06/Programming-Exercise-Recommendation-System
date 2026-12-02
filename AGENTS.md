@@ -9,7 +9,7 @@
 | [PRD](docs/PRD.md) | Mục tiêu sản phẩm, phạm vi MVP, FR/NFR và tiêu chí nghiệm thu |
 | [Architecture](docs/ARCHITECTURE.md) | Thiết kế dữ liệu, temporal protocol, mô hình, evaluation và demo |
 | [PLAN](docs/PLAN.md) | Tổng quan 8 Phase, P01–P13, tiến độ, phụ thuộc và review G1–G4 |
-| [Kế hoạch từng Phase](docs/PLAN.md#phase-index) | Checklist, giao diện, kiểm chứng và bàn giao tại `docs/phases/PHASE-01.md`–`PHASE-08.md`; chọn Phase từ PLAN |
+| [Kế hoạch từng Phase](docs/PLAN.md#phase-index) | Checklist, giao diện, kiểm chứng và bàn giao tại `docs/superpowers/plans/phases/`; chọn Phase từ PLAN |
 | [References](docs/REFERENCES.md) | Nguồn tham khảo, Related Work, mức kiểm chứng và giới hạn so sánh |
 
 - Trước khi triển khai, đọc PRD/Architecture/PLAN và file Phase chứa Pxx được giao theo liên kết ở PLAN; đọc References khi dùng phương pháp, thư viện hoặc viết nhận xét khoa học. Checklist chính và bằng chứng bàn giao cập nhật tại file Phase; PLAN chỉ đồng bộ trạng thái tổng thể, blocker và review. Kiểm tra phiên bản thực tế trong file, không dựa vào trí nhớ từ phiên làm việc cũ.

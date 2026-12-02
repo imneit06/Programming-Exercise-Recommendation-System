@@ -4,7 +4,7 @@ Precision@10 bổ sung được người dùng chốt ngày 16/11/2026: hits top
 
 Recipe xuất Precision mean ± SD cho Solved/Attempted, bảng user chung, sensitivity/per-user và `precision_policy`. Nguồn cũ thiếu Precision vẫn replay các metric/count gốc rồi tính từ rankings; nguồn đã có Precision phải replay đúng. Không sửa report nguồn, train/score lại hoặc dựng lại nhãn chỉ vì thêm metric. Nếu output đã tồn tại, dùng recipe/run ID mới. Phạm vi recipe là bộ **1.000**; bộ 5.000 hiện đã có G2/rankings riêng, không tự áp dụng recipe này lên context đó.
 
-[← Thực nghiệm](../../../README.md) · [Phạm vi P09](../../../../../docs/phases/PHASE-05.md#dual-ground-truth-report)
+[← Thực nghiệm](../../../README.md) · [Phạm vi P09](../../../../../docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md#dual-ground-truth-report)
 
 Đây là bước đánh giá cuối sau khi có rankings: dùng **cùng top-10 của mô hình train AC**, báo cả Solved và Attempted. Không train hoặc score lại, không tối ưu trọng số/siêu tham số và không sửa report cũ. Solved vẫn là tiêu chí lựa chọn đã khai báo; Attempted là relevance bổ sung theo policy đã duyệt.
 

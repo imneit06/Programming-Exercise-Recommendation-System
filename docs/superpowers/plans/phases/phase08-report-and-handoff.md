@@ -1,11 +1,19 @@
 # Phase 8 — Tái lập, báo cáo, paper và bàn giao
 
-[← PLAN tổng](../PLAN.md) · [Phase 7](PHASE-07.md)
+[← PLAN tổng](../../../PLAN.md) · [Phase 7](phase07-api-and-demo.md)
 
 - Phiên bản bộ kế hoạch: **0.12**; cập nhật 26/10/2026.
-- **Trạng thái:** P13 đã có notebook EDA mô tả dữ liệu; báo cáo, slide và bàn giao chưa nghiệm thu. Related work và bằng chứng tái lập được tích lũy từ các Phase trước. Chưa review G4.
-- **Cơ sở:** [PRD](../PRD.md), [Architecture](../ARCHITECTURE.md), [References](../REFERENCES.md). Đọc cùng [AGENTS.md](../../AGENTS.md).
+- **Trạng thái:** P13 đang làm. Đã có EDA cho hai bộ dữ liệu, tài liệu Related Work và hồ sơ tái lập Temporal Test từ P10. Chưa nghiệm thu báo cáo, slide, hướng dẫn bàn giao hoặc G4. [EDA](#eda-handoff) · [Related Work](../../../REFERENCES.md) · [Hồ sơ P10](phase06-test-and-analysis.md#p10)
+- **Cơ sở:** [PRD](../../../PRD.md), [Architecture](../../../ARCHITECTURE.md), [References](../../../REFERENCES.md). Đọc cùng [AGENTS.md](../../../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
+
+## Thứ tự thực hiện
+
+| Bước | Việc thực hiện | Bằng chứng cần bàn giao |
+| --- | --- | --- |
+| 1. Báo cáo và slides | Hoàn thiện phần dữ liệu từ EDA, phần phương pháp từ thiết kế đã duyệt và phần kết quả, giới hạn từ P10. Có thể làm song song với Phase 7. | Mỗi bảng và biểu đồ kết quả truy được về run hoặc manifest nguồn. [Project Summary](../../../project_summary.md) · [Manifest EDA](../../../../output/eda-v2/manifest.json) |
+| 2. Hướng dẫn tái lập | Viết cách cài môi trường, nhận đầu vào theo quyền chia sẻ và chạy pipeline/demo theo từng cấu hình đã chốt. | Hướng dẫn đã được kiểm tra cùng lockfiles, manifest và checksum cần thiết. [Checklist P13](#p13) |
+| 3. Diễn tập và review G4 | Dùng kết quả nghiệm thu P11/P12 để diễn tập và tổng hợp hồ sơ. Ghi trạng thái paper theo yêu cầu giảng viên và bằng chứng thực tế. | Báo cáo, slides, hướng dẫn tái lập, hồ sơ demo và quyết định G4. [Phase 7](phase07-api-and-demo.md) · [Checklist G4](#acceptance) |
 
 ## 1. Mục tiêu và điều kiện bắt đầu
 
@@ -47,27 +55,29 @@
 | --- | --- | --- |
 | `README.md` | Hướng dẫn môi trường, pipeline, tái lập và chạy demo | Cập nhật dần; nghiệm thu P13 |
 
-Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
+Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa trong gói đã được giao. Hợp đồng chung theo [Architecture §4](../../../ARCHITECTURE.md), lưu trữ/provenance theo [§5](../../../ARCHITECTURE.md). Không chép lại định nghĩa domain hoặc thiết kế nghiên cứu ở đây.
 
 ## 5. Trạng thái bàn giao và bước tiếp theo
 
-Viết dần theo artifact của từng Phase; hoàn thiện nghiệm thu và review G4 sau P10–P12.
+Đã có đầu vào để viết báo cáo, slides và chuẩn bị hướng dẫn tái lập. Hoàn tất hồ sơ G4 sau khi P11/P12 bàn giao bằng chứng chạy demo offline.
+
+<a id="eda-handoff"></a>
 
 ### EDA mô tả hai bộ dữ liệu — 02/12/2026
 
-Theo yêu cầu người dùng và tài liệu `EDA.pdf`, đã viết [notebook EDA](../../notebook/eda/eda.ipynb) bằng các bước SQL/Python đơn giản, có Markdown tiếng Việt ngắn gọn.
+Theo yêu cầu người dùng và tài liệu `EDA.pdf`, đã viết [notebook EDA](../../../../notebook/eda/eda.ipynb) bằng các bước SQL/Python đơn giản, có Markdown tiếng Việt ngắn gọn.
 
 - Phạm vi: toàn bộ lịch sử quan sát của cf1000/cf5000; đọc trực tiếp ba bảng Parquet bằng DuckDB, dùng cohort đủ 1.000/5.000 user và catalog `current_api` chung mới nhất của bộ 5.000. Metadata hiện tại chỉ phục vụ EDA, không thay dữ liệu as-of, protocol hoặc cấu hình mô hình.
 - Đã chạy đủ **23 ô code**, không có ô lỗi. Tổng submission duy nhất **685.948 / 3.368.187** khớp hồ sơ nguồn; giữ riêng submission duy nhất và cặp user–submission đã xác minh, user 0 tương tác, team, dữ liệu thiếu và xung đột verdict.
-- Đầu ra cục bộ: `output/eda/summary.csv`, `audit.csv`, `source-check.csv`, `comments.md`, `manifest.json` và **20 PNG 300 DPI** trong `figures/cf1000/`, `figures/cf5000/`. Đã xem cả 20 hình; manifest ghi checksum đầu vào, nguồn/thời điểm catalog UTC, revision, checksum source notebook và phiên bản thư viện. Các artifact này nằm ngoài Git theo `.gitignore`.
+- Đầu ra bản đầu: `output/eda/summary.csv`, `audit.csv`, `source-check.csv`, `comments.md`, `manifest.json` và **20 PNG 300 DPI** trong `figures/cf1000/`, `figures/cf5000/`. Đã xem cả 20 hình. Manifest ghi checksum đầu vào, nguồn/thời điểm catalog UTC, revision, checksum source notebook và phiên bản thư viện. [Manifest bản đầu](../../../../output/eda/manifest.json)
 - Kiểm chứng: `C:/Users/edric/AppData/Local/Temp/pers-eda-env/Scripts/python.exe -X utf8 output/eda/verification/fixture_check.py` — **18 assertions trên fixture tổng hợp PASS**, kiểm tra khử trùng, tie-break, timestamp, attribution/team, user 0 tương tác, catalog mới nhất và tag phân biệt; tất cả ô code compile được. `nbformat.validate` PASS. Notebook đã thực thi bằng `nbclient` qua script tạm `C:/Users/edric/AppData/Local/Temp/run_pers_eda.py`; dependencies/cách Run All được ghi ngay đầu notebook.
 - Giới hạn tài nguyên: hai lượt đầu vượt mức 512 MB/1 GB tại bước window khử trùng. Bản hoàn tất dùng DuckDB một luồng, giới hạn 1 GB, database trên đĩa tạm và 16 nhóm submission ID; không lấy mẫu hoặc bỏ submission để chạy được. Không chạy lại thí nghiệm, tuning Test hay đánh dấu hoàn tất P13/G4 từ đầu ra EDA này.
 
 **Bổ sung môi trường notebook — 02/12/2026:** sau báo lỗi `numpy.dtype size changed`, kiểm tra Python mới trong `.venv` thấy NumPy 1.26.4/pandas 2.3.3 đã import được; kernel đang mở cần restart sau khi đổi thư viện. Đã cài Matplotlib 3.10.9 còn thiếu, cập nhật ô hướng dẫn cài đặt theo môi trường `.venv` (DuckDB 1.5.6) và ghi rõ Restart Kernel → Run All. Kiểm tra trực tiếp bằng `.venv/Scripts/python.exe` gồm imports, `numpy.random`, DuckDB → pandas, sparse matrix và render Matplotlib; không chạy lại toàn bộ EDA hoặc ghi đè manifest/kết quả của lượt chạy trước. Checksum source trong manifest cũ thuộc notebook trước lần sửa hướng dẫn này.
 
-**Chỉnh cách vẽ:** Hình 01 và 02 chia khoảng 100 submission và 50 bài AC, có cột riêng cho nhóm từ 1.000 submission hoặc 500 bài AC trở lên. Hình 06 tách từng lần nộp từ 1 đến 5 và nhóm 6+. Hình 10 thêm trung vị theo rating. Kiểm tra cú pháp 23 ô code, tìm đường dẫn từ hai thư mục chạy và kiểm tra dữ liệu truyền vào tám lượt vẽ bằng fixture tổng hợp. Lượt chạy trên dữ liệu thật đã có [manifest](../../output/eda-v2/manifest.json) với checksum khớp source notebook, đủ 20 PNG 300 DPI và các bảng `summary.csv`, `audit.csv`, `source-check.csv` khớp số liệu của bản trước.
+**Chỉnh cách vẽ:** Hình 01 và 02 chia khoảng 100 submission và 50 bài AC, có cột riêng cho nhóm từ 1.000 submission hoặc 500 bài AC trở lên. Hình 06 tách từng lần nộp từ 1 đến 5 và nhóm 6+. Hình 10 thêm trung vị theo rating. Kiểm tra cú pháp 23 ô code, tìm đường dẫn từ hai thư mục chạy và kiểm tra dữ liệu truyền vào tám lượt vẽ bằng fixture tổng hợp. Lượt chạy trên dữ liệu thật đã có [manifest](../../../../output/eda-v2/manifest.json) với checksum khớp source notebook, đủ 20 PNG 300 DPI và các bảng `summary.csv`, `audit.csv`, `source-check.csv` khớp số liệu của bản trước.
 
-Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.
+Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../../../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.
 
 <a id="acceptance"></a>
 

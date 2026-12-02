@@ -45,4 +45,4 @@ Manifest cấp dataset/run được ghi cuối, `status=complete`; folder/factor
 
 ## Giới hạn so sánh
 
-Random khác temporal cả task/nhãn, lượng lịch sử và cohort có nhãn. Train random có thể chứa hoạt động xảy ra sau sự kiện AC được giữ lại; nó không mô phỏng dự đoán tương lai. Điểm tăng không chứng minh temporal xử lý dữ liệu sai hoặc learning improvement. Test temporal tháng7–8/2025 vẫn chưa mở. Chi tiết bằng chứng và ràng buộc tại [Phase 5](../../../../../docs/phases/PHASE-05.md).
+Random khác temporal cả task/nhãn, lượng lịch sử và cohort có nhãn. Train random có thể chứa hoạt động xảy ra sau sự kiện AC được giữ lại; nó không mô phỏng dự đoán tương lai. Điểm tăng không chứng minh temporal xử lý dữ liệu sai hoặc learning improvement. Test temporal tháng7–8/2025 vẫn chưa mở. Chi tiết bằng chứng và ràng buộc tại [Phase 5](../../../../../docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md).

@@ -11,7 +11,7 @@
 | Candidates toàn cục trên catalog snapshot tại 01/07 | ≥95% | 10.213/10.480 (97,45%). Đã đối chiếu checksum báo cáo candidates và manifest view trong gói v2 |
 | Candidates thấp nhất trên một user tại 01/07 | ≥100 | 7.346, trên đủ 1.000 user |
 
-Snapshot 16/11/2024 cách cutoff 01/02 khoảng 76 ngày. Audit ghi 8.728 cặp first-AC Practice ngoài catalog. Tỷ lệ 97,52% dùng số bài trong snapshot làm mẫu số. Bằng chứng tháng 2–6 và lịch sử G2 v1 có phạm vi riêng. [Audit độ phủ](README.md) · [G2 v1](../../../../../docs/phases/PHASE-03.md#g2-verification)
+Snapshot 16/11/2024 cách cutoff 01/02 khoảng 76 ngày. Audit ghi 8.728 cặp first-AC Practice ngoài catalog. Tỷ lệ 97,52% dùng số bài trong snapshot làm mẫu số. Bằng chứng tháng 2–6 và lịch sử G2 v1 có phạm vi riêng. [Audit độ phủ](README.md) · [G2 v1](../../../../../docs/superpowers/plans/phases/phase03-dataset-and-protocol.md#g2-verification)
 
 **Quyết định cần review:** dùng các mốc dự thảo, giữ ngưỡng G2 cũ ở cả hai cutoff và chấp nhận giới hạn của snapshot tháng 11. Nếu thống nhất, hoàn thiện bằng chứng view 01/07, ranh giới quan sát đến 01/11, artifact nhãn Validation và freeze riêng trước khi huấn luyện. G3 tiếp tục là bước khóa cấu hình mô hình và kế hoạch phân tích trước khi mở Test.
 

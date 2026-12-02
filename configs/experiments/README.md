@@ -1,6 +1,6 @@
 # Chỉ mục thực nghiệm
 
-[← Cấu hình](../README.md) · [Kết quả](../../output/README.md) · [P09/G3](../../docs/phases/PHASE-05.md)
+[← Cấu hình](../README.md) · [Kết quả](../../output/README.md) · [P09/G3](../../docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md)
 
 Các recipe bên dưới đã có output, trừ những phần ghi rõ đang thiếu. Mỗi lượt tái lập dùng ID mới và các đầu vào đã ghim của lượt gốc.
 
@@ -79,7 +79,9 @@ Các run bộ 5.000 dùng reference ban đầu q=0,8/band [0,200]; full-metrics 
 
 [analysis.yaml](cf1000/temporal/p09-proficiency-band-v1/analysis.yaml) đã chạy hai stage profiles/band sau review tương ứng. Các run nằm tại `output/cf1000/temporal/validation/analyses/`. Cấu hình đại diện dùng trong full-metrics/random là **q09-all-n5**, quantile linear, smoothing=5, tag evidence=2, band **[0,400]**. Đây không phải tuyên bố G3 đã hoàn tất.
 
-Lịch sử ngưỡng, coverage/sensitivity và review estimator/band nằm ở [Phase 5](../../docs/phases/PHASE-05.md). Không chạy lại stage profiles/band hoặc tự đổi estimator trong recipe cũ; các stage có parent/source/config hashes ràng buộc nhau.
+Lịch sử ngưỡng, coverage/sensitivity và review estimator/band nằm ở [Phase 5](../../docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md). Không chạy lại stage profiles/band hoặc tự đổi estimator trong recipe cũ; các stage có parent/source/config hashes ràng buộc nhau.
+
+Đường dẫn review trong `analysis.yaml` và `selection.yaml` được lưu theo phiên bản đã chạy để giữ checksum. Xem [review ngưỡng Proficiency](../../docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md#proficiency-thresholds-approved) và [chuẩn bị Hybrid grid](../../docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md#hybrid-grid-preparation) tại đường dẫn hiện hành.
 
 <a id="hybrid-grid"></a>
 

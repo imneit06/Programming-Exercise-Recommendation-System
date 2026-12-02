@@ -19,7 +19,7 @@ Cập nhật **22/11/2026**. P07–P08 đã hoàn tất; đang thực hiện P09
 | Random A — 5.000 user | Đã chạy bốn phương pháp trên Validation, 4.856user/155.843nhãn; BPR Recall@10=16,95%, NDCG@10=0,2496 | Random Test chưa đánh giá; không thay G3 hoặc mở Test temporal |
 | API và demo | Thiết kế FastAPI + React/Vite, dùng bundle offline | Chưa có demo hoàn chỉnh để khởi chạy |
 
-Hai dataset có freeze/config riêng; phê duyệt bộ 5.000 không ghi đè bộ 1.000. Tiến độ, quyết định và bằng chứng chi tiết nằm trong [PLAN](docs/PLAN.md) và [Phase 5](docs/phases/PHASE-05.md).
+Hai dataset có freeze/config riêng; phê duyệt bộ 5.000 không ghi đè bộ 1.000. Tiến độ, quyết định và bằng chứng chi tiết nằm trong [PLAN](docs/PLAN.md) và [Phase 5](docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md).
 
 ## Dữ liệu và cách đánh giá
 

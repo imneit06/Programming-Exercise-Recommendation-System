@@ -1,6 +1,6 @@
 # Audit catalog lịch sử và metadata lúc crawl — bộ 1.000
 
-[← Thực nghiệm](../../../README.md) · [Tiền xử lý dữ liệu](../../../../../data/README.md) · [P09](../../../../../docs/phases/PHASE-05.md)
+[← Thực nghiệm](../../../README.md) · [Tiền xử lý dữ liệu](../../../../../data/README.md) · [P09](../../../../../docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md)
 
 Người dùng đồng ý audit trước khi cân nhắc chạy lại bốn phương pháp. **Đã chạy dữ liệu thật ngày21/11/2026**, manifest complete sau **11 phút20,25giây**. Không train, scoring, tuning, crawl thêm hoặc mở Test temporal. **Không chạy lại cùng recipe/ID vì output đã tồn tại.**
 
@@ -48,4 +48,4 @@ Output mới: `output/cf1000/temporal/validation/analyses/p09-catalog-metadata-a
 
 Thành công khi CLI in `Complete: ...manifest.json`. Output đã tồn tại sẽ bị từ chối; giữ partial folder khi lỗi để chẩn đoán, không ghi đè hoặc sửa artifact gốc. Không đưa outputs/internal IDs vào Git. Phải đọc kết quả thật rồi mới kết luận mức ảnh hưởng hoặc đề xuất thí nghiệm tiếp theo.
 
-Kiểm chứng trước bàn giao bằng dữ liệu tổng hợp: 9 fixture mới, regression51test qua trong129,12giây; CLI help và hai config reference hashes đúng, review độc lập không có blocker. Sau đó người dùng đã chạy thật như phần tiếp nhận phía trên. Chi tiết tại [Phase5](../../../../../docs/phases/PHASE-05.md#catalog-metadata-audit).
+Kiểm chứng trước bàn giao bằng dữ liệu tổng hợp: 9 fixture mới, regression51test qua trong129,12giây; CLI help và hai config reference hashes đúng, review độc lập không có blocker. Sau đó người dùng đã chạy thật như phần tiếp nhận phía trên. Chi tiết tại [Phase5](../../../../../docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md#catalog-metadata-audit).

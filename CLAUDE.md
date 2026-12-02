@@ -18,7 +18,7 @@ Trạng thái hiện tại nằm ở `docs/PLAN.md` §1 và file Phase đang là
 
 | Cần | Đọc |
 | --- | --- |
-| Đang ở đâu, làm gì tiếp | `docs/PLAN.md` §1 → `docs/phases/PHASE-0N.md` |
+| Đang ở đâu, làm gì tiếp | [Mục lục Phase](docs/PLAN.md#phase-index) → `docs/superpowers/plans/phases/` |
 | Yêu cầu, FR/NFR, nghiệm thu | `docs/PRD.md` §3, §7, §11, §12 |
 | Module và hợp đồng dữ liệu/API | `docs/ARCHITECTURE.md` §4 |
 | Thời gian, leakage, candidates, nhãn | Architecture §7–§8 |
@@ -73,7 +73,7 @@ Luật này thắng hướng dẫn "làm liên tục" của skill.
 
 ## 7. Báo cáo cuối Phase
 
-Khi xong task cuối của một Phase, tạo `docs/phases/PHASE-0N-REPORT.md` (tiếng Việt, ngắn, chỉ ghi điều đã có bằng chứng):
+Khi xong task cuối của một Phase, cập nhật mục bàn giao trong file kế hoạch Phase tương ứng. Ghi ngắn bằng tiếng Việt, dựa trên bằng chứng đã có.
 
 1. **Phạm vi:** Pxx đã làm, phần chưa làm hoặc bị chặn.
 2. **Đã làm gì:** tóm tắt theo task.

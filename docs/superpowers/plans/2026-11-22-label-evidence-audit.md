@@ -6,7 +6,7 @@ Audit đã chạy trên Temporal Validation bộ 1.000 ở cửa sổ ban đầu
 
 - **Thiếu định danh.** 434 observations thuộc nhóm bài từ problemset có tên nhưng thiếu contest ID. Báo cáo truy được chúng về 193 submission IDs của 35 user. [Kết quả audit](../../../output/cf1000/temporal/validation/analyses/p09-temporal-label-evidence-v1/report.md)
 - **Bài ngoài catalog.** Audit đối chiếu bằng chứng trước và sau cutoff. Contest xuất hiện trước cutoff chưa đủ để suy bài đã mở Practice tại cutoff. Xem bảng phân loại trong cùng báo cáo.
-- **Nếu cần truy tiếp**, dùng [recipe audit](../../../configs/experiments/cf1000/temporal/cf1000-label-evidence-v1/README.md) và [label_evidence_audit.py](../../../src/pers/experiments/analysis/label_evidence_audit.py). Replay định danh `acmsguru` ở các lượt sau có hồ sơ riêng trong [Phase 5](../../phases/PHASE-05.md) và [Phase 6](../../phases/PHASE-06.md).
+- **Nếu cần truy tiếp**, dùng [recipe audit](../../../configs/experiments/cf1000/temporal/cf1000-label-evidence-v1/README.md) và [label_evidence_audit.py](../../../src/pers/experiments/analysis/label_evidence_audit.py). Replay định danh `acmsguru` ở các lượt sau có hồ sơ riêng trong [Phase 5](phases/phase05-hybrid-and-ablation.md) và [Phase 6](phases/phase06-test-and-analysis.md).
 
 <details>
 <summary>Kế hoạch và checklist lúc triển khai</summary>

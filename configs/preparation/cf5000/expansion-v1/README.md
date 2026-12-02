@@ -87,6 +87,6 @@ Freeze hiện hành là `data/frozen/cf5000-historical-v1/manifest.json`, `statu
 
 Các bước này đọc/hash dữ liệu thật và có thể cần nhiều dung lượng TEMP hơn kích thước Parquet cuối. DuckDB có giới hạn RAM/thread theo từng module; RAM Python/NumPy nằm ngoài cap đó. Không suy runtime/RAM từ số user hoặc kích thước file.
 
-Lượt merge từng gặp OOM; bản hiện hành union theo bucket với equality đầy đủ, không đổi cohort/ground truth hoặc nâng ngưỡng để bỏ audit. Catalog chỉ collapse các bản tương đương về feature, vẫn giữ provenance gốc; metadata mâu thuẫn bị chặn. Chi tiết sự cố/kiểm chứng tại [Phase 3](../../../../docs/phases/PHASE-03.md).
+Lượt merge từng gặp OOM; bản hiện hành union theo bucket với equality đầy đủ, không đổi cohort/ground truth hoặc nâng ngưỡng để bỏ audit. Catalog chỉ collapse các bản tương đương về feature, vẫn giữ provenance gốc; metadata mâu thuẫn bị chặn. Chi tiết sự cố/kiểm chứng tại [Phase 3](../../../../docs/superpowers/plans/phases/phase03-dataset-and-protocol.md).
 
 Chỉ tiếp nhận artifact có manifest publication cuối theo đúng schema. Partial folder không phải run complete; giữ để kiểm tra, không tự xóa/ghi đè, sửa alias tùy ý, bỏ user hoặc nới rule để chạy tiếp.
