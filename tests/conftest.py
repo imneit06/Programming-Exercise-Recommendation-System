@@ -384,3 +384,69 @@ def multi_validation_run(inputs, tmp_path):
     path.parent.mkdir(parents=True)
     path.write_text(yaml.safe_dump(run))
     return path, users
+
+
+@pytest.fixture
+def demo_sources(tmp_path, make_as_of, project_root):
+    """Synthetic demo config (temporal + random_ac contexts over one tiny view); fixture data only, never research data."""
+    import duckdb
+    import numpy as np
+    from pers.experiments.random_ac.preparation import prepare_views
+    from pers.recommendation.candidates import _read_view
+
+    # 12 problems in two contests; 'dp'-only and 'greedy'-only tags are present on purpose (tag variety for demo tests).
+    tags = [['dp'], ['greedy'], ['math'], ['dp', 'greedy'], ['math', 'dp'], ['greedy', 'math']]
+    problems = [dict(problem_id=f'{contest}/{index}', rating=800 + 100 * number, tags=tags[number % len(tags)])
+                for contest in (10, 11) for number, index in enumerate('ABCDEF')]
+    ids = [p['problem_id'] for p in problems]
+    events = [('u_hist', p, 'OK', '2024-08-01', True) for p in ids[:10]]
+    events += [('u_hist', ids[11], 'WRONG_ANSWER', '2024-07-01', True)]
+    events += [('u_few', p, 'OK', '2024-08-02', True) for p in ids[:7]]
+    events += [('u_few', ids[11], 'SKIPPED', '2024-07-02', True)]
+    events += [('u_cold', ids[0], 'WRONG_ANSWER', '2024-08-03', True)]
+    view = make_as_of(events, problems, view_id='demo-history')
+    users = ['u_hist', 'u_few', 'u_cold']
+    benchmark = prepare_views(view, view, users, tmp_path / 'random', 'fixture-random', 42)
+    cohort = tmp_path / 'cohort.json'
+    cohort.write_text(json.dumps(dict(schema_version='0.1', cohort_id='synthetic', user_ids=users)))
+
+    rng = np.random.default_rng(0)
+    for name in ('bpr', 'als'):
+        np.savez_compressed(tmp_path / f'{name}.npz', user_factors=rng.normal(size=(2, 4)),
+                            item_factors=rng.normal(size=(len(ids), 4)),
+                            users=np.array(['u_hist', 'u_few']), items=np.array(ids))
+
+    aliases = tmp_path / 'aliases.parquet'
+    rows = [('u_hist', 'Hist_User'), ('u_few', 'Few_User'), ('u_cold', 'Cold_User'),
+            ('u_hist', 'Dup'), ('u_few', 'dup'), ('u_outside', 'Outsider')]
+    with duckdb.connect() as db:
+        db.execute('CREATE TABLE aliases (user_id VARCHAR, handle VARCHAR)')
+        db.executemany('INSERT INTO aliases VALUES (?, ?)', rows)
+        db.execute(f"COPY aliases TO '{aliases.as_posix()}' (FORMAT PARQUET)")
+
+    def ref(path):
+        return dict(path=str(path), sha256=file_sha(Path(path)))
+
+    def configs(directory, profiles, content, hybrid):
+        base = project_root / 'configs/experiments' / directory
+        return dict(profiles_config=ref(base / profiles), content_config=ref(base / content),
+                    hybrid_config=ref(project_root / 'configs/experiments' / hybrid))
+
+    factors = dict(bpr=ref(tmp_path / 'bpr.npz'), als=ref(tmp_path / 'als.npz'))
+    temporal_dir = 'cf1000/temporal/p08-baselines-v1'
+    random_dir = 'cf1000/temporal/cf1000-four-methods-full-v1'
+    config = dict(
+        schema_version='0.1', bundle_id='demo-fixture', output_root=str(tmp_path / 'bundles'),
+        handle_aliases=ref(aliases),
+        contexts=dict(
+            temporal=dict(label='Temporal', description='Bối cảnh Temporal tổng hợp.',
+                scoring_view=ref(view.views['events'].parent / 'manifest.json'), cohort=ref(cohort), factors=factors,
+                **configs(temporal_dir, 'profiles.yaml', 'content.yaml',
+                          'cf5000/temporal/cf5000-historical-v2-six-methods-v1/hybrid.yaml')),
+            random_ac=dict(label='Random AC', description='Bối cảnh Random AC tổng hợp.',
+                benchmark=ref(benchmark), full_history_view=ref(view.views['events'].parent / 'manifest.json'),
+                factors=factors,
+                **configs(random_dir, 'profiles.yaml', 'content.yaml', random_dir + '/hybrid.yaml'))))
+    path = tmp_path / 'demo.yaml'
+    path.write_text(yaml.safe_dump(config), encoding='utf-8')
+    return path
