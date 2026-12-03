@@ -29,8 +29,8 @@ interface MockUser { proficiency: number | null; favorite: string[]; flags: stri
 
 const USERS: Record<string, MockUser> = {
   A: { proficiency: 1700, favorite: ['dp', 'graphs'], flags: [], factor: true },
-  B: { proficiency: 1200, favorite: ['implementation'], flags: ['few_history'], factor: true },
-  C: { proficiency: null, favorite: ['math'], flags: ['missing_user_factor'], factor: false },
+  B: { proficiency: 1200, favorite: ['implementation'], flags: [], factor: true },
+  C: { proficiency: null, favorite: ['math'], flags: ['missing_user_factor', 'no_proficiency'], factor: false },
   demo_user: { proficiency: 1500, favorite: ['greedy', 'math'], flags: [], factor: true },
 };
 
@@ -95,9 +95,12 @@ function error(status: number, message: string): Response {
   return json({ error: { code: status === 503 ? 'bundle_unavailable' : 'invalid_request', message } }, status);
 }
 
-function position(rating: number | null, proficiency: number | null, band: { low: number; high: number }): BandPosition {
-  if (rating === null || proficiency === null) return null;
-  const gap = rating - proficiency;
+function gapOf(rating: number | null, proficiency: number | null): number | null {
+  return rating === null || proficiency === null ? null : rating - proficiency;
+}
+
+function position(gap: number | null, band: { low: number; high: number }): BandPosition {
+  if (gap === null) return null;
   return gap < band.low ? 'below' : gap > band.high ? 'above' : 'within';
 }
 
@@ -107,7 +110,7 @@ function respond(req: RecommendationRequest): Response {
   if (req.handle === 'loi_bundle') return error(503, 'Bundle demo không khớp checksum (giả lập).');
   const band = BAND[req.context];
   const base = { context: req.context, model: req.model, data_as_of: AS_OF[req.context] };
-  const filtered = PROBLEMS.filter((p) => (!req.tags?.length || req.tags.every((t) => p.tags.includes(t)))
+  const filtered = PROBLEMS.filter((p) => (!req.tags?.length || req.tags.some((t) => p.tags.includes(t)))
     && (req.rating_min === undefined || (p.rating !== null && p.rating >= req.rating_min))
     && (req.rating_max === undefined || (p.rating !== null && p.rating <= req.rating_max)));
 
@@ -115,7 +118,7 @@ function respond(req: RecommendationRequest): Response {
   if (req.sample_id && !key) return error(422, 'sample_id không thuộc tab này.');
   if (!req.sample_id && !req.handle) {
     const items = [...filtered].sort((a, b) => hash(a.problem_id) - hash(b.problem_id)).slice(0, req.k)
-      .map((p): RecommendedProblem => ({ ...p, score_source: 'popularity', reasons: [], band_position: null }));
+      .map((p): RecommendedProblem => ({ ...p, score_source: 'popularity', reasons: [], gap: null, band_position: null }));
     return json({ ...base, result_mode: 'generic_fallback', fallback_flags: [], candidates_after_filter: filtered.length,
       proficiency_estimate: null, challenge_band: null, items } satisfies RecommendationResponse);
   }
@@ -127,14 +130,15 @@ function respond(req: RecommendationRequest): Response {
   const unsolved = filtered.filter((p) => hash(`${key}|${req.context}|${p.problem_id}`) > 0.25);
   const model: ModelId | 'content' = user.factor ? req.model : 'content';
   const scored = unsolved.map((p) => {
-    const pos = position(p.rating, user.proficiency, band);
+    const gap = gapOf(p.rating, user.proficiency);
+    const pos = position(gap, band);
     let score = hash(`${key}|${model}|${p.problem_id}`);
     if (model === 'hybrid' && pos === 'within') score += 0.8;
     if ((model === 'als' || model === 'bpr') && pos === 'below') score += 0.8;
     const reasons: ReasonCode[] = model === 'content' ? ['topics'] : ['cf'];
     if (model === 'hybrid' && p.tags.some((t) => user.favorite.includes(t))) reasons.push('topics');
     if (model === 'hybrid' && pos === 'within') reasons.push('difficulty');
-    return { problem: { ...p, score_source: model, reasons, band_position: pos } satisfies RecommendedProblem, score };
+    return { problem: { ...p, score_source: user.factor ? model : 'user_fallback_content', reasons, gap, band_position: pos } satisfies RecommendedProblem, score };
   });
   scored.sort((a, b) => b.score - a.score || a.problem.problem_id.localeCompare(b.problem.problem_id));
   return json({

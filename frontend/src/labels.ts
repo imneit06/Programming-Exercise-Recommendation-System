@@ -21,9 +21,10 @@ export const BAND_LABEL: Record<Exclude<BandPosition, null>, string> = {
 
 const FLAG_LABEL: Record<string, string> = {
   missing_user_factor: 'User chưa có user factor trong model, điểm lấy từ Content.',
-  content_fallback: 'Một phần điểm lấy từ Content thay cho model chính.',
+  cold_item: 'Có bài chưa có trong model, được gán điểm sàn.',
+  partial_components: 'Một số bài chỉ có một phần thành phần điểm, Hybrid chỉ dùng các thành phần có sẵn.',
   missing_score: 'Có bài thiếu điểm, được xếp cuối danh sách.',
-  few_history: 'User có ít lịch sử Accepted, ước lượng kém tin cậy.',
+  no_proficiency: 'Chưa đủ dữ liệu để ước lượng năng lực, nên không đánh dấu vùng thử thách.',
 };
 
 export function flagLabel(flag: string): string {
@@ -39,6 +40,9 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 export function sourceLabel(source: string): string {
+  if (source.startsWith('user_fallback')) return 'Content (dự phòng)';
+  if (source === 'cold_item') return 'Điểm sàn cho bài chưa có trong model';
+  if (source.startsWith('hybrid_available_')) return 'Hybrid (thiếu thành phần)';
   return SOURCE_LABEL[source] ?? source;
 }
 

@@ -68,7 +68,7 @@ export function ControlPanel(props: Props) {
             );
           })}
         </div>
-        <p className="help">Bài phải có đủ mọi tag đã chọn.</p>
+        <p className="help">Hiện bài có ít nhất một tag đã chọn.</p>
       </fieldset>
 
       <fieldset className="field">

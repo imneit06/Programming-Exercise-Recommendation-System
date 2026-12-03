@@ -125,16 +125,16 @@ Thay đổi này mở rộng hợp đồng tối thiểu ở Architecture §4.1 
 Mục đích: người xem thấy ngay khi đổi model, danh sách dịch giữa bài dưới vùng và bài trong vùng thử thách, không phải tự so rating. Người dùng duyệt ngày 03/12/2026.
 
 ```
-Năng lực ước lượng (proxy): 1650 · Vùng thử thách: 1650–1850
+Năng lực ước lượng (proxy): 1650 · Vùng thử thách: chênh rating +0 đến +200 so với kỹ năng ở các tag của từng bài.
 
-1. 1520D  Tên bài   [1600 · dưới vùng]   dp, greedy  ↗
-2. 1385C  Tên bài   [1800 · trong vùng]  math        ↗
+1. 1520D  Tên bài   [Rating 1600 · dưới vùng, -80]   dp, greedy  ↗
+2. 1385C  Tên bài   [Rating 1800 · trong vùng, +120]  math        ↗
 ```
 (Số trong sketch chỉ minh họa.)
 
-- **Năng lực ước lượng:** Proficiency của user theo đúng estimator/profiles config mà tab đó đã dùng khi đánh giá, tính trên cùng view lịch sử mà model của tab được train (tab Random AC: view đã che, như evaluator). Không có đủ bằng chứng thì `null`.
-- **Vùng thử thách:** band tham chiếu mà evaluator dùng để tính Band Ratio của tab đó, đọc từ config đã ghim, không hardcode. Một vùng cho cả ba model trong cùng tab, nếu không phép so sánh giữa model mất nghĩa. Hai tab có thể có vùng khác nhau; mỗi tab hiện vùng của nó. Builder phải xác định đúng band nào ứng với Band Ratio đã báo cáo của từng tab và ghi nguồn vào manifest bundle.
-- **`band_position`:** gap = rating bài − năng lực ước lượng; `within` khi low ≤ gap ≤ high, `below` khi gap < low, `above` khi gap > high, khớp cách evaluator xếp một Gap vào band. Bài thiếu rating hoặc user thiếu năng lực: `null`.
+- **Năng lực ước lượng:** hiển thị như một con số tham khảo chung, không dùng để tính vị trí từng bài. Proficiency của user theo đúng estimator/profiles config mà tab đó đã dùng khi đánh giá, tính trên cùng view lịch sử mà model của tab được train (tab Random AC: view đã che, như evaluator). Không có đủ bằng chứng thì `null`.
+- **Vùng thử thách:** hiển thị dưới dạng chênh rating (gap) so với kỹ năng ở các tag của từng bài, không đổi thành khoảng rating tuyệt đối: vị trí từng bài tính theo kỹ năng theo tag (trung bình đã làm mượt), thường thấp hơn năng lực chung (phân vị P80/P90), nên khoảng tuyệt đối từ năng lực chung sẽ mâu thuẫn với nhãn từng bài. Band tham chiếu mà evaluator dùng để tính Band Ratio của tab đó, đọc từ config đã ghim, không hardcode. Một vùng cho cả ba model trong cùng tab, nếu không phép so sánh giữa model mất nghĩa. Hai tab có thể có vùng khác nhau; mỗi tab hiện vùng của nó. Builder phải xác định đúng band nào ứng với Band Ratio đã báo cáo của từng tab và ghi nguồn vào manifest bundle.
+- **`band_position` và `gap`:** gap = rating bài − kỹ năng theo tag của user (API trả `gap` cho từng bài, giao diện hiện cạnh nhãn vùng, ví dụ "trong vùng, +120"); `within` khi low ≤ gap ≤ high, `below` khi gap < low, `above` khi gap > high, khớp cách evaluator xếp một Gap vào band. Bài thiếu rating hoặc user thiếu năng lực: `gap` và `band_position` đều `null`.
 - **Hiển thị:** nhãn có cả chữ ("dưới vùng", "trong vùng", "trên vùng") lẫn màu, không chỉ màu. Dòng năng lực luôn có chữ "ước lượng (proxy)". `null` thì ẩn dòng năng lực và nhãn, hiện một câu "Chưa đủ dữ liệu để ước lượng năng lực", không thay bằng 0.
 - **Danh sách chung** cho handle ngoài dataset không có năng lực, nên không hiện nhãn vùng.
 

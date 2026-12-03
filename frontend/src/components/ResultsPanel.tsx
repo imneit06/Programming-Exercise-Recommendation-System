@@ -122,8 +122,8 @@ function Proficiency({ data }: { data: RecommendationResponse }) {
   }
   return (
     <p className="proficiency">
-      Năng lực ước lượng (proxy): <strong>{value}</strong> · Vùng thử thách: <strong>{value + band.low}–{value + band.high}</strong>
-      <span className="proficiency__gap"> (chênh rating {formatSigned(band.low)} đến {formatSigned(band.high)})</span>
+      Năng lực ước lượng (proxy): <strong>{value}</strong> · Vùng thử thách: chênh rating{' '}
+      <strong>{formatSigned(band.low)}</strong> đến <strong>{formatSigned(band.high)}</strong> so với kỹ năng ở các tag của từng bài.
     </p>
   );
 }

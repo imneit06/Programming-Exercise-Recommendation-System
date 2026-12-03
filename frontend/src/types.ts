@@ -57,6 +57,8 @@ export interface RecommendedProblem {
   url: string;
   score_source: string;
   reasons: ReasonCode[];
+  /** Rating minus the user's tag-level proficiency (not the overall estimate); null when either is missing. */
+  gap: number | null;
   band_position: BandPosition;
 }
 

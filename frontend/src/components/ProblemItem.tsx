@@ -1,4 +1,4 @@
-import { BAND_LABEL, REASON_LABEL, sourceLabel } from '../labels';
+import { BAND_LABEL, formatSigned, REASON_LABEL, sourceLabel } from '../labels';
 import type { RecommendedProblem } from '../types';
 import { ExternalLinkIcon } from './Icons';
 
@@ -25,7 +25,11 @@ export function ProblemItem({ rank, problem }: Props) {
         <div className="problem__meta">
           <span className={`rating rating--${band ?? 'none'}`}>
             {problem.rating === null ? 'Chưa có rating' : `Rating ${problem.rating}`}
-            {band && <span className="rating__band"> · {BAND_LABEL[band]}</span>}
+            {band && (
+              <span className="rating__band">
+                {' · '}{BAND_LABEL[band]}{problem.gap !== null && `, ${formatSigned(Math.round(problem.gap))}`}
+              </span>
+            )}
           </span>
           {problem.tags.map((tag) => <span key={tag} className="chip">{tag}</span>)}
         </div>
