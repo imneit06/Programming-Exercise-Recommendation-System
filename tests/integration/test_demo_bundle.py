@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 import duckdb
+import numpy as np
 import pytest
 import yaml
 
@@ -197,22 +198,41 @@ def test_full_history_view_must_be_the_pinned_history_view(demo_sources, make_as
     assert not (tmp_path / 'bundles/demo-fixture').exists()
 
 
-def test_samples_a_and_b_never_share_a_user(demo_sources, tmp_path):
+def test_samples_a_and_b_never_share_a_user(demo_sources):
+    from pers.demo.bundle import _samples
+    config = yaml.safe_load(demo_sources.read_text(encoding='utf-8'))['contexts']['temporal']
+    view = load_as_of(Path(config['scoring_view']['path']))
+    # One eligible CF user: ties make the A and B groups identical, yet one user never represents two groups.
+    samples, counts = _samples('demo-fixture', 'temporal', view, ('u_hist', 'u_few', 'u_cold'), {'u_hist'},
+                               Path(config['profiles_config']['path']))
+    assert [s.user_id for s in samples if s.group == 'lịch sử nhiều'] == ['u_hist']
+    assert not [s for s in samples if s.group == 'lịch sử ít']
+    assert len({s.user_id for s in samples}) == len(samples)
+    assert counts['b'] == {'eligible': 0, 'selected': 0}
+
+
+def _write_factors(path, users, items):
     import numpy as np
-    only_hist = tmp_path / 'only-hist.npz'  # one eligible user: ties make A and B groups identical
-    np.savez_compressed(only_hist, user_factors=np.ones((1, 4)), item_factors=np.ones((12, 4)),
-                        users=np.array(['u_hist']), items=np.array([f'{c}/{i}' for c in (10, 11) for i in 'ABCDEF']))
+    np.savez_compressed(path, user_factors=np.ones((len(users), 4)), item_factors=np.ones((len(items), 4)),
+                        users=np.array(users), items=np.array(items))
+
+
+@pytest.mark.parametrize('context', CONTEXTS)
+@pytest.mark.parametrize('family', ('bpr', 'als'))
+@pytest.mark.parametrize('wrong', ('users', 'items'))
+def test_factors_must_belong_to_their_scoring_view(demo_sources, tmp_path, context, family, wrong):
     config = yaml.safe_load(demo_sources.read_text(encoding='utf-8'))
-    for context in CONTEXTS:
-        config['contexts'][context]['factors'] = dict(bpr=_repin(config, only_hist), als=_repin(config, only_hist))
+    spec = config['contexts'][context]['factors'][family]
+    with np.load(spec['path']) as data:
+        users, items = [str(u) for u in data['users']], [str(i) for i in data['items']]
+    assert users == ['u_few', 'u_hist'] and len(items) >= 5
+    swapped = tmp_path / 'swapped.npz'
+    _write_factors(swapped, users[:-1] if wrong == 'users' else users, items if wrong == 'users' else items[:-1])
+    config['contexts'][context]['factors'][family] = _repin(config, swapped)
     demo_sources.write_text(yaml.safe_dump(config), encoding='utf-8')
-    bundle = load_bundle(package_demo(demo_sources).parent)
-    for context in CONTEXTS:
-        samples = bundle.contexts[context].samples
-        assert [s.user_id for s in samples if s.group == 'lịch sử nhiều'] == ['u_hist']
-        assert not [s for s in samples if s.group == 'lịch sử ít']
-        assert len({s.user_id for s in samples}) == len(samples)
-        assert bundle.manifest['contexts'][context]['sample_counts']['b'] == {'eligible': 0, 'selected': 0}
+    with pytest.raises(BundleError, match=rf'{context}\.factors\.{family}.*scoring view'):
+        package_demo(demo_sources)
+    assert not (tmp_path / 'bundles/demo-fixture').exists()
 
 
 def test_malformed_manifest_raises_bundle_error(demo_sources):

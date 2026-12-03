@@ -3,6 +3,7 @@
 The bundle is loaded once when the app is built. A request never trains, fetches or reads labels; if the bundle
 cannot be loaded every /api route answers 503 instead of guessing.
 """
+import logging
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -16,6 +17,7 @@ from pers.core.contracts import MAX_RECOMMENDATIONS
 from pers.demo.bundle import BundleError, load_bundle
 from pers.demo.runtime import DemoResult, DemoRuntime, UnknownSample, utc_text
 
+logger = logging.getLogger(__name__)
 INVALID_PREFIX = 'Yêu cầu không hợp lệ'
 MALFORMED_BODY = f'{INVALID_PREFIX}: nội dung JSON không đúng định dạng.'
 Tag = Annotated[str, Field(min_length=1, max_length=64)]
@@ -111,6 +113,7 @@ def create_app(bundle_dir: Path | None, static_dir: Path | None = None) -> FastA
         except BundleError as error:
             return unavailable(str(error))
         except Exception:  # keep the JSON error contract for anything unexpected
+            logger.exception('Unexpected failure while building recommendations')
             return _error(500, 'internal_error', 'Lỗi nội bộ khi tạo gợi ý. Vui lòng thử lại hoặc kiểm tra log backend.')
 
     if static_dir is not None:

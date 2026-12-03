@@ -86,8 +86,8 @@ Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa tr
 
 **Bàn giao 03/12/2026.** P11 và P12 hoàn thành theo xác nhận của người dùng, trên nhánh `demo-ui` (commit `44f1caa`…`71e79db` cho P11, `447a318` cho khung giao diện, cùng commit đóng Phase). Thiết kế: [spec demo](../../specs/2026-12-03-demo-design.md); kế hoạch: [P11 backend](../2026-12-03-demo-p11-backend.md).
 
-- **Đã làm:** bundle `cf5000-demo-v1` (hai tab Temporal/Random AC, ba model Hybrid/ALS/BPR seed 0, không train lại, không nhãn), runtime chấm điểm qua dịch vụ xếp hạng dùng chung, FastAPI hai endpoint, lệnh `package-demo`/`serve-demo`, giao diện React có đánh dấu vùng thử thách theo `gap`.
+- **Đã làm:** bundle `cf5000-demo-v1` (hai tab Temporal/Random AC, ba model Hybrid/ALS/BPR seed 0, không train lại, không có file nhãn; bundle chỉ dùng cục bộ, không chia sẻ hay xuất như artifact nghiên cứu vì `random_ac/history.parquet` trừ `random_ac/view/events.parquet` tái dựng được cặp Test của Random AC, tương đương nhãn Test), runtime chấm điểm qua dịch vụ xếp hạng dùng chung, FastAPI hai endpoint, lệnh `package-demo`/`serve-demo`, giao diện React có đánh dấu vùng thử thách theo `gap`.
 - **Kiểm chứng:** test fixture demo/CLI 62 passed; cả bộ 879 passed ở commit `5913f6b`; typecheck sạch; người dùng chạy bundle thật và demo.
-- **Còn mở:** biên bản diễn tập ngắt Internet và kiểm tra response sai thứ tự trên trình duyệt (cho G4); số đo hiệu năng không ghi theo quyết định người dùng; một số góp ý nhỏ từ review được ghi trong ledger cục bộ, chưa có review toàn nhánh cuối.
+- **Còn mở:** biên bản diễn tập ngắt Internet và kiểm tra response sai thứ tự trên trình duyệt (cho G4); số đo hiệu năng không ghi theo quyết định người dùng; một số góp ý nhỏ từ review được ghi trong ledger cục bộ, review toàn nhánh cuối đã chạy ngày 03/12/2026 và các sửa đổi từ review đã được áp dụng (kiểm chứng ghi ở commit sửa, không ghi lại ở đây).
 
 Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../../../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.

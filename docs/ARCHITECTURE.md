@@ -214,7 +214,7 @@ React dùng cùng schema trường với API, chỉ hiển thị kết quả c�
 2. **Processed:** Parquet có schema/version, tạo lại được từ raw và policy; gồm lịch sử nhiều phiên bản khi dữ liệu thay đổi.
 3. **Artifacts:** dữ liệu chia thời gian, mô hình, estimator, danh sách xếp hạng và metrics theo từng run; không ghi đè một run đã hoàn tất.
 
-Sơ đồ thư mục tổng thể; frontend/model/demo vẫn là phần dự kiến chưa triển khai:
+Sơ đồ thư mục tổng thể; demo (`src/pers/demo/`, `frontend/`) đã triển khai ở Phase 7, `artifacts/demo/` chứa bundle cục bộ ngoài Git:
 
 ```text
 configs/                 # protocol chính; datasets/g2/templates và archive lịch sử

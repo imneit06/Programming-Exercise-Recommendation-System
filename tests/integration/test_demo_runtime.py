@@ -146,7 +146,9 @@ def test_flags_partial_components_no_proficiency_and_cold_item(runtime):
             item = next(i for i in result.items if i.problem_id == '11/F')  # the fixture problem without a CF factor
             assert 'cold_item' in result.fallback_flags and 'missing_user_factor' not in result.fallback_flags
             if model == 'hybrid':
-                assert item.score_source.startswith('hybrid_available_') and 'partial_components' in result.fallback_flags
+                # all three components exist; the cold bit alone is not "partial", and CF is only a floor, not a reason
+                assert item.score_source.startswith('hybrid_available_') and 'partial_components' not in result.fallback_flags
+                assert 'cf' not in item.reasons
             else:
                 assert item.score_source == 'cold_item' and item.reasons == ()
 
@@ -211,7 +213,9 @@ def test_reasons_follow_score_source_and_evidence():
     assert _reasons('hybrid', ('dp',), profile, 'within') == ('cf', 'topics', 'difficulty')
     assert _reasons('hybrid', ('math',), profile, 'below') == ('cf',)
     assert _reasons('hybrid_available_05', ('dp',), profile, 'within') == ('cf', 'difficulty')
-    assert _reasons('hybrid_available_23', ('dp',), profile, 'within') == ('cf', 'topics', 'difficulty')
+    assert _reasons('hybrid_available_23', ('dp',), profile, 'within') == ('topics', 'difficulty')  # cold item: CF is only a floor
+    assert _reasons('hybrid_available_23', ('math',), profile, 'below') == ()
+    assert _reasons('hybrid_available_21', ('dp',), profile, 'within') == ('cf', 'difficulty')  # cold bit, topics unavailable: unchanged
     assert _reasons('content_no_evidence', ('dp',), profile, 'within') == ()
 
 

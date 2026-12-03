@@ -146,7 +146,8 @@ def _write_history(events: Path, users, destination: Path) -> None:
         db.execute('COPY history TO ? (FORMAT PARQUET)', [str(destination)])
 
 
-def _factor_users(path: Path, name: str) -> set[str]:
+def _factor_users(path: Path, name: str, events: Path) -> set[str]:
+    """Check one factor file and that it was trained on this scoring view; returns its users."""
     with np.load(path, allow_pickle=False) as data:
         if not {'user_factors', 'item_factors', 'users', 'items'} <= set(data.files):
             raise BundleError(f'{name}: factor file lacks required arrays')
@@ -158,6 +159,13 @@ def _factor_users(path: Path, name: str) -> set[str]:
         raise BundleError(f'{name}: factor rows do not match users/items')
     if not np.isfinite(user_factors).all() or not np.isfinite(item_factors).all():
         raise BundleError(f'{name}: nonfinite factors')
+    # Same selection as pers.models.bpr._interaction_matrix, whose sorted users/items index the factor rows.
+    with duckdb.connect() as db:
+        pairs = db.execute("SELECT DISTINCT user_id, problem_id FROM read_parquet(?) "
+                           "WHERE train_activity_eligible AND verdict = 'OK'", [str(events)]).fetchall()
+    if ([str(user) for user in users] != sorted({user for user, _ in pairs})
+            or [str(item) for item in items] != sorted({item for _, item in pairs})):
+        raise BundleError(f'{name}: factor users/items do not match the train-eligible Accepted pairs of the scoring view')
     return {str(user) for user in users}
 
 
@@ -217,7 +225,6 @@ def _context(bundle_id, name, spec, sources: _Sources, destination: Path):
     _exact(spec['factors'], ('bpr', 'als'), f'{name}.factors')
     factors = {family: ref(f'factors.{family}', spec['factors'][family]) for family in ('bpr', 'als')}
     band = _bands(configs, name)
-    bpr_users = {family: _factor_users(path, f'{name}.factors.{family}') for family, path in factors.items()}['bpr']
     try:
         if name == 'temporal':
             manifest_path = ref('scoring_view')
@@ -244,6 +251,8 @@ def _context(bundle_id, name, spec, sources: _Sources, destination: Path):
         if isinstance(error, BundleError):
             raise
         raise BundleError(f'{name}: invalid source view: {error}') from error
+    bpr_users = {family: _factor_users(path, f'{name}.factors.{family}', view.views['events'])
+                 for family, path in factors.items()}['bpr']
     destination.mkdir(parents=True)
     _copy_view(manifest_path, destination / 'view')
     for family, path in factors.items():

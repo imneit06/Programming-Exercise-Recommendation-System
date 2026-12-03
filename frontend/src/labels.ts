@@ -20,7 +20,7 @@ export const BAND_LABEL: Record<Exclude<BandPosition, null>, string> = {
 };
 
 const FLAG_LABEL: Record<string, string> = {
-  missing_user_factor: 'User chưa có user factor trong model, điểm lấy từ Content.',
+  missing_user_factor: 'User chưa có user factor; dùng phương án dự phòng không có CF.',
   cold_item: 'Có bài chưa có trong model, được gán điểm sàn.',
   partial_components: 'Một số bài chỉ có một phần thành phần điểm, Hybrid chỉ dùng các thành phần có sẵn.',
   missing_score: 'Có bài thiếu điểm, được xếp cuối danh sách.',

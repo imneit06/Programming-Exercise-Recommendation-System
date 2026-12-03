@@ -7,12 +7,13 @@ import { ProblemItem } from './ProblemItem';
 interface Props {
   state: RecommendationState;
   modelLabel: (id: string) => string;
+  subjectLabel: string;
   onRetry: () => void;
   onGeneric: () => void;
   onPickSample: () => void;
 }
 
-export function ResultsPanel({ state, modelLabel, onRetry, onGeneric, onPickSample }: Props) {
+export function ResultsPanel({ state, modelLabel, subjectLabel, onRetry, onGeneric, onPickSample }: Props) {
   if (state.status === 'idle') {
     return (
       <section className="results" aria-labelledby="results-title">
@@ -43,7 +44,7 @@ export function ResultsPanel({ state, modelLabel, onRetry, onGeneric, onPickSamp
       {data && (
         <div className={busy ? 'results__content is-stale' : 'results__content'}>
           {busy && <p className="stale-note">Đang cập nhật theo lựa chọn mới…</p>}
-          <ResultBody data={data} modelLabel={modelLabel} onGeneric={onGeneric} onPickSample={onPickSample} />
+          <ResultBody data={data} modelLabel={modelLabel} subjectLabel={subjectLabel} onGeneric={onGeneric} onPickSample={onPickSample} />
         </div>
       )}
     </section>
@@ -57,8 +58,8 @@ function errorTitle(kind: string): string {
   return 'Lỗi API.';
 }
 
-function ResultBody({ data, modelLabel, onGeneric, onPickSample }: {
-  data: RecommendationResponse; modelLabel: (id: string) => string; onGeneric: () => void; onPickSample: () => void;
+function ResultBody({ data, modelLabel, subjectLabel, onGeneric, onPickSample }: {
+  data: RecommendationResponse; modelLabel: (id: string) => string; subjectLabel: string; onGeneric: () => void; onPickSample: () => void;
 }) {
   if (data.result_mode === 'unavailable_offline') {
     return (
@@ -79,7 +80,8 @@ function ResultBody({ data, modelLabel, onGeneric, onPickSample }: {
     <>
       <div className="summary">
         <span className={`badge badge--${data.result_mode}`}>{MODE_LABEL[data.result_mode]}</span>
-        <span>Model: <strong>{modelLabel(data.model)}</strong></span>
+        <span>Kết quả cho: <strong>{subjectLabel}</strong></span>
+        <span>Model: <strong>{personal ? modelLabel(data.model) : 'Popularity'}</strong></span>
         <span>Dữ liệu tính đến {formatDate(data.data_as_of)}</span>
       </div>
       {personal && <Proficiency data={data} />}

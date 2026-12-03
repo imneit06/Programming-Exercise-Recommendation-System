@@ -1,6 +1,6 @@
 # Thiết kế demo: bundle, API cục bộ và giao diện React (P11–P12)
 
-- Ngày: 03/12/2026. Trạng thái: chờ người dùng duyệt (đã qua builder check).
+- Ngày: 03/12/2026. Trạng thái: đã được người dùng duyệt (03/12/2026).
 - Phạm vi: Phase 7 (P11, P12) trong [PLAN](../../PLAN.md#phase-index) và [kế hoạch Phase 7](../plans/phases/phase07-api-and-demo.md).
 - Cơ sở: [PRD](../../PRD.md) FR-01–FR-07, NFR-01–NFR-05; [Architecture](../../ARCHITECTURE.md) §4.1, §10.3, §13.
 
@@ -20,7 +20,7 @@ Báo cáo dùng Random AC @50 làm kết quả chính, Temporal làm tham chiế
 
 **Không làm**
 - Không crawl, train lại, live sync hay gọi Codeforces trong request.
-- Không đánh dấu bài trúng nhãn, không hiển thị metric từng user, không đóng gói nhãn Validation/Test vào bundle.
+- Không đánh dấu bài trúng nhãn, không hiển thị metric từng user, không đóng gói file nhãn Validation/Test vào bundle. Bundle chỉ dùng cục bộ, không chia sẻ hay xuất như artifact nghiên cứu: `random_ac/history.parquet` (lịch sử chưa che) trừ `random_ac/view/events.parquet` (đã che) tái dựng được cặp Test của Random AC, tương đương nhãn Test.
 - Không thêm model ngoài ba model trên (ItemKNN, CF + Topics, CF + Difficulty, Popularity, Content không có trong ô chọn; Popularity chỉ dùng cho danh sách chung, xem §5.4).
 - Không responsive cho mobile; desktop/máy chiếu là đủ.
 - Không hiện metric hay xếp hạng model; phần đánh dấu độ khó (§5.5) mô tả từng bài, không phải điểm số của model.
@@ -73,7 +73,7 @@ Các quyết định người dùng đã chốt trong buổi thảo luận 03/12
 
 - Lệnh `python -m pers.cli package-demo --config <config demo>` tạo thư mục bundle bất biến dưới `artifacts/demo/<bundle-id>/` (ngoài Git). Chỉ công bố manifest khi mọi kiểm tra pass.
 - Nội dung: cho mỗi tab, trọng số BPR/ALS seed 0, cấu hình profiles/content/hybrid đã dùng, dữ liệu cần để dựng ứng viên và hồ sơ tại mốc dữ liệu, catalog (tên, tags, rating, contest/index để tạo link), danh sách tags/rating hiển thị được, handle mẫu.
-- Không chứa: nhãn Validation/Test, raw submissions, kết quả per-user của evaluator.
+- Không chứa: file nhãn Validation/Test, raw submissions, kết quả per-user của evaluator. Bundle chỉ dùng cục bộ, không chia sẻ hay xuất như artifact nghiên cứu: `random_ac/history.parquet` (lịch sử chưa che) trừ `random_ac/view/events.parquet` (đã che) tái dựng được cặp Test của Random AC, tương đương nhãn Test. Khi đóng gói, bundle còn kiểm tra từng file factor khớp với view chấm điểm của tab (users/items bằng các cặp Accepted đủ điều kiện train của view đó).
 - Manifest: bundle ID, nguồn (đường dẫn + sha256 của run/config/view đã dùng), mốc dữ liệu từng tab, seeds, code revision, môi trường, checksums mọi file trong bundle, mô tả quy tắc ứng viên của tab Random AC.
 - Handle mẫu: mỗi tab vài user đại diện cho các nhóm lịch sử nhiều, lịch sử ít, thiếu user factor (dùng fallback). Chọn tự động theo quy tắc ghi trong manifest, không chọn bằng nhãn hay metric. **Giao diện và `GET /api/demo` không hiện handle thật của user mẫu**: chỉ trả mã ẩn danh ổn định kèm nhãn nhóm (ví dụ "User A, lịch sử nhiều"); request gửi mã này thay cho handle. Ánh xạ mã → user nội bộ nằm trong bundle, ngoài Git. Ô nhập tay vẫn nhận handle thật (FR-01) và chỉ hiển thị lại đúng chuỗi người dùng đã nhập.
 - Server khi khởi động kiểm tra checksum và tương thích (model ↔ view ↔ mapping); lệch thì không nạp và API trả 503 có cấu trúc.

@@ -168,7 +168,10 @@ def _reasons(source: str, tags, profile, position) -> tuple[str, ...]:
     elif source == 'hybrid':
         parts = {'cf', 'topics', 'difficulty'}
     elif match := re.fullmatch(r'hybrid_available_(\d+)', source):
-        parts = {name for name, bit in HYBRID_BITS if int(match.group(1)) & bit}
+        mask = int(match.group(1))
+        parts = {name for name, bit in HYBRID_BITS if mask & bit}
+        if mask & COLD_ITEM_BIT and mask & 7 == 7:
+            parts.discard('cf')  # cold item: the CF value is only a floor, not evidence
     else:
         parts = set()  # cold_item, no_evidence: no component is claimed
     if 'topics' in parts and not set(tags) & set(profile.topic_preferences):
@@ -176,6 +179,11 @@ def _reasons(source: str, tags, profile, position) -> tuple[str, ...]:
     if 'difficulty' in parts and position != 'within':
         parts.discard('difficulty')
     return tuple(name for name, _ in HYBRID_BITS if name in parts)
+
+
+def _partial(source: str) -> bool:
+    """True when a hybrid mask lacks a component; the cold-item bit alone (all three present) is not partial."""
+    return int(source.rsplit('_', 1)[1]) & 7 != 7
 
 
 def _url(contest_id: int, index: str) -> str:
@@ -261,7 +269,7 @@ class DemoRuntime:
                 flags.add('missing_score')
             if source == 'cold_item' or (source.startswith('hybrid_available_') and int(source.rsplit('_', 1)[1]) & COLD_ITEM_BIT):
                 flags.add('cold_item')
-            if source.startswith('hybrid_available_'):
+            if source.startswith('hybrid_available_') and _partial(source):
                 flags.add('partial_components')
             items.append(self._item(state, entry, source, _reasons(source, entry.tags, profile, position),
                                     None if proficiency is None or entry.rating is None else entry.rating - proficiency, position))

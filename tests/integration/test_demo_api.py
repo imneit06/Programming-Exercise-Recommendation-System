@@ -169,6 +169,17 @@ def test_runtime_failures_keep_the_json_error_contract(client, monkeypatch):
     assert error['code'] == 'internal_error' and error['message'].startswith('Lỗi nội bộ') and 'boom' not in error['message']
 
 
+def test_unexpected_failure_is_logged_with_traceback(client, monkeypatch, caplog):
+    def fail(*args, **kwargs):
+        raise ValueError('boom-in-runtime')
+
+    monkeypatch.setattr(client.app.state.runtime, 'recommend', fail)
+    with caplog.at_level('ERROR', logger='pers.demo.api'):
+        assert _post(client).status_code == 500
+    records = [r for r in caplog.records if r.name == 'pers.demo.api' and r.exc_info]
+    assert records and records[0].exc_info[0] is ValueError and 'boom-in-runtime' in str(records[0].exc_info[1])
+
+
 def test_requests_never_call_network_or_train(client, monkeypatch):
     def refuse(*args, **kwargs):
         raise AssertionError('forbidden during a request')

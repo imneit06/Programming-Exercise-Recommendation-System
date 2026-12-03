@@ -148,7 +148,7 @@ G1–G4 là mốc review, không phải bốn Feasibility Gate khác nhau. G1 qu
 | Vấn đề | Bằng chứng/cơ sở cần có | Hạn quyết định |
 | --- | --- | --- |
 | Số người/giờ mỗi tuần, deadline/rubric | Thông tin người học/giảng viên | Phase 1/P01; trước khi cam kết lịch |
-| Frontend Node/React/Vite trên Windows | Python/BPR CPU và lockfile đã kiểm chứng ở P01; frontend chưa scaffold/kiểm chứng | Phase 7/P12 |
+| Frontend Node/React/Vite trên Windows | Python/BPR CPU và lockfile đã kiểm chứng ở P01; frontend đã scaffold, typecheck sạch và người dùng đã chạy demo trên Windows (03/12/2026) | Phase 7/P12 |
 | Catalog/evidence policy cho metadata/verdict/Practice | **Đã duyệt v1 ngày 25/10/2026** ([Architecture §7.5](ARCHITECTURE.md#evidence-policy-v1)); còn audit lại trên pilot và coverage theo cutoff | Audit tại Phase 2/G1, xác nhận lại Phase 3/G2 |
 | Participant types ngoài hai loại train ứng viên, đội/ghost, alias/rejudge | Team và `SKIPPED` đã có quy tắc trong policy v1; đề xuất cuối giữ train cá nhân CONTESTANT/PRACTICE, loại explicit ghost; các loại khác giữ cho solved/first-AC, không đoán alias. Đã duyệt/khóa ngày 09/11 tại [G2](superpowers/plans/phases/phase03-dataset-and-protocol.md#g2-approved) | Phase 2–3/G1–G2; khóa trước Test |
 | Giá trị/đơn vị/phạm vi dataset và cửa sổ của ngưỡng gate, quy mô/cohort và cutoffs | 08/11: đồng ý phương án kiểm chứng 1.000 users, cutoffs 01/05–01/07–01/09/2025, ngưỡng 0,95/100/200/1.000; đã duyệt bằng chứng/giới hạn và khóa chính thức ngày 09/11, xem [Phase 3](superpowers/plans/phases/phase03-dataset-and-protocol.md#g2-approved) | Phase 3/G2; không dùng nhãn Test |

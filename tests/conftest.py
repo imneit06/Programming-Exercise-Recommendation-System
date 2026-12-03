@@ -410,12 +410,22 @@ def demo_sources(tmp_path, make_as_of, project_root):
     cohort = tmp_path / 'cohort.json'
     cohort.write_text(json.dumps(dict(schema_version='0.1', cohort_id='synthetic', user_ids=users)))
 
-    # The last problem has no factor row on purpose: it is a cold item for every CF user.
+    # Factors follow the real trainer: users/items are the sorted users/problems with a train-eligible Accepted event in
+    # the context's scoring view. Problems without one (11/E, 11/F here) are cold items for every CF user.
     rng = np.random.default_rng(0)
-    for name in ('bpr', 'als'):
-        np.savez_compressed(tmp_path / f'{name}.npz', user_factors=rng.normal(size=(2, 4)),
-                            item_factors=rng.normal(size=(len(ids) - 1, 4)),
-                            users=np.array(['u_hist', 'u_few']), items=np.array(ids[:-1]))
+    scoring_events = dict(temporal=view.views['events'], random_ac=tmp_path / 'random/test/events.parquet')
+    factor_files = {}
+    for context, events_path in scoring_events.items():
+        with duckdb.connect() as db:
+            pairs = db.execute("SELECT DISTINCT user_id, problem_id FROM read_parquet(?) "
+                               "WHERE train_activity_eligible AND verdict = 'OK'", [str(events_path)]).fetchall()
+        factor_users, factor_items = sorted({u for u, _ in pairs}), sorted({p for _, p in pairs})
+        for name in ('bpr', 'als'):
+            path = tmp_path / f'{context}-{name}.npz'
+            np.savez_compressed(path, user_factors=rng.normal(size=(len(factor_users), 4)),
+                                item_factors=rng.normal(size=(len(factor_items), 4)),
+                                users=np.array(factor_users), items=np.array(factor_items))
+            factor_files[context, name] = path
 
     aliases = tmp_path / 'aliases.parquet'
     rows = [('u_hist', 'Hist_User'), ('u_few', 'Few_User'), ('u_cold', 'Cold_User'),
@@ -433,7 +443,8 @@ def demo_sources(tmp_path, make_as_of, project_root):
         return dict(profiles_config=ref(base / profiles), content_config=ref(base / content),
                     hybrid_config=ref(project_root / 'configs/experiments' / hybrid))
 
-    factors = dict(bpr=ref(tmp_path / 'bpr.npz'), als=ref(tmp_path / 'als.npz'))
+    factors = {context: dict(bpr=ref(factor_files[context, 'bpr']), als=ref(factor_files[context, 'als']))
+               for context in scoring_events}
     temporal_dir = 'cf1000/temporal/p08-baselines-v1'
     random_dir = 'cf1000/temporal/cf1000-four-methods-full-v1'
     config = dict(
@@ -441,12 +452,12 @@ def demo_sources(tmp_path, make_as_of, project_root):
         handle_aliases=ref(aliases),
         contexts=dict(
             temporal=dict(label='Temporal', description='Bối cảnh Temporal tổng hợp.',
-                scoring_view=ref(view.views['events'].parent / 'manifest.json'), cohort=ref(cohort), factors=factors,
+                scoring_view=ref(view.views['events'].parent / 'manifest.json'), cohort=ref(cohort), factors=factors['temporal'],
                 **configs(temporal_dir, 'profiles.yaml', 'content.yaml',
                           'cf5000/temporal/cf5000-historical-v2-six-methods-v1/hybrid.yaml')),
             random_ac=dict(label='Random AC', description='Bối cảnh Random AC tổng hợp.',
                 benchmark=ref(benchmark), full_history_view=ref(view.views['events'].parent / 'manifest.json'),
-                factors=factors,
+                factors=factors['random_ac'],
                 **configs(random_dir, 'profiles.yaml', 'content.yaml', random_dir + '/hybrid.yaml'))))
     path = tmp_path / 'demo.yaml'
     path.write_text(yaml.safe_dump(config), encoding='utf-8')

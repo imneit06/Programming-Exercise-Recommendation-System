@@ -122,6 +122,10 @@ export default function App() {
       setRatingError('Rating phải là số nguyên.');
       return;
     }
+    if ((min !== undefined && min < 0) || (max !== undefined && max < 0)) {
+      setRatingError('Rating không được âm.');
+      return;
+    }
     if (min !== undefined && max !== undefined && min > max) {
       setRatingError('Rating tối thiểu không được lớn hơn rating tối đa.');
       return;
@@ -131,6 +135,13 @@ export default function App() {
   };
 
   const modelLabel = (id: string) => context.models.find((m) => m.id === id)?.label ?? id;
+  // Describes the request the results belong to, not the (possibly edited but unsubmitted) handle box.
+  const subjectLabel = (() => {
+    if (state.status === 'idle') return '';
+    const { sample_id: sampleId, handle: requested } = state.request;
+    if (sampleId) return context.samples.find((s) => s.sample_id === sampleId)?.label ?? sampleId;
+    return requested ? `handle ${requested}` : 'danh sách chung';
+  })();
 
   return (
     <div className="page">
@@ -169,7 +180,7 @@ export default function App() {
             onCommitRating={commitRating} ratingError={ratingError}
           />
           <ResultsPanel
-            state={state} modelLabel={modelLabel}
+            state={state} modelLabel={modelLabel} subjectLabel={subjectLabel}
             onRetry={() => { if (state.status === 'error') run(state.request); }}
             onGeneric={() => setSubject({ kind: 'generic' })}
             onPickSample={() => sampleRef.current?.focus()}
