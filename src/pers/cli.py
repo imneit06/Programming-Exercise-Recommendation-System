@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -27,11 +28,38 @@ def main(argv: list[str] | None = None) -> int:
     validation = commands.add_parser("validate", help="Validation-only model run and manifest; no Test labels",
                                      description="Validation only; no Test labels.")
     validation.add_argument("--config", type=Path, required=True, help="experiments YAML pinning the Validation run and model configs")
+    packaging = commands.add_parser("package-demo", help="package the prepared local demo bundle; no training or network")
+    packaging.add_argument("--config", type=Path, required=True, help="demo bundle YAML config")
+    serving = commands.add_parser("serve-demo", help="serve a prepared demo bundle on localhost; no training or network")
+    serving.add_argument("--bundle", type=Path, required=True, help="prepared demo bundle directory")
+    serving.add_argument("--static", type=Path, help="built frontend directory (default: frontend/dist when it exists)")
+    serving.add_argument("--port", type=int, default=8000, help="localhost port (default 8000)")
     args = parser.parse_args(argv)
     from pers.core.paths import is_archived_config
     for path in (getattr(args, 'config', None), getattr(args, 'inputs', None)):
         if path is not None and is_archived_config(path):
             parser.error('archived configs are read-only; restore inputs and prepare a reviewed current config first')
+    if args.command == "package-demo":
+        from pers.demo.bundle import package_demo
+
+        try:
+            manifest = package_demo(args.config)
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as error:
+            parser.error(str(error))
+        print(f"Demo bundle manifest: {manifest}")
+        return 0
+    if args.command == "serve-demo":
+        import uvicorn
+        from pers.demo.api import create_app
+
+        static = args.static
+        if static is None and (default := Path(__file__).resolve().parents[2] / "frontend" / "dist").is_dir():
+            static = default
+        app = create_app(args.bundle, static)
+        if app.state.bundle_error:
+            print(f"Bundle unavailable, /api returns 503: {app.state.bundle_error}", file=sys.stderr)
+        uvicorn.run(app, host="127.0.0.1", port=args.port)
+        return 0
     if args.command == "check-run-inputs":
         from pers.data.run_inputs import load_validation_features
 

@@ -13,7 +13,8 @@ def test_cli_help_only_advertises_implemented_commands():
     assert "collect" in result.stdout
     assert "freeze-data" in result.stdout
     assert "validate" in result.stdout
-    assert "serve-demo" not in result.stdout
+    assert "package-demo" in result.stdout
+    assert "serve-demo" in result.stdout
 
 
 def test_environment_check_runs_cpu_bpr_and_writes_immutable_evidence(tmp_path):
