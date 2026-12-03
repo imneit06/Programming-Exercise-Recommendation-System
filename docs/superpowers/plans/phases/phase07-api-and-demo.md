@@ -3,7 +3,7 @@
 [← PLAN tổng](../../../PLAN.md) · [Phase 6](phase06-test-and-analysis.md) · [Phase 8](phase08-report-and-handoff.md)
 
 - Phiên bản bộ kế hoạch: **0.12**; cập nhật 03/12/2026.
-- **Trạng thái:** P11 đang làm: backend `src/pers/demo/`, config `configs/demo/cf5000-demo-v1.yaml` và kiểm thử fixture đã có; chưa có bundle thật, chưa đo hiệu năng. P12 chưa nghiệm thu (frontend đã có mã trong `frontend/`, chưa build/kiểm chứng offline). P08 đã bàn giao luồng xếp hạng và P10 đã có hồ sơ Test cho hai bộ Temporal v2. [Luồng xếp hạng P08](phase04-profiles-and-baselines.md#p08) · [Hồ sơ P10](phase06-test-and-analysis.md#p10)
+- **Trạng thái:** Hoàn thành theo xác nhận của người dùng ngày 03/12/2026. Bundle thật `cf5000-demo-v1` đã tạo, frontend đã build và `serve-demo` chạy được; người dùng quyết định không ghi số đo hiệu năng. Còn mở cho G4: biên bản diễn tập khi ngắt Internet và kiểm tra response về sai thứ tự trên trình duyệt (hai mục chưa tick ở P12). P08 đã bàn giao luồng xếp hạng và P10 đã có hồ sơ Test cho hai bộ Temporal v2. [Luồng xếp hạng P08](phase04-profiles-and-baselines.md#p08) · [Hồ sơ P10](phase06-test-and-analysis.md#p10)
 - **Cơ sở:** [PRD](../../../PRD.md), [Architecture](../../../ARCHITECTURE.md), [References](../../../REFERENCES.md). Đọc cùng [AGENTS.md](../../../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
 
@@ -35,17 +35,17 @@
 
 **Giao diện:** `package_demo(config_path: Path) -> Path` (trả đường manifest của bundle dưới `artifacts/demo/<bundle_id>/`), `load_bundle(directory) -> DemoBundle`, `create_app(bundle_dir, static_dir) -> FastAPI`; API giữ hai endpoint Architecture §4.1: `GET /api/demo`, `POST /api/recommendations` (thêm `context`, `model`, `sample_id`, `proficiency_estimate`, `challenge_band`, `band_position`).
 
-- [ ] Đóng gói model, mappings, profiles/as-of history, catalog, evidence/fallback policy và mẫu ẩn danh đủ/ít lịch sử/thiếu embedding. Không đóng gói labels Test cho backend demo; nếu tạo bundle mới hơn để trình bày thì tách ID, không thay kết quả nghiên cứu đã khóa. Mã và kiểm thử fixture đã có; config thật `configs/demo/cf5000-demo-v1.yaml` đã ghim checksum; **chưa tạo bundle thật** (chờ người dùng chạy `package-demo`).
+- [x] Đóng gói model, mappings, profiles/as-of history, catalog, evidence/fallback policy và mẫu ẩn danh đủ/ít lịch sử/thiếu embedding. Không đóng gói labels Test cho backend demo; nếu tạo bundle mới hơn để trình bày thì tách ID, không thay kết quả nghiên cứu đã khóa. Bằng chứng: người dùng chạy `package-demo` với `configs/demo/cf5000-demo-v1.yaml`; `artifacts/demo/cf5000-demo-v1/manifest.json` có `status: complete` (03/12/2026), hai tab có mốc dữ liệu 01/07/2025, band Temporal [0, 200], Random AC [0, 400], mỗi tab đủ ba user mẫu A/B/C.
 - [x] Viết/chạy kiểm thử bundle lệch không nạp (`test_tampered_bundle_is_rejected`, `test_unexpected_file_is_rejected`, `test_incomplete_bundle_is_rejected`, `test_incompatible_bundle_is_503`), `test_api_and_offline_ranking_match` và `test_requests_never_call_network_or_train`: checksums/mappings lệch không nạp; cùng request/input cho cùng danh sách; không crawl/retrain/live sync trong request. Bằng chứng: pytest trên fixture tổng hợp, xem mục Bằng chứng bên dưới.
 - [x] Hiện thực FastAPI adapter read-only gọi shared recommendation, request k trong 1–10, tags/rating filters; invalid request 422, bundle chưa sẵn sàng/không tương thích 503. Endpoint không nhận đường dẫn file/cutoff tùy ý. Bằng chứng: `test_invalid_requests_are_422`, `test_incompatible_bundle_is_503`, `test_static_mount_does_not_shadow_api` (fixture).
 - [x] Viết/chạy `test_unknown_handle_returns_offline_domain_state` (API) và `test_generic_list_has_no_band_and_no_accepted_claim` (runtime): handle ngoài dataset trả unavailable hoặc generic đúng mode, không 404 để nói không tồn tại, không giả lập năng lực/lịch sử. Bằng chứng: fixture.
-- [ ] Kiểm chứng bằng `python -m pytest tests/integration/test_demo_api.py -q` (đã pass trên fixture), `python -m pers.cli package-demo --config configs/demo/cf5000-demo-v1.yaml` và `python -m pers.cli serve-demo --bundle artifacts/demo/cf5000-demo-v1`; manifest chỉ được công bố khi bundle hợp lệ. Hai lệnh sau là lệnh nặng trên dữ liệu thật, **chờ người dùng chạy**.
+- [x] Kiểm chứng bằng `python -m pytest tests/integration/test_demo_api.py -q` (pass trên fixture), `python -m pers.cli package-demo --config configs/demo/cf5000-demo-v1.yaml` và `python -m pers.cli serve-demo --bundle artifacts/demo/cf5000-demo-v1`; manifest chỉ được công bố khi bundle hợp lệ. Hai lệnh sau do người dùng chạy ngày 03/12/2026 và xác nhận demo chạy ổn.
 
 **Đầu ra:** bundle có thể mang sang demo và hai endpoint hoạt động cục bộ; chưa nghiệm thu giao diện cho đến P12.
 
 **Bằng chứng (fixture, chưa có dữ liệu thật):** `python -m pytest tests/integration/test_demo_bundle.py tests/integration/test_demo_runtime.py tests/integration/test_demo_api.py tests/integration/test_environment_cli.py -q` → 62 passed (ngày 03/12/2026). Checksum 14 tham chiếu trong `configs/demo/cf5000-demo-v1.yaml` được tính lại bằng `sha256sum`, bốn file factor `.npz` khớp digest ghi trong manifest ba run nguồn.
 
-**Còn chờ người dùng chạy (lệnh nặng, chưa chạy):** `uv lock` rồi `uv sync --locked --no-managed-python` (thêm uvicorn); `package-demo` với config trên; `npm --prefix frontend run build`; `serve-demo` kèm đo thời gian khởi động, RAM và thời gian phản hồi. Số đo, bundle ID thực tế và quyết định nếu phản hồi quá chậm (spec §7) sẽ ghi tại đây sau khi có kết quả.
+**Chạy thật (người dùng, 03/12/2026):** `uv lock` + `uv sync --locked --no-managed-python` (thêm uvicorn, `uv.lock` cập nhật), `package-demo`, `npm --prefix frontend run build`, `serve-demo`. Người dùng xác nhận chạy ổn và quyết định không ghi số đo thời gian/RAM/độ trễ. Manifest bundle ghi `working_tree_dirty: true` vì lúc đóng gói working tree còn thay đổi chưa commit ngoài phạm vi demo (`uv.lock`, các file `data/`/`output/` bị xóa).
 
 <a id="p12"></a>
 
@@ -57,10 +57,10 @@
 
 **Giao diện:** `frontend/src/types.ts` đối chiếu JSON API; `api.ts` chỉ gọi `/api/demo` và `/api/recommendations`. Backend phục vụ Vite build cùng origin, route API đăng ký trước static mount; Vite dev proxy chỉ dùng khi phát triển.
 
-- [ ] Scaffold đúng React + Vite/TypeScript, kiểm tra phiên bản Node theo stack đã chọn và khóa dependency; thêm script `typecheck`/`build`. Không thêm framework full-stack, thư viện state riêng hoặc backend frontend thứ hai.
-- [ ] Xây một luồng nhập/chọn handle, tags/rating filters và kết quả tối đa 10 bài có tên/tags/rating/link/lý do, cutoff/timestamps và fallback. Không gọi đó là lịch sử hiện tại hoặc xác suất giải đúng.
-- [ ] Quản lý loading, empty, invalid input, ít lịch sử, ngoài dataset, thiếu rating/năng lực và lỗi API/bundle; chỉ áp response của request mới nhất. Xóa/đánh dấu kết quả cũ khi request đổi hoặc lỗi, không hiển thị sai bộ lọc.
-- [ ] Chạy `npm --prefix frontend run typecheck` và `npm --prefix frontend run build`; kiểm tra API/static routing bằng tests P11. Không cần viết unit test chỉ để xác nhận nhãn giao diện tĩnh.
+- [x] Scaffold đúng React + Vite/TypeScript, kiểm tra phiên bản Node theo stack đã chọn và khóa dependency; thêm script `typecheck`/`build`. Không thêm framework full-stack, thư viện state riêng hoặc backend frontend thứ hai.
+- [x] Xây một luồng nhập/chọn handle, tags/rating filters và kết quả tối đa 10 bài có tên/tags/rating/link/lý do, cutoff/timestamps và fallback. Không gọi đó là lịch sử hiện tại hoặc xác suất giải đúng.
+- [x] Quản lý loading, empty, invalid input, ít lịch sử, ngoài dataset, thiếu rating/năng lực và lỗi API/bundle; chỉ áp response của request mới nhất. Xóa/đánh dấu kết quả cũ khi request đổi hoặc lỗi, không hiển thị sai bộ lọc.
+- [x] Chạy `npm --prefix frontend run typecheck` và `npm --prefix frontend run build`; kiểm tra API/static routing bằng tests P11. Không cần viết unit test chỉ để xác nhận nhãn giao diện tĩnh.
 - [ ] Với browser, cố ý cho response A chậm hơn B rồi đổi bộ lọc: màn hình phải giữ B; thử backend tắt, bundle lỗi, không có candidates và handle ngoài dataset. Ghi checklist/input/kết quả thực tế vào artifacts nghiệm thu.
 - [ ] Ngắt Internet, chạy frontend build qua backend cục bộ với assets/fonts/bundle đã chuẩn bị: nhập/chọn handle, lọc và fallback vẫn hoạt động. Kiểm tra không có request Codeforces/CDN, không cần Vite dev server/Node lúc trình bày; link Codeforces chỉ mở được khi có mạng.
 
@@ -84,6 +84,10 @@ Các file ở bảng là bản đồ trách nhiệm; chỉ tạo hoặc sửa tr
 
 ## 5. Trạng thái bàn giao và bước tiếp theo
 
-Bắt đầu từ fixture của P11. Sau khi đầu ra API ổn định, dùng cùng hợp đồng cho P12 và ghi kết quả chạy với bundle thật vào hồ sơ bàn giao.
+**Bàn giao 03/12/2026.** P11 và P12 hoàn thành theo xác nhận của người dùng, trên nhánh `demo-ui` (commit `44f1caa`…`71e79db` cho P11, `447a318` cho khung giao diện, cùng commit đóng Phase). Thiết kế: [spec demo](../../specs/2026-12-03-demo-design.md); kế hoạch: [P11 backend](../2026-12-03-demo-p11-backend.md).
+
+- **Đã làm:** bundle `cf5000-demo-v1` (hai tab Temporal/Random AC, ba model Hybrid/ALS/BPR seed 0, không train lại, không nhãn), runtime chấm điểm qua dịch vụ xếp hạng dùng chung, FastAPI hai endpoint, lệnh `package-demo`/`serve-demo`, giao diện React có đánh dấu vùng thử thách theo `gap`.
+- **Kiểm chứng:** test fixture demo/CLI 62 passed; cả bộ 879 passed ở commit `5913f6b`; typecheck sạch; người dùng chạy bundle thật và demo.
+- **Còn mở:** biên bản diễn tập ngắt Internet và kiểm tra response sai thứ tự trên trình duyệt (cho G4); số đo hiệu năng không ghi theo quyết định người dùng; một số góp ý nhỏ từ review được ghi trong ledger cục bộ, chưa có review toàn nhánh cuối.
 
 Bằng chứng chi tiết lưu trong run manifest/artifacts bất biến; chỉ cập nhật kết luận và đường dẫn tại Phase này. Khi thay đổi trạng thái tổng thể hoặc phát sinh blocker, đồng bộ hàng tương ứng ở [PLAN](../../../PLAN.md); quyết định còn mở và G1–G4 theo PLAN §4.

@@ -10,7 +10,9 @@
 
 **Thực nghiệm đã hoàn tất.** Cả hai bộ 1.000 và 5.000 user đều có kết quả Temporal v2 và Random AC cho Validation và Test, đủ tám cấu hình ở Top 10/20/50. Hai lượt Temporal Test đã được chạy lại và đối chiếu. [Bảng kết quả](project_summary.md#tiến-độ-theo-bộ-split-và-k) · [Hồ sơ tái lập](superpowers/plans/phases/phase06-test-and-analysis.md)
 
-**Việc còn lại.** P11–P12 làm bundle, API và demo offline. P13 hoàn thiện báo cáo, slide, hướng dẫn chạy và bàn giao tại G4. Phần viết báo cáo có thể tiến hành song song với demo. [Demo](superpowers/plans/phases/phase07-api-and-demo.md) · [Bàn giao](superpowers/plans/phases/phase08-report-and-handoff.md)
+**Demo đã có (03/12/2026).** P11–P12 hoàn thành theo xác nhận người dùng: bundle `cf5000-demo-v1`, API cục bộ và giao diện React chạy được; còn biên bản diễn tập ngắt Internet cho G4.
+
+**Việc còn lại.** P13 hoàn thiện báo cáo, slide, hướng dẫn chạy và bàn giao tại G4. [Demo](superpowers/plans/phases/phase07-api-and-demo.md) · [Bàn giao](superpowers/plans/phases/phase08-report-and-handoff.md)
 
 ### Bảng task P01–P13
 
@@ -26,8 +28,8 @@
 | [P08](superpowers/plans/phases/phase04-profiles-and-baselines.md#p08) | Xây baseline và dịch vụ xếp hạng | Hoàn thành | Popularity, Content, BPR-MF và logic gợi ý dùng chung |
 | [P09](superpowers/plans/phases/phase05-hybrid-and-ablation.md#p09) | Xây Hybrid, chạy ablation và khóa cấu hình | Hoàn thành, G3 đã khóa cả hai bộ | Các nhánh CF, Topics, Difficulty, kết quả Validation và audit độ phủ/fallback |
 | [P10](superpowers/plans/phases/phase06-test-and-analysis.md#p10) | Chạy Test và đối chiếu tái lập | Hoàn thành cả hai bộ | Temporal Test, bootstrap, kiểm chứng tái lập và kết quả Random AC bổ trợ |
-| [P11](superpowers/plans/phases/phase07-api-and-demo.md#p11) | Đóng gói bundle và làm API cục bộ | Đang làm | Bundle có manifest và hai endpoint dùng dịch vụ gợi ý. Đã có mã, config `configs/demo/cf5000-demo-v1.yaml` và test fixture; chưa tạo bundle thật (chờ người dùng chạy `package-demo`) |
-| [P12](superpowers/plans/phases/phase07-api-and-demo.md#p12) | Làm giao diện và kiểm chứng offline | Đang làm | React + Vite, bộ lọc, gợi ý tối đa 10 bài và xử lý thiếu dữ liệu. Đã có mã trong `frontend/`; chưa build/kiểm chứng offline, chưa nghiệm thu |
+| [P11](superpowers/plans/phases/phase07-api-and-demo.md#p11) | Đóng gói bundle và làm API cục bộ | Hoàn thành (người dùng xác nhận 03/12/2026) | Bundle `cf5000-demo-v1` có manifest, hai endpoint FastAPI dùng dịch vụ gợi ý, lệnh `package-demo`/`serve-demo` |
+| [P12](superpowers/plans/phases/phase07-api-and-demo.md#p12) | Làm giao diện và kiểm chứng offline | Hoàn thành (người dùng xác nhận 03/12/2026) | React + Vite đã build, bộ lọc, gợi ý tối đa 10 bài, đánh dấu vùng thử thách và xử lý thiếu dữ liệu. Còn biên bản diễn tập ngắt Internet cho G4 |
 | [P13](superpowers/plans/phases/phase08-report-and-handoff.md#p13) | Hoàn thiện báo cáo và bàn giao | Đang làm, chưa review G4 | Đã có notebook EDA hai bộ dữ liệu; còn báo cáo, slide, hướng dẫn chạy và hồ sơ G4 |
 
 ### 1.1. Cách dùng bộ kế hoạch
@@ -54,7 +56,7 @@
 | <a id="phase-4"></a>[4](superpowers/plans/phases/phase04-profiles-and-baselines.md) | Profiles, evaluator và Baselines — P07–P08 | Tuần 3 | Metrics đúng trên fixture; ba Baseline chạy Validation cùng protocol | Hoàn thành 13/11/2026 (P07–P08 đã hiện thực; Validation lần 1 với cấu hình ứng viên xong; tham số khóa ở P09/G3) |
 | <a id="phase-5"></a>[5](superpowers/plans/phases/phase05-hybrid-and-ablation.md) | Hybrid, ablation và khóa cấu hình — P09 | Tuần 4 | Sáu cấu hình scoring, phân tích Validation Proficiency/band và warm/fallback, trade-off và cấu hình/analysis plan đã khóa; G3 | G3 đã khóa cho cả hai bộ Temporal v2 |
 | <a id="phase-6"></a>[6](superpowers/plans/phases/phase06-test-and-analysis.md) | Test và phân tích kết quả — P10 | Tuần 5 | Kết quả Test theo plan đã khóa, phân tích warm/fallback, seed/bootstrap, giới hạn và artifacts tái lập | Hoàn thành cho cả hai bộ Temporal v2, gồm đối chiếu lượt tái lập |
-| <a id="phase-7"></a>[7](superpowers/plans/phases/phase07-api-and-demo.md) | Bundle, API và demo React + Vite — P11–P12 | Chuẩn bị sau Phase 4; nghiệm thu tuần 5 | Demo đã build dùng bundle thật, API localhost và fallback đúng khi ngắt Internet | Đang làm (P11 backend; P12 chưa nghiệm thu) |
+| <a id="phase-7"></a>[7](superpowers/plans/phases/phase07-api-and-demo.md) | Bundle, API và demo React + Vite — P11–P12 | Chuẩn bị sau Phase 4; nghiệm thu tuần 5 | Demo đã build dùng bundle thật, API localhost và fallback đúng khi ngắt Internet | Hoàn thành 03/12/2026 theo xác nhận người dùng; còn biên bản diễn tập offline cho G4 |
 | <a id="phase-8"></a>[8](superpowers/plans/phases/phase08-report-and-handoff.md) | Hoàn thiện và bàn giao — P13 | Viết dần từ tuần 1; hoàn tất tuần 6 | Báo cáo, slide, hướng dẫn tái lập/demo; G4. Paper theo điều kiện đã xác nhận | Đang làm; EDA đã có, chưa review G4 |
 
 ### 1.3. Phụ thuộc và lịch có điều kiện
