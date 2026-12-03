@@ -177,7 +177,7 @@ Source/config/tests trước di chuyển được giữ nguyên bytes cùng mani
 | `recommendation` | Request, model bundle, as-of context | Recommendation result | Kiểm tra tính tương thích, xếp hạng, fallback, giải thích |
 | `evaluation` | Ranked lists, ground truth, reference estimator | Per-user metrics, aggregates, uncertainty | NDCG/Recall, Difficulty Gap, Challenge-Band Ratio và trade-off |
 | `experiments` | Experiment config, snapshot IDs, seeds | Run manifest + artifacts | Điều phối tuần tự, quản lý ngân sách Validation, khóa cấu hình trước Test |
-| `demo_api` | PreparedDemoBundle, JSON request | JSON result/error và metadata hiển thị | Adapter FastAPI validate request, nạp bundle và gọi `recommendation`; không chứa bản sao logic scoring hoặc gọi Codeforces trong MVP |
+| `src/pers/demo/` (`bundle`, `runtime`, `api`) | Config đóng gói; PreparedDemoBundle, JSON request | Bundle bất biến; JSON result/error và metadata hiển thị | `bundle` đóng gói/kiểm tra, `runtime` xếp hạng bằng `recommendation`, `api` là adapter FastAPI validate request và nạp bundle; không chứa bản sao logic scoring hoặc gọi Codeforces trong MVP |
 | `demo` | Metadata/result JSON từ API cục bộ, handle, bộ lọc | React UI state và request | Frontend React + Vite quản lý form, loading, empty/error/fallback và hiển thị kết quả; không trực tiếp đọc file model/dataset |
 
 Một scorer nhận cùng danh sách candidate IDs và trả điểm cho từng ID cùng cờ khả dụng/nguồn fallback. Scorer không được tự tạo ground truth hoặc loại bài bằng lịch sử tương lai.
@@ -200,7 +200,7 @@ Các hợp đồng domain ở trên được giữ nội bộ Python; FastAPI á
 | Endpoint | Input | Output/hành vi |
 | --- | --- | --- |
 | `GET /api/demo` | Không nhận đường dẫn file hoặc cutoff tùy ý | Bundle ID, danh sách bối cảnh (`context`: `temporal`, `random_ac`; mốc dữ liệu, model khả dụng, `default_model`), mẫu ẩn danh theo bối cảnh (`sample_id`, nhãn, nhóm lịch sử) và lựa chọn tags/rating có thể hiển thị. Trả lỗi dịch vụ nếu bundle chưa sẵn sàng; không trả raw submissions, nhãn đánh giá hoặc handle thật của user mẫu |
-| `POST /api/recommendations` | `context`, `model` (`hybrid`, `als`, `bpr`), `handle` hoặc `sample_id` (không gửi cả hai; không gửi cả hai thì xin danh sách chung), `k` từ 1 đến 10, topic/rating filters | `RecommendationResult` ở dạng JSON: result mode, tối đa `k` items với dữ liệu hiển thị/lý do và `band_position` (`below`, `within`, `above` hoặc `null`), cutoff/model timestamps, fallback flags, `proficiency_estimate` và `challenge_band` (`{low, high}` là biên của gap = rating − năng lực) của user hoặc `null`. Handle ngoài dataset đi theo policy `unavailable_offline`/`generic_fallback`, không gọi API Codeforces |
+| `POST /api/recommendations` | `context`, `model` (`hybrid`, `als`, `bpr`), `handle` hoặc `sample_id` (gửi cả hai là 422; không gửi cái nào thì xin danh sách chung), `k` từ 1 đến 10, topic/rating filters | `RecommendationResult` ở dạng JSON: result mode, tối đa `k` items với dữ liệu hiển thị/lý do và `band_position` (`below`, `within`, `above` hoặc `null`), cutoff/model timestamps, fallback flags, `proficiency_estimate` và `challenge_band` (`{low, high}` là biên của gap = rating − năng lực) của user hoặc `null`. Handle ngoài dataset đi theo policy `unavailable_offline`/`generic_fallback`, không gọi API Codeforces |
 
 Backend nạp một bundle và phục vụ cả hai bối cảnh; client chỉ chọn `context`/`model` trong tập đã công bố. Chi tiết hợp đồng và lý do thiết kế: [thiết kế demo](superpowers/specs/2026-12-03-demo-design.md) §5.3. Backend validate kiểu dữ liệu và khoảng giá trị; frontend không được tự truyền file path/cutoff để truy cập snapshot hoặc nhãn khác. Sai request trả HTTP 422; thiếu/bundle không tương thích trả 503 và thông báo có cấu trúc. Handle ngoài dataset là trạng thái domain của response hợp lệ, không dùng HTTP 404 để khẳng định tài khoản Codeforces không tồn tại.
 
@@ -218,7 +218,7 @@ Sơ đồ thư mục tổng thể; frontend/model/demo vẫn là phần dự ki�
 
 ```text
 configs/                 # protocol chính; datasets/g2/templates và archive lịch sử
-src/pers/                # các module Python ở mục 4, gồm demo_api
+src/pers/                # các module Python ở mục 4, gồm demo (`src/pers/demo/`)
 frontend/                # React + Vite (TypeScript), cùng repository
 tests/                   # kiểm chứng dữ liệu, scoring, evaluation, demo
 data/raw/                # response gốc + manifest theo crawl

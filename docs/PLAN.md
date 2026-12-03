@@ -27,7 +27,7 @@
 | [P09](superpowers/plans/phases/phase05-hybrid-and-ablation.md#p09) | Xây Hybrid, chạy ablation và khóa cấu hình | Hoàn thành, G3 đã khóa cả hai bộ | Các nhánh CF, Topics, Difficulty, kết quả Validation và audit độ phủ/fallback |
 | [P10](superpowers/plans/phases/phase06-test-and-analysis.md#p10) | Chạy Test và đối chiếu tái lập | Hoàn thành cả hai bộ | Temporal Test, bootstrap, kiểm chứng tái lập và kết quả Random AC bổ trợ |
 | [P11](superpowers/plans/phases/phase07-api-and-demo.md#p11) | Đóng gói bundle và làm API cục bộ | Đang làm | Bundle có manifest và hai endpoint dùng dịch vụ gợi ý. Đã có mã, config `configs/demo/cf5000-demo-v1.yaml` và test fixture; chưa tạo bundle thật (chờ người dùng chạy `package-demo`) |
-| [P12](superpowers/plans/phases/phase07-api-and-demo.md#p12) | Làm giao diện và kiểm chứng offline | Chưa bắt đầu | React + Vite, bộ lọc, gợi ý tối đa 10 bài và xử lý thiếu dữ liệu |
+| [P12](superpowers/plans/phases/phase07-api-and-demo.md#p12) | Làm giao diện và kiểm chứng offline | Đang làm | React + Vite, bộ lọc, gợi ý tối đa 10 bài và xử lý thiếu dữ liệu. Đã có mã trong `frontend/`; chưa build/kiểm chứng offline, chưa nghiệm thu |
 | [P13](superpowers/plans/phases/phase08-report-and-handoff.md#p13) | Hoàn thiện báo cáo và bàn giao | Đang làm, chưa review G4 | Đã có notebook EDA hai bộ dữ liệu; còn báo cáo, slide, hướng dẫn chạy và hồ sơ G4 |
 
 ### 1.1. Cách dùng bộ kế hoạch

@@ -2,7 +2,7 @@
 
 [← PLAN tổng](../../../PLAN.md) · [Phase 6](phase06-test-and-analysis.md) · [Phase 8](phase08-report-and-handoff.md)
 
-- Phiên bản bộ kế hoạch: **0.12**; cập nhật 26/10/2026.
+- Phiên bản bộ kế hoạch: **0.12**; cập nhật 03/12/2026.
 - **Trạng thái:** P11 đang làm: backend `src/pers/demo/`, config `configs/demo/cf5000-demo-v1.yaml` và kiểm thử fixture đã có; chưa có bundle thật, chưa đo hiệu năng. P12 chưa nghiệm thu (frontend đã có mã trong `frontend/`, chưa build/kiểm chứng offline). P08 đã bàn giao luồng xếp hạng và P10 đã có hồ sơ Test cho hai bộ Temporal v2. [Luồng xếp hạng P08](phase04-profiles-and-baselines.md#p08) · [Hồ sơ P10](phase06-test-and-analysis.md#p10)
 - **Cơ sở:** [PRD](../../../PRD.md), [Architecture](../../../ARCHITECTURE.md), [References](../../../REFERENCES.md). Đọc cùng [AGENTS.md](../../../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.

@@ -46,6 +46,7 @@ contexts:
       als:
         path: output/cf5000/random-ac/test/cf5000-itemknn-als-random-v1-test/test/als-seed-0-factors.npz
         sha256: f54f92f7c1e19b718e10fd54b0a6df18530b4f1bf33b2c67ea080d1c03e96c72
+    # Ba config dưới đây là config lượt Random AC cf5000 đã dùng (file recipe của cf1000-four-methods-full-v1).
     profiles_config:
       path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/profiles.yaml
       sha256: 3b980a6a519c8de3b15e54a962c3a5f098396dab974e72b0ad4a5aa39d93c7ce
