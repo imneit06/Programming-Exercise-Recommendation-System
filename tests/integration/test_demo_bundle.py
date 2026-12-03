@@ -20,7 +20,7 @@ def test_package_writes_complete_manifest_and_loads(demo_sources):
     assert bundle.bundle_id == 'demo-fixture'
     assert set(bundle.contexts) == set(CONTEXTS) == {'temporal', 'random_ac'}
     assert MODELS == ('hybrid', 'als', 'bpr')
-    cutoff = load_as_of(Path(yaml.safe_load(demo_sources.read_text())['contexts']['temporal']['scoring_view']['path'])).cutoff
+    cutoff = load_as_of(Path(yaml.safe_load(demo_sources.read_text(encoding='utf-8'))['contexts']['temporal']['scoring_view']['path'])).cutoff
     for context in CONTEXTS:
         info = bundle.manifest['contexts'][context]
         assert info['data_as_of'] == cutoff.isoformat() and info['seed'] == 0
@@ -34,7 +34,7 @@ def test_package_writes_complete_manifest_and_loads(demo_sources):
     assert set(temporal.users) == {'u_hist', 'u_few', 'u_cold'} and len(random_ac.catalog_ids) == 12
     assert set(temporal.factors) == {'bpr', 'als'} and temporal.view_manifest.name == 'manifest.json'
     assert 'random_ac/catalog.json' in bundle.manifest['outputs'] and 'temporal/catalog.json' not in bundle.manifest['outputs']
-    benchmark = Path(yaml.safe_load(demo_sources.read_text())['contexts']['random_ac']['benchmark']['path'])
+    benchmark = Path(yaml.safe_load(demo_sources.read_text(encoding='utf-8'))['contexts']['random_ac']['benchmark']['path'])
     pinned = json.loads(benchmark.read_text(encoding='utf-8'))['outputs']['catalog.json']
     assert bundle.manifest['outputs']['random_ac/catalog.json'] == pinned
 
@@ -58,14 +58,14 @@ def test_tampered_bundle_is_rejected(demo_sources, tmp_path):
     (directory / 'temporal/users.json').unlink()
     with pytest.raises(BundleError, match='users.json'):
         load_bundle(directory)
-    (directory / 'temporal/users.json').write_text('[]')
+    (directory / 'temporal/users.json').write_text('[]', encoding='utf-8')
     with pytest.raises(BundleError, match='users.json'):
         load_bundle(directory)
 
 
 def test_unexpected_file_is_rejected(demo_sources):
     directory = package_demo(demo_sources).parent
-    (directory / 'extra.txt').write_text('x')
+    (directory / 'extra.txt').write_text('x', encoding='utf-8')
     with pytest.raises(BundleError, match='extra.txt'):
         load_bundle(directory)
 
@@ -91,9 +91,9 @@ def test_existing_bundle_directory_is_not_overwritten(demo_sources):
 
 
 def test_failed_packaging_leaves_no_bundle(demo_sources, tmp_path):
-    config = yaml.safe_load(demo_sources.read_text())
+    config = yaml.safe_load(demo_sources.read_text(encoding='utf-8'))
     config['contexts']['temporal']['factors']['bpr']['sha256'] = '0' * 64
-    demo_sources.write_text(yaml.safe_dump(config))
+    demo_sources.write_text(yaml.safe_dump(config), encoding='utf-8')
     with pytest.raises(BundleError, match='checksum'):
         package_demo(demo_sources)
     assert not (tmp_path / 'bundles/demo-fixture').exists()
@@ -120,9 +120,9 @@ def test_samples_follow_rule_and_hide_handles(demo_sources):
 
 def test_sample_choice_is_deterministic_per_bundle_id(demo_sources):
     first = load_bundle(package_demo(demo_sources).parent).contexts['temporal'].samples
-    config = yaml.safe_load(demo_sources.read_text())
+    config = yaml.safe_load(demo_sources.read_text(encoding='utf-8'))
     config['bundle_id'] = 'demo-fixture-2'
-    demo_sources.write_text(yaml.safe_dump(config))
+    demo_sources.write_text(yaml.safe_dump(config), encoding='utf-8')
     second = load_bundle(package_demo(demo_sources).parent).contexts['temporal'].samples
     assert [s.sample_id for s in first] == [s.sample_id for s in second]
 
@@ -135,7 +135,7 @@ def test_ambiguous_handle_key_is_excluded(demo_sources):
 
 def test_random_history_comes_from_unmasked_view(demo_sources):
     bundle = load_bundle(package_demo(demo_sources).parent)
-    full = yaml.safe_load(demo_sources.read_text())['contexts']['random_ac']['full_history_view']['path']
+    full = yaml.safe_load(demo_sources.read_text(encoding='utf-8'))['contexts']['random_ac']['full_history_view']['path']
     with duckdb.connect() as db:
         expected = set(db.execute("SELECT DISTINCT user_id, problem_id FROM read_parquet(?) WHERE verdict = 'OK' AND user_id = 'u_hist'",
                                   [str(Path(full).parent / 'events.parquet')]).fetchall())
@@ -157,10 +157,10 @@ def test_history_keeps_only_accepted_and_skipped(demo_sources):
 
 
 def test_band_mismatch_is_refused(demo_sources, tmp_path):
-    config = yaml.safe_load(demo_sources.read_text())
+    config = yaml.safe_load(demo_sources.read_text(encoding='utf-8'))
     random_hybrid = config['contexts']['random_ac']['hybrid_config']
     config['contexts']['temporal']['hybrid_config'] = random_hybrid  # band 0/400 vs profiles 0/200
-    demo_sources.write_text(yaml.safe_dump(config))
+    demo_sources.write_text(yaml.safe_dump(config), encoding='utf-8')
     with pytest.raises(BundleError, match='band'):
         package_demo(demo_sources)
     assert not (tmp_path / 'bundles/demo-fixture').exists()
@@ -172,3 +172,99 @@ def test_bundle_module_never_loads_labels_or_network_clients():
             "assert 'httpx' not in sys.modules and 'pers.data.ingestion' not in sys.modules\n")
     result = subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def _rewrite(directory, relative, text):
+    """Replace a bundle file and keep the manifest checksum consistent, to reach deeper load checks."""
+    (directory / relative).write_text(text, encoding='utf-8')
+    manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
+    manifest['outputs'][relative] = hashlib.sha256((directory / relative).read_bytes()).hexdigest()
+    (directory / 'manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
+
+
+def _repin(config, path):
+    return dict(path=str(path), sha256=hashlib.sha256(Path(path).read_bytes()).hexdigest())
+
+
+def test_full_history_view_must_be_the_pinned_history_view(demo_sources, make_as_of, tmp_path):
+    other = make_as_of([('u_hist', '10/A', 'OK', '2024-08-01', True)],
+                       [dict(problem_id='10/A', rating=800, tags=['dp'])], view_id='other-history')
+    config = yaml.safe_load(demo_sources.read_text(encoding='utf-8'))
+    config['contexts']['random_ac']['full_history_view'] = _repin(config, other.views['events'].parent / 'manifest.json')
+    demo_sources.write_text(yaml.safe_dump(config), encoding='utf-8')
+    with pytest.raises(BundleError, match='full_history_view.*pinned'):
+        package_demo(demo_sources)
+    assert not (tmp_path / 'bundles/demo-fixture').exists()
+
+
+def test_samples_a_and_b_never_share_a_user(demo_sources, tmp_path):
+    import numpy as np
+    only_hist = tmp_path / 'only-hist.npz'  # one eligible user: ties make A and B groups identical
+    np.savez_compressed(only_hist, user_factors=np.ones((1, 4)), item_factors=np.ones((12, 4)),
+                        users=np.array(['u_hist']), items=np.array([f'{c}/{i}' for c in (10, 11) for i in 'ABCDEF']))
+    config = yaml.safe_load(demo_sources.read_text(encoding='utf-8'))
+    for context in CONTEXTS:
+        config['contexts'][context]['factors'] = dict(bpr=_repin(config, only_hist), als=_repin(config, only_hist))
+    demo_sources.write_text(yaml.safe_dump(config), encoding='utf-8')
+    bundle = load_bundle(package_demo(demo_sources).parent)
+    for context in CONTEXTS:
+        samples = bundle.contexts[context].samples
+        assert [s.user_id for s in samples if s.group == 'lịch sử nhiều'] == ['u_hist']
+        assert not [s for s in samples if s.group == 'lịch sử ít']
+        assert len({s.user_id for s in samples}) == len(samples)
+        assert bundle.manifest['contexts'][context]['sample_counts']['b'] == {'eligible': 0, 'selected': 0}
+
+
+def test_malformed_manifest_raises_bundle_error(demo_sources):
+    directory = package_demo(demo_sources).parent
+    original = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
+
+    def mutated(change):
+        manifest = json.loads(json.dumps(original))
+        change(manifest)
+        (directory / 'manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
+        with pytest.raises(BundleError):
+            load_bundle(directory)
+
+    mutated(lambda m: m.pop('bundle_id'))
+    mutated(lambda m: m.update(contexts=[]))
+    mutated(lambda m: m.update(outputs=[]))
+    mutated(lambda m: m['contexts']['temporal'].update(label=5))
+    mutated(lambda m: m['contexts'].pop('random_ac'))
+    (directory / 'manifest.json').write_text(json.dumps(original), encoding='utf-8')
+    load_bundle(directory)
+
+
+def test_sample_user_outside_users_is_rejected(demo_sources):
+    directory = package_demo(demo_sources).parent
+    samples = json.loads((directory / 'temporal/samples.json').read_text(encoding='utf-8'))
+    samples[0]['user_id'] = 'u_stranger'
+    _rewrite(directory, 'temporal/samples.json', json.dumps(samples))
+    with pytest.raises(BundleError, match='samples.json'):
+        load_bundle(directory)
+
+
+def test_users_json_must_be_a_list_of_strings_on_load(demo_sources):
+    directory = package_demo(demo_sources).parent
+    _rewrite(directory, 'random_ac/users.json', json.dumps({'u_hist': 1}))
+    with pytest.raises(BundleError, match='users.json'):
+        load_bundle(directory)
+
+
+def test_label_named_output_is_rejected_on_load(demo_sources):
+    directory = package_demo(demo_sources).parent
+    _rewrite(directory, 'temporal/view/validation-labels.json', '{}')
+    with pytest.raises(BundleError, match='label'):
+        load_bundle(directory)
+
+
+@pytest.mark.parametrize('user_ids', ['u_hist', {'u_hist': 1}, [], ['u_hist', ''], ['u_hist', 'u_hist']])
+def test_bad_cohort_shape_is_rejected(demo_sources, tmp_path, user_ids):
+    config = yaml.safe_load(demo_sources.read_text(encoding='utf-8'))
+    cohort = Path(config['contexts']['temporal']['cohort']['path'])
+    cohort.write_text(json.dumps(dict(schema_version='0.1', user_ids=user_ids)), encoding='utf-8')
+    config['contexts']['temporal']['cohort'] = _repin(config, cohort)
+    demo_sources.write_text(yaml.safe_dump(config), encoding='utf-8')
+    with pytest.raises(BundleError, match='cohort'):
+        package_demo(demo_sources)
+    assert not (tmp_path / 'bundles/demo-fixture').exists()

@@ -40,7 +40,7 @@ CANDIDATE_RULES = {
 }
 SAMPLE_RULE = ('Trên user có user factor BPR và năng lực khác None: A có accepted_problems >= P75, B có <= P25 '
                '(numpy.quantile, linear); C là user không có user factor BPR. Mỗi nhóm chọn user có '
-               'sha256(bundle_id|context|group|user_id) nhỏ nhất; không dùng nhãn hay metric.')
+               'sha256(bundle_id|context|group|user_id) nhỏ nhất, loại user đã được chọn cho nhóm trước; không dùng nhãn hay metric.')
 
 
 class BundleError(ValueError):
@@ -130,6 +130,13 @@ def _copy_view(manifest_path: Path, destination: Path) -> None:
         shutil.copyfile(manifest_path.parent / name, destination / name)
 
 
+def _user_list(value, name: str) -> tuple[str, ...]:
+    if (not isinstance(value, list) or not value or any(not isinstance(u, str) or not u for u in value)
+            or len(value) != len(set(value))):
+        raise BundleError(f'{name}: unique nonempty list of non-empty user IDs required')
+    return tuple(value)
+
+
 def _write_history(events: Path, users, destination: Path) -> None:
     with duckdb.connect() as db:
         db.execute('SET threads=1')
@@ -175,12 +182,14 @@ def _samples(bundle_id, context, view, users, bpr_users, profiles_config):
         high, low = (float(np.quantile(list(pool.values()), q)) for q in (0.75, 0.25))
         groups['a'] = [u for u, n in pool.items() if n >= high]
         groups['b'] = [u for u, n in pool.items() if n <= low]
-    samples, counts = [], {}
+    samples, counts, taken = [], {}, set()
     for letter, group in GROUPS:
-        eligible = groups[letter]
+        # Ties can make the A and B groups overlap; one user never represents two groups.
+        eligible = [u for u in groups[letter] if u not in taken]
         counts[letter] = dict(eligible=len(eligible), selected=int(bool(eligible)))
         if eligible:
             chosen = min(eligible, key=lambda u: hashlib.sha256(f'{bundle_id}|{context}|{group}|{u}'.encode()).hexdigest())
+            taken.add(chosen)
             samples.append(Sample(f'{context}-{letter}', f'User mẫu {letter.upper()}', group, chosen))
     return samples, counts
 
@@ -214,23 +223,27 @@ def _context(bundle_id, name, spec, sources: _Sources, destination: Path):
             manifest_path = ref('scoring_view')
             view = load_as_of(manifest_path, include_events=False)
             cohort = _read_json(ref('cohort'), f'{name}.cohort')
-            users = tuple(cohort['user_ids']) if isinstance(cohort, dict) and 'user_ids' in cohort else ()
+            users = _user_list(cohort.get('user_ids') if isinstance(cohort, dict) else None, f'{name}.cohort user_ids')
             history_events, catalog = view.views['events'], None
         else:
             view, manifest_path, directory, benchmark = _random_view(ref('benchmark'))
-            users = tuple(_read_json(_verified_file(directory, benchmark, 'users.json'), 'users.json'))
+            users = _user_list(_read_json(_verified_file(directory, benchmark, 'users.json'), 'users.json'), 'users.json')
             catalog_path = _verified_file(directory, benchmark, 'catalog.json')
             catalog = _read_json(catalog_path, 'catalog.json')
             full = load_as_of(ref('full_history_view'), include_events=False)
             if (full.cutoff, full.snapshot_id) != (view.cutoff, view.snapshot_id):
                 raise BundleError(f'{name}: full history view does not match the benchmark cutoff/snapshot')
+            pinned = benchmark.get('source_views', {}).get('history', {}).get('sha256')
+            full_manifest = full.views['events'].parent / 'manifest.json'
+            if pinned is not None and _digest(full_manifest) != pinned:
+                raise BundleError(f'{name}.full_history_view: not the history view pinned by the benchmark')
+            if pinned is None and full.view_id == view.view_id:
+                raise BundleError(f'{name}.full_history_view: must differ from the masked test view')
             history_events = full.views['events']
     except (KeyError, TypeError, ValueError) as error:
         if isinstance(error, BundleError):
             raise
         raise BundleError(f'{name}: invalid source view: {error}') from error
-    if not users or len(users) != len(set(users)) or any(not isinstance(u, str) or not u for u in users):
-        raise BundleError(f'{name}: unique nonempty cohort required')
     destination.mkdir(parents=True)
     _copy_view(manifest_path, destination / 'view')
     for family, path in factors.items():
@@ -302,14 +315,25 @@ def _handle_index(aliases: Path, cohort_users: set[str]):
 
 def load_bundle(directory: Path) -> DemoBundle:
     """Verify the manifest, the exact file set and every checksum, then expose the bundle."""
-    directory = Path(directory)
+    try:
+        return _load(Path(directory))
+    except (KeyError, TypeError, AttributeError) as error:
+        raise BundleError(f'manifest.json: malformed ({type(error).__name__}: {error})') from error
+
+
+def _load(directory: Path) -> DemoBundle:
     manifest = _read_json(directory / 'manifest.json', 'manifest.json')
     if (not isinstance(manifest, dict) or manifest.get('status') != 'complete'
             or manifest.get('artifact_kind') != ARTIFACT_KIND or manifest.get('schema_version') != SCHEMA_VERSION):
         raise BundleError('manifest.json: complete prepared_demo_bundle required')
-    outputs = manifest.get('outputs')
-    if not isinstance(outputs, dict):
-        raise BundleError('manifest.json: outputs missing')
+    if not isinstance(manifest.get('bundle_id'), str) or not manifest['bundle_id']:
+        raise BundleError('manifest.json: bundle_id missing')
+    outputs, contexts_info = manifest.get('outputs'), manifest.get('contexts')
+    if not isinstance(outputs, dict) or not isinstance(contexts_info, dict):
+        raise BundleError('manifest.json: outputs and contexts mappings required')
+    for name in sorted(outputs):
+        if 'label' in name.lower() or 'assignment' in name.lower():
+            raise BundleError(f'{name}: label or assignment files are not allowed in a bundle')
     actual = {p.relative_to(directory).as_posix() for p in directory.rglob('*') if p.is_file()} - {'manifest.json'}
     for name in sorted(set(outputs) - actual):
         raise BundleError(f'{name}: listed in manifest but missing')
@@ -320,10 +344,12 @@ def load_bundle(directory: Path) -> DemoBundle:
             raise BundleError(f'{name}: checksum mismatch')
     contexts = {}
     for name in CONTEXTS:
-        info = manifest.get('contexts', {}).get(name)
+        info = contexts_info.get(name)
         keys = ('label', 'description', 'data_as_of', 'view_id', 'snapshot_id', 'band', 'seed', 'candidate_rule', 'sample_rule', 'sample_counts')
         if not isinstance(info, dict) or any(key not in info for key in keys):
             raise BundleError(f'manifest.json: context {name} incomplete')
+        if not isinstance(info['label'], str) or not isinstance(info['description'], str):
+            raise BundleError(f'manifest.json: context {name} label/description must be text')
         base = directory / name
         paths = dict(view_manifest=base / 'view/manifest.json', history=base / 'history.parquet',
                      **{key: base / file for key, file in CONFIG_FILES.items()})
@@ -334,16 +360,19 @@ def load_bundle(directory: Path) -> DemoBundle:
         for path in required:
             if path.relative_to(directory).as_posix() not in outputs:
                 raise BundleError(f'{path.relative_to(directory).as_posix()}: required file missing from bundle')
-        users = _read_json(base / 'users.json', f'{name}/users.json')
-        samples = _read_json(base / 'samples.json', f'{name}/samples.json')
-        if not isinstance(users, list) or not users or not isinstance(samples, list):
-            raise BundleError(f'{name}/users.json: nonempty user list required')
+        users = _user_list(_read_json(base / 'users.json', f'{name}/users.json'), f'{name}/users.json')
+        rows = _read_json(base / 'samples.json', f'{name}/samples.json')
+        if not isinstance(rows, list):
+            raise BundleError(f'{name}/samples.json: list required')
         try:
-            samples = tuple(Sample(**row) for row in samples)
+            samples = tuple(Sample(**row) for row in rows)
         except TypeError as error:
             raise BundleError(f'{name}/samples.json: invalid sample rows') from error
+        for sample in samples:
+            if not all(isinstance(v, str) for v in vars(sample).values()) or sample.user_id not in set(users):
+                raise BundleError(f'{name}/samples.json: sample user must be a string listed in users.json')
         catalog = tuple(_read_json(catalog_path, 'random_ac/catalog.json')) if name == 'random_ac' else None
-        contexts[name] = ContextBundle(name, info['label'], info['description'], factors=factors, users=tuple(users),
+        contexts[name] = ContextBundle(name, info['label'], info['description'], factors=factors, users=users,
                                        catalog_ids=catalog, samples=samples, **paths)
     handles = _read_json(directory / 'handles.json', 'handles.json')
     if not isinstance(handles, dict):
