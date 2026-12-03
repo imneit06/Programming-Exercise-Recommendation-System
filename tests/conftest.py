@@ -410,11 +410,12 @@ def demo_sources(tmp_path, make_as_of, project_root):
     cohort = tmp_path / 'cohort.json'
     cohort.write_text(json.dumps(dict(schema_version='0.1', cohort_id='synthetic', user_ids=users)))
 
+    # The last problem has no factor row on purpose: it is a cold item for every CF user.
     rng = np.random.default_rng(0)
     for name in ('bpr', 'als'):
         np.savez_compressed(tmp_path / f'{name}.npz', user_factors=rng.normal(size=(2, 4)),
-                            item_factors=rng.normal(size=(len(ids), 4)),
-                            users=np.array(['u_hist', 'u_few']), items=np.array(ids))
+                            item_factors=rng.normal(size=(len(ids) - 1, 4)),
+                            users=np.array(['u_hist', 'u_few']), items=np.array(ids[:-1]))
 
     aliases = tmp_path / 'aliases.parquet'
     rows = [('u_hist', 'Hist_User'), ('u_few', 'Few_User'), ('u_cold', 'Cold_User'),

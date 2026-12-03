@@ -16,7 +16,7 @@ import duckdb
 import numpy as np
 
 from pers.core.contracts import AsOfDataset, MAX_RECOMMENDATIONS, RecommendationRequest
-from pers.demo.bundle import CONTEXTS, MODELS, ContextBundle, DemoBundle, handle_key
+from pers.demo.bundle import CONTEXTS, MODELS, BundleError, ContextBundle, DemoBundle, handle_key
 from pers.evaluation.metrics import _load_band
 from pers.models.als import AlsScorer
 from pers.models.base import ModelBundle
@@ -148,6 +148,8 @@ def _build_context(context: ContextBundle) -> _Context:
         hybrid=train_hybrid(view, profiles, raw, context.hybrid_config),
         als=ModelBundle('als', 'als', *identity, 'als', AlsScorer(*als_factors, content.scorer), {}))
     partition = _partition(context, view, tables, catalog)
+    if not partition[0]:
+        raise BundleError(f'{context.context_id}: no eligible candidate problems at the cutoff')
     return _Context(context, view, MappingProxyType(profiles), MappingProxyType(models),
                     MappingProxyType(dict(bpr=bpr_factors[2], hybrid=bpr_factors[2], als=als_factors[2])), popularity,
                     _load_band(context.profiles_config), MappingProxyType(catalog), partition,
@@ -201,18 +203,22 @@ class DemoRuntime:
             context = self._contexts[name]
             eligible = context.partition[0].values()
             tags.update(tag for problem in eligible for tag in problem['tags'] or ())
-            ratings += [problem['rating'] for problem in eligible]
+            ratings += [problem['rating'] for problem in eligible if problem['rating'] is not None]
             contexts.append(dict(
                 id=name, label=context.bundle.label, description=context.bundle.description,
                 data_as_of=_utc_text(context.view.cutoff),
                 models=[dict(id=model, label=MODEL_INFO[model][0], description=MODEL_INFO[model][1]) for model in MODELS],
                 default_model=DEFAULT_MODEL,
                 samples=[dict(sample_id=s.sample_id, label=s.label, group=s.group) for s in context.bundle.samples]))
+        if not ratings:
+            raise BundleError('no rated candidate problem in any context')
         return dict(bundle_id=self.bundle.bundle_id, contexts=contexts, tags=sorted(tags),
                     rating_range=dict(min=min(ratings), max=max(ratings)))
 
     def resolve(self, context: str, *, handle: str | None, sample_id: str | None) -> str | None:
         """Internal user ID of a sample or handle in this context; None when the handle is not in the offline bundle."""
+        if handle is None and sample_id is None:
+            raise ValueError('handle or sample_id required; use recommend(user_id=None) for the generic list')
         state = self._context(context)
         if sample_id is not None:
             if sample_id not in state.samples:
@@ -222,11 +228,13 @@ class DemoRuntime:
         return user if user in state.users else None
 
     def unavailable(self, context: str, model: str) -> DemoResult:
-        state, _ = self._context(context), self._model(model)
+        state = self._context(context)
+        self._model(model)
         return DemoResult('unavailable_offline', context, model, state.view.cutoff, (), 0, None, None, ())
 
     def recommend(self, context: str, model: str, user_id: str | None, k: int, filters: Mapping) -> DemoResult:
-        state, _ = self._context(context), self._model(model)
+        state = self._context(context)
+        self._model(model)
         if type(k) is not int or not 1 <= k <= MAX_RECOMMENDATIONS:
             raise ValueError(f'k must be an integer from 1 to {MAX_RECOMMENDATIONS}')
         filters = {key: value for key, value in filters.items() if value is not None}

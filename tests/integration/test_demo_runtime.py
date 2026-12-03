@@ -9,7 +9,7 @@ from pers.core.contracts import RecommendationRequest
 from pers.demo.bundle import CONTEXTS, MODELS, load_bundle, package_demo
 from pers.demo.runtime import DemoRuntime, UnknownSample, _reasons, band_position
 from pers.profiles import effective_proficiency
-from pers.recommendation.candidates import build_candidates
+from pers.recommendation.candidates import _build_candidates, build_candidates
 from pers.recommendation.service import recommend
 
 FILTERS = ({}, {'tags': ['dp'], 'rating_min': 900}, {'rating_max': 1000})
@@ -53,21 +53,52 @@ def test_gap_matches_evaluator_definition(runtime):
     assert checked
 
 
-def test_random_never_returns_full_history_accepted(runtime, bundle):
-    context = bundle.contexts['random_ac']
+def _unmasked_history(context):
+    """(user, verdict, problem) rows of the full, unmasked history shipped with the bundle."""
     with duckdb.connect() as db:
-        solved = {}
-        for user, problem in db.execute("SELECT user_id, problem_id FROM read_parquet(?) WHERE verdict = 'OK'",
-                                        [str(context.history)]).fetchall():
+        return db.execute('SELECT user_id, verdict, problem_id FROM read_parquet(?)', [str(context.history)]).fetchall()
+
+
+def test_random_never_returns_full_history_accepted(runtime, bundle):
+    context, state = bundle.contexts['random_ac'], runtime._contexts['random_ac']
+    history = _unmasked_history(context)
+    solved = {}
+    for user, verdict, problem in history:
+        if verdict == 'OK':
             solved.setdefault(user, set()).add(problem)
-        masked = {(u, p) for u, p in db.execute(
-            "SELECT user_id, problem_id FROM read_parquet(?) WHERE verdict = 'OK'",
-            [str(context.view_manifest.parent / 'events.parquet')]).fetchall()}
-    assert any((user, problem) not in masked for user, problems in solved.items() for problem in problems)
+    with duckdb.connect() as db:
+        masked_rows = db.execute("SELECT user_id, verdict, problem_id FROM read_parquet(?) WHERE verdict IN ('OK', 'SKIPPED')",
+                                 [str(context.view_manifest.parent / 'events.parquet')]).fetchall()
+    masked_ok = {(user, problem) for user, verdict, problem in masked_rows if verdict == 'OK'}
+    held_out = {(user, problem) for user, problems in solved.items() for problem in problems
+                if (user, problem) not in masked_ok and problem in context.catalog_ids}
+    assert held_out
+    for user, problem in held_out:
+        rows = [dict(user_id=u, verdict=v, problem_id=p) for u, v, p in masked_rows if u == user]
+        # The rule bites: built from the masked view alone, this held-out pair would be a candidate.
+        assert problem in _build_candidates(state.view, user, {}, {'events': rows}, catalog=state.partition).problem_ids
+        for model in MODELS:
+            ids = {i.problem_id for i in runtime.recommend('random_ac', model, user, 10, {}).items}
+            assert ids and problem not in ids
     for user in context.users:
         for model in MODELS:
             ids = {i.problem_id for i in runtime.recommend('random_ac', model, user, 10, {}).items}
-            assert not ids & solved.get(user, set())
+            assert ids and not ids & solved.get(user, set())
+
+
+def test_random_ranking_matches_shared_service_on_unmasked_history(runtime, bundle):
+    state = runtime._contexts['random_ac']
+    history = _unmasked_history(bundle.contexts['random_ac'])
+    for user in ('u_hist', 'u_few', 'u_cold'):
+        rows = [dict(user_id=u, verdict=v, problem_id=p) for u, v, p in history if u == user]
+        for model in MODELS:
+            for filters in FILTERS:
+                result = runtime.recommend('random_ac', model, user, 10, filters)
+                bundle_ = state.models[model]
+                candidates = _build_candidates(state.view, user, filters, {'events': rows}, catalog=state.partition)
+                expected = recommend(RecommendationRequest(user, 10, filters, bundle_.model_id), bundle_, state.view, candidates)
+                assert [i.problem_id for i in result.items] == [i.problem_id for i in expected.ranked.items]
+                assert result.candidates_after_filter == expected.candidate_count
 
 
 def test_band_position_edges():
@@ -104,6 +135,22 @@ def test_warm_user_is_personalized_with_sorted_flags(runtime):
     assert all(set(i.reasons) <= {'cf', 'topics', 'difficulty'} for i in result.items)
 
 
+def test_flags_partial_components_no_proficiency_and_cold_item(runtime):
+    cold_user = runtime.recommend('temporal', 'hybrid', 'u_cold', 10, {})
+    assert {'missing_user_factor', 'no_proficiency', 'partial_components'} <= set(cold_user.fallback_flags)
+    for model in ('als', 'bpr'):
+        assert 'no_proficiency' in runtime.recommend('temporal', model, 'u_cold', 10, {}).fallback_flags
+    for context in CONTEXTS:
+        for model in MODELS:
+            result = runtime.recommend(context, model, 'u_hist', 10, {})
+            item = next(i for i in result.items if i.problem_id == '11/F')  # the fixture problem without a CF factor
+            assert 'cold_item' in result.fallback_flags and 'missing_user_factor' not in result.fallback_flags
+            if model == 'hybrid':
+                assert item.score_source.startswith('hybrid_available_') and 'partial_components' in result.fallback_flags
+            else:
+                assert item.score_source == 'cold_item' and item.reasons == ()
+
+
 def test_tag_filter_is_any_of(runtime):
     result = runtime.recommend('temporal', 'hybrid', None, 10, {'tags': ['dp', 'greedy']})
     tags = {i.tags for i in result.items}
@@ -137,6 +184,8 @@ def test_handle_lookup_ignores_case(runtime):
     assert runtime.resolve('temporal', handle=None, sample_id=sample['sample_id']) in {'u_hist', 'u_few', 'u_cold'}
     with pytest.raises(UnknownSample):
         runtime.resolve('temporal', handle=None, sample_id='random_ac-A')
+    with pytest.raises(ValueError):
+        runtime.resolve('temporal', handle=None, sample_id=None)
 
 
 def test_info_matches_demo_contract_without_user_ids(runtime):
