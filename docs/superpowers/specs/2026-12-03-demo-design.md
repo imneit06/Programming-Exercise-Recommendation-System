@@ -23,10 +23,12 @@ Báo cáo dùng Random AC @50 làm kết quả chính, Temporal làm tham chiế
 - Không đánh dấu bài trúng nhãn, không hiển thị metric từng user, không đóng gói nhãn Validation/Test vào bundle.
 - Không thêm model ngoài ba model trên (ItemKNN, CF + Topics, CF + Difficulty, Popularity, Content không có trong ô chọn; Popularity chỉ dùng cho danh sách chung, xem §5.4).
 - Không responsive cho mobile; desktop/máy chiếu là đủ.
+- Không hiện metric hay xếp hạng model; phần đánh dấu độ khó (§5.5) mô tả từng bài, không phải điểm số của model.
 
 **Phải tránh (dù chạy được vẫn tính là hỏng)**
 - Gợi ý bài user đã Accepted trong lịch sử mà tab đó biết.
 - Gọi điểm xếp hạng là xác suất giải được, hứa hẹn tiến bộ, hay nói danh sách phản ánh tài khoản hiện tại.
+- Trình bày năng lực ước lượng như trình độ thật của user, hoặc tự điền năng lực/vùng thử thách khi thiếu dữ liệu.
 - Nói handle ngoài dataset là "không tồn tại"; giả lập năng lực hay lịch sử cho handle đó.
 - Kết quả demo khác với những gì dịch vụ xếp hạng dùng chung trả về cho cùng input (frontend tự xếp hạng, hoặc API tự cài lại scoring).
 - Hiển thị kết quả của request cũ sau khi bộ lọc đã đổi.
@@ -82,6 +84,7 @@ Giữ hai endpoint của Architecture §4.1, mở rộng input/output cho tab v�
 
 - `GET /api/demo`: bundle ID, danh sách tab (tên, mốc dữ liệu, model khả dụng kèm một câu mô tả mỗi model), handle mẫu theo tab, tags và khoảng rating chọn được. Không trả raw submissions hay nhãn.
 - `POST /api/recommendations`: `{context: "temporal" | "random_ac", model: "hybrid" | "als" | "bpr", handle hoặc sample_id, k (1–10), tags?, rating_min?, rating_max?}`. Trả `result_mode` (personalized, fallback, unavailable_offline, generic_fallback), tối đa `k` bài với tên, ID, tags, rating hoặc thiếu, link Codeforces, nguồn điểm, lý do, mốc dữ liệu, cờ fallback, số ứng viên còn lại sau lọc.
+- Response có thêm `proficiency_estimate` (số hoặc `null`) và `challenge_band` (`{low, high}` hoặc `null`) của user, và mỗi bài có `band_position`: `below` | `within` | `above` | `null`. Backend tính các trường này; frontend chỉ hiển thị (xem §5.6).
 - Request sai kiểu/khoảng: 422. Bundle chưa sẵn sàng/không tương thích: 503. Handle ngoài dataset: 200 với `unavailable_offline` hoặc danh sách chung, không 404.
 - Không nhận đường dẫn file hay cutoff từ client. Không gọi mạng ngoài, không train trong request.
 - FastAPI đăng ký route `/api` trước static mount của frontend build.
@@ -114,7 +117,38 @@ Thay đổi này mở rộng hợp đồng tối thiểu ở Architecture §4.1 
 - Một luồng: chọn tab → chọn model → chọn/nhập handle → lọc → danh sách. Đổi tab, model, handle hoặc bộ lọc thì gửi lại request; chỉ áp response của request mới nhất, xóa hoặc đánh dấu kết quả cũ.
 - Trạng thái: loading, handle sai định dạng, ngoài dataset, ít lịch sử/fallback, thiếu rating, không còn ứng viên, lỗi API/bundle kèm nút thử lại.
 - Mỗi model có một dòng mô tả trung lập trên giao diện, ví dụ ALS/BPR "ưu tiên bài người có lịch sử tương tự đã giải", Hybrid "cân bằng khả năng giải được với độ khó vừa thử thách". Không đưa metric hay xếp hạng model lên giao diện.
-- Phong cách hình ảnh (màu, font, spacing) chọn ở bước P12, có thể dùng skill `ui-ux-pro-max` để đề xuất; không cần quyết định trong thiết kế này.
+- Phong cách hình ảnh: xem §5.7.
+
+### 5.6. Đánh dấu độ khó so với vùng thử thách
+
+Mục đích: người xem thấy ngay khi đổi model, danh sách dịch giữa bài dưới vùng và bài trong vùng thử thách, không phải tự so rating. Người dùng duyệt ngày 03/12/2026.
+
+```
+Năng lực ước lượng (proxy): 1650 · Vùng thử thách: 1650–1850
+
+1. 1520D  Tên bài   [1600 · dưới vùng]   dp, greedy  ↗
+2. 1385C  Tên bài   [1800 · trong vùng]  math        ↗
+```
+(Số trong sketch chỉ minh họa.)
+
+- **Năng lực ước lượng:** Proficiency của user theo đúng estimator/profiles config mà tab đó đã dùng khi đánh giá, tính trên cùng view lịch sử mà model của tab được train (tab Random AC: view đã che, như evaluator). Không có đủ bằng chứng thì `null`.
+- **Vùng thử thách:** band tham chiếu mà evaluator dùng để tính Band Ratio của tab đó, đọc từ config đã ghim, không hardcode. Một vùng cho cả ba model trong cùng tab, nếu không phép so sánh giữa model mất nghĩa. Hai tab có thể có vùng khác nhau; mỗi tab hiện vùng của nó. Builder phải xác định đúng band nào ứng với Band Ratio đã báo cáo của từng tab và ghi nguồn vào manifest bundle.
+- **`band_position`:** gap = rating bài − năng lực ước lượng; `within` khi low ≤ gap ≤ high, `below` khi gap < low, `above` khi gap > high, khớp cách evaluator xếp một Gap vào band. Bài thiếu rating hoặc user thiếu năng lực: `null`.
+- **Hiển thị:** nhãn có cả chữ ("dưới vùng", "trong vùng", "trên vùng") lẫn màu, không chỉ màu. Dòng năng lực luôn có chữ "ước lượng (proxy)". `null` thì ẩn dòng năng lực và nhãn, hiện một câu "Chưa đủ dữ liệu để ước lượng năng lực", không thay bằng 0.
+- **Danh sách chung** cho handle ngoài dataset không có năng lực, nên không hiện nhãn vùng.
+
+### 5.7. Hướng hình ảnh
+
+Đề xuất từ skill `ui-ux-pro-max`, đã chỉnh theo ràng buộc dự án:
+
+- Phong cách Minimalism / Swiss: nền sáng, lưới rõ, tương phản cao, ít trang trí. Chỉ chế độ sáng; chữ cơ sở 18px vì trình chiếu bằng máy chiếu.
+- Màu (semantic tokens CSS): primary `#1E3A5F`, accent cho nút "Gợi ý" `#B45309` (chữ trắng), background `#F8FAFC`, card `#FFFFFF`, foreground `#0F172A`, muted foreground `#475569`, border `#CBD5E1`, destructive `#DC2626`. Màu ba trạng thái vùng chọn khi làm, phải đạt tương phản 4.5:1 với chữ.
+- Font: Be Vietnam Pro (tiêu đề) + Noto Sans (nội dung), tải về và tự host trong `frontend/`, có subset tiếng Việt; không dùng link Google Fonts.
+- Bố cục: cột điều khiển bên trái (tab, model, handle, bộ lọc), danh sách kết quả bên phải. Hai tab trình bày như "bối cảnh dữ liệu" với một dòng giải thích dưới tab.
+- Chuyển động: chỉ CSS transition 150–250 ms, tôn trọng `prefers-reduced-motion`; không GSAP hay thư viện animation.
+- Request: mỗi request mới hủy request cũ (`AbortController`) và mang số thứ tự; response không phải mới nhất bị bỏ. Kết quả cũ mờ đi khi đang tải.
+- Fallback, thiếu dữ liệu, lỗi: thông báo nằm trong khung kết quả (không toast tự biến mất); lỗi dùng `role="alert"`; trạng thái rỗng luôn có gợi ý bước tiếp theo.
+- Điều hướng đủ bằng bàn phím, focus luôn hiện; icon SVG tự host có nhãn, không emoji.
 
 ## 6. Phần để builder quyết định
 
@@ -127,6 +161,7 @@ Thay đổi này mở rộng hợp đồng tối thiểu ở Architecture §4.1 
 ## 7. Kiểm chứng
 
 - Test trên fixture tổng hợp (theo kế hoạch Phase 7): bundle lệch checksum/mapping bị từ chối; API và `recommend()` offline trả cùng danh sách cho cùng input; request không gọi mạng hay train; handle ngoài dataset trả đúng mode; danh sách chung không tuyên bố đã lọc Accepted; tab Random AC không trả bài đã Accepted trong lịch sử đầy đủ; 422/503 đúng trường hợp.
+- Test §5.6: `band_position` đúng ở hai biên của band (gap = low, gap = high) và ngoài band; cùng user và tab thì `proficiency_estimate` và `challenge_band` giống nhau với cả ba model; thiếu rating hoặc thiếu năng lực trả `null`, không trả 0.
 - `npm --prefix frontend run typecheck` và `build` (người dùng chạy lần đầu vì cần `npm install`).
 - Đo trên bundle thật (người dùng chạy): thời gian `package-demo`, thời gian khởi động và RAM của `serve-demo`, độ trễ một request có và không có bộ lọc. Không cam kết latency trước khi đo; nếu quá chậm thì quay lại xem xét cách 2.
 - Diễn tập offline theo P12: ngắt Internet, chạy frontend build qua backend, thử đổi bộ lọc khi response cũ về chậm, tắt backend, bundle lỗi, handle ngoài dataset.
@@ -136,4 +171,5 @@ Thay đổi này mở rộng hợp đồng tối thiểu ở Architecture §4.1 
 - Hiệu năng cách 1 trên 5.000 user × 2 tab chưa đo.
 - **View lịch sử tại cutoff Test của bộ 5.000 (`p06-cf5000-test-cutoff-asof-v1`, sha `937681…`) không có trên máy này** (kiểm tra 03/12/2026: `data/processed/cf5000/` chỉ có `normalized-v1` và `normalized-batches-v1`; view catalog `p06-cf5000-train-asof-v1` cũng vắng). Cả hai tab cần view này: tab Temporal để dựng ứng viên, hồ sơ, Content/Popularity và catalog; tab Random AC để lấy lịch sử đầy đủ cho quy tắc ứng viên. Manifest các run ghi đường dẫn trên một máy khác. `package-demo` trên dữ liệu thật bị chặn cho tới khi có view với đúng checksum. **Người dùng chọn (03/12/2026): chép hai view `p06-cf5000-test-cutoff-asof-v1` và `p06-cf5000-train-asof-v1` từ máy đang giữ dữ liệu vào `data/processed/`**, rồi kiểm tra sha256 manifest khớp giá trị đã ghim trong recipe trước khi đóng gói. Phần fixture, API và frontend làm được độc lập.
 - `data/README.md` đang bị xóa trong working tree (chưa commit), trong khi CLAUDE.md và các recipe vẫn trỏ tới nó.
-- Tài liệu (Architecture §4.1/§13, Phase 7, PRD nếu cần) chưa phản ánh hai tab, ô chọn model và quyết định Random AC @50; cập nhật khi triển khai.
+- Tài liệu (Architecture §4.1/§13, Phase 7, PRD nếu cần) chưa phản ánh hai tab, ô chọn model, phần đánh dấu độ khó và quyết định Random AC @50; cập nhật khi triển khai.
+- Hai tab có thể dùng band khác nhau (ví dụ cấu hình Hybrid Temporal 5.000 khai báo [0, 200], cấu hình Hybrid của recipe Random lấy từ bộ 1.000 khai báo [0, 400]). Cần xác nhận band tham chiếu của evaluator cho từng tab trước khi đóng gói; nếu khác nhau, giao diện phải hiện rõ vùng của từng tab.
