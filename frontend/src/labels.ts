@@ -1,0 +1,53 @@
+import type { BandPosition, ReasonCode, ResultMode } from './types';
+
+export const MODE_LABEL: Record<ResultMode, string> = {
+  personalized: 'Gợi ý cá nhân hóa',
+  fallback: 'Gợi ý dùng phương án dự phòng',
+  generic_fallback: 'Danh sách chung (không cá nhân hóa)',
+  unavailable_offline: 'Chưa có dữ liệu offline',
+};
+
+export const REASON_LABEL: Record<ReasonCode, string> = {
+  cf: 'Người có lịch sử tương tự đã giải',
+  topics: 'Khớp chủ đề thường làm',
+  difficulty: 'Độ khó phù hợp vùng thử thách',
+};
+
+export const BAND_LABEL: Record<Exclude<BandPosition, null>, string> = {
+  below: 'dưới vùng',
+  within: 'trong vùng',
+  above: 'trên vùng',
+};
+
+const FLAG_LABEL: Record<string, string> = {
+  missing_user_factor: 'User chưa có user factor trong model, điểm lấy từ Content.',
+  content_fallback: 'Một phần điểm lấy từ Content thay cho model chính.',
+  missing_score: 'Có bài thiếu điểm, được xếp cuối danh sách.',
+  few_history: 'User có ít lịch sử Accepted, ước lượng kém tin cậy.',
+};
+
+export function flagLabel(flag: string): string {
+  return FLAG_LABEL[flag] ?? `Cờ fallback: ${flag}`;
+}
+
+const SOURCE_LABEL: Record<string, string> = {
+  hybrid: 'Hybrid',
+  bpr: 'BPR-MF',
+  als: 'ALS',
+  content: 'Content',
+  popularity: 'Popularity',
+};
+
+export function sourceLabel(source: string): string {
+  return SOURCE_LABEL[source] ?? source;
+}
+
+export function formatDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+}
+
+export function formatSigned(value: number): string {
+  return value > 0 ? `+${value}` : String(value);
+}

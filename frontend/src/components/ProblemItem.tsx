@@ -1,0 +1,42 @@
+import { BAND_LABEL, REASON_LABEL, sourceLabel } from '../labels';
+import type { RecommendedProblem } from '../types';
+import { ExternalLinkIcon } from './Icons';
+
+interface Props {
+  rank: number;
+  problem: RecommendedProblem;
+}
+
+export function ProblemItem({ rank, problem }: Props) {
+  const band = problem.band_position;
+  return (
+    <li className="problem">
+      <span className="problem__rank" aria-hidden="true">{rank}</span>
+      <div className="problem__body">
+        <div className="problem__head">
+          <h3 className="problem__title">
+            <span className="problem__id">{problem.problem_id}</span> {problem.name}
+          </h3>
+          <a className="icon-link" href={problem.url} target="_blank" rel="noopener noreferrer"
+            aria-label={`Mở bài ${problem.problem_id} trên Codeforces (cần Internet)`}>
+            <ExternalLinkIcon />
+          </a>
+        </div>
+        <div className="problem__meta">
+          <span className={`rating rating--${band ?? 'none'}`}>
+            {problem.rating === null ? 'Chưa có rating' : `Rating ${problem.rating}`}
+            {band && <span className="rating__band"> · {BAND_LABEL[band]}</span>}
+          </span>
+          {problem.tags.map((tag) => <span key={tag} className="chip">{tag}</span>)}
+        </div>
+        {problem.reasons.length > 0 && (
+          <p className="problem__reasons">
+            <span className="visually-hidden">Lý do gợi ý: </span>
+            {problem.reasons.map((r) => REASON_LABEL[r]).join(' · ')}
+          </p>
+        )}
+        <p className="problem__source">Nguồn điểm: {sourceLabel(problem.score_source)}</p>
+      </div>
+    </li>
+  );
+}
