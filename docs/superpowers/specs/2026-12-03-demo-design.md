@@ -115,6 +115,7 @@ Thay đổi này mở rộng hợp đồng tối thiểu ở Architecture §4.1 
 └───────────────────────────────────────────────────────────┘
 ```
 
+- Bộ lọc tags theo kiểu any-of: một bài khớp khi có ít nhất một tag đã chọn, cùng chính sách với ứng viên dùng chung.
 - Một luồng: chọn tab → chọn model → chọn/nhập handle → lọc → danh sách. Đổi tab, model, handle hoặc bộ lọc thì gửi lại request; chỉ áp response của request mới nhất, xóa hoặc đánh dấu kết quả cũ.
 - Trạng thái: loading, handle sai định dạng, ngoài dataset, ít lịch sử/fallback, thiếu rating, không còn ứng viên, lỗi API/bundle kèm nút thử lại.
 - Mỗi model có một dòng mô tả trung lập trên giao diện, ví dụ ALS/BPR "ưu tiên bài người có lịch sử tương tự đã giải", Hybrid "cân bằng khả năng giải được với độ khó vừa thử thách". Không đưa metric hay xếp hạng model lên giao diện.
@@ -125,7 +126,7 @@ Thay đổi này mở rộng hợp đồng tối thiểu ở Architecture §4.1 
 Mục đích: người xem thấy ngay khi đổi model, danh sách dịch giữa bài dưới vùng và bài trong vùng thử thách, không phải tự so rating. Người dùng duyệt ngày 03/12/2026.
 
 ```
-Năng lực ước lượng (proxy): 1650 · Vùng thử thách: chênh rating +0 đến +200 so với kỹ năng ở các tag của từng bài.
+Năng lực ước lượng (proxy): 1650 · Vùng thử thách: chênh rating 0 đến +200 so với kỹ năng ở các tag của từng bài.
 
 1. 1520D  Tên bài   [Rating 1600 · dưới vùng, -80]   dp, greedy  ↗
 2. 1385C  Tên bài   [Rating 1800 · trong vùng, +120]  math        ↗

@@ -24,7 +24,7 @@ const FLAG_LABEL: Record<string, string> = {
   cold_item: 'Có bài chưa có trong model, được gán điểm sàn.',
   partial_components: 'Một số bài chỉ có một phần thành phần điểm, Hybrid chỉ dùng các thành phần có sẵn.',
   missing_score: 'Có bài thiếu điểm, được xếp cuối danh sách.',
-  no_proficiency: 'Chưa đủ dữ liệu để ước lượng năng lực, nên không đánh dấu vùng thử thách.',
+  no_proficiency: 'Thiếu dữ liệu năng lực.',
 };
 
 export function flagLabel(flag: string): string {

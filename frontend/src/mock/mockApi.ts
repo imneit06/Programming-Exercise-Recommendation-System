@@ -95,6 +95,7 @@ function error(status: number, message: string): Response {
   return json({ error: { code: status === 503 ? 'bundle_unavailable' : 'invalid_request', message } }, status);
 }
 
+// Fixture uses the overall proficiency; the real API uses the user's tag-level proficiency.
 function gapOf(rating: number | null, proficiency: number | null): number | null {
   return rating === null || proficiency === null ? null : rating - proficiency;
 }
