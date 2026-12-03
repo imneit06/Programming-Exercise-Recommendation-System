@@ -5,13 +5,19 @@ import socket
 import sys
 from types import SimpleNamespace
 
+import warnings
+
 import httpx
 import pytest
-from starlette.testclient import TestClient
+
+with warnings.catch_warnings():  # Starlette warns once, at import, that TestClient's httpx backend is deprecated
+    warnings.filterwarnings('ignore', message='Using `httpx` with `starlette.testclient` is deprecated')
+    from starlette.testclient import TestClient
 
 from pers.cli import main
 from pers.demo.api import create_app
-from pers.demo.bundle import MODELS, package_demo
+from pers.demo.bundle import MODELS, BundleError, package_demo
+from pers.demo.runtime import DemoRuntime
 
 RESPONSE_KEYS = {'result_mode', 'context', 'model', 'data_as_of', 'fallback_flags', 'candidates_after_filter',
                  'proficiency_estimate', 'challenge_band', 'items'}
@@ -101,7 +107,9 @@ def test_invalid_requests_are_422(client):
         assert error['code'] == 'invalid_request' and error['message'].startswith('Yêu cầu không hợp lệ'), change
     for content in (b'{', b'[]'):
         response = client.post('/api/recommendations', content=content, headers={'Content-Type': 'application/json'})
-        assert response.status_code == 422 and response.json()['error']['code'] == 'invalid_request'
+        assert response.status_code == 422
+        assert response.json()['error'] == {'code': 'invalid_request',
+                                            'message': 'Yêu cầu không hợp lệ: nội dung JSON không đúng định dạng.'}
 
 
 def test_sample_from_other_context_is_422(client):
@@ -131,6 +139,36 @@ def test_incompatible_bundle_is_503(bundle_dir):
     assert TestClient(create_app(None)).get('/api/demo').status_code == 503
 
 
+def test_info_failure_makes_bundle_unavailable(bundle_dir, monkeypatch):
+    def broken(self):
+        raise BundleError('no rated candidate problem in any context')
+
+    monkeypatch.setattr(DemoRuntime, 'info', broken)
+    client = TestClient(create_app(bundle_dir))
+    assert client.app.state.runtime is None
+    for response in (client.get('/api/demo'), _post(client)):
+        assert response.status_code == 503 and response.json()['error']['code'] == 'bundle_unavailable'
+
+
+def test_runtime_failures_keep_the_json_error_contract(client, monkeypatch):
+    runtime = client.app.state.runtime
+
+    def fail(error):
+        def recommend(*args, **kwargs):
+            raise error
+        return recommend
+
+    monkeypatch.setattr(runtime, 'recommend', fail(BundleError('bundle changed')))
+    response = _post(client)
+    assert response.status_code == 503
+    assert response.json()['error']['code'] == 'bundle_unavailable' and 'bundle changed' in response.json()['error']['message']
+    monkeypatch.setattr(runtime, 'recommend', fail(ValueError('boom')))
+    response = _post(client)
+    assert response.status_code == 500
+    error = response.json()['error']
+    assert error['code'] == 'internal_error' and error['message'].startswith('Lỗi nội bộ') and 'boom' not in error['message']
+
+
 def test_requests_never_call_network_or_train(client, monkeypatch):
     def refuse(*args, **kwargs):
         raise AssertionError('forbidden during a request')
@@ -138,8 +176,10 @@ def test_requests_never_call_network_or_train(client, monkeypatch):
     send = httpx.Client.send
     monkeypatch.setattr(httpx.Client, 'send', lambda self, *a, **k: send(self, *a, **k) if isinstance(self, TestClient) else refuse())
     monkeypatch.setattr(socket, 'create_connection', refuse)
-    monkeypatch.setattr('pers.models.bpr.train_bpr', refuse)
-    monkeypatch.setattr('pers.models.als.train_als', refuse)
+    for target in ('pers.models.bpr.train_bpr', 'pers.models.als.train_als', 'pers.demo.runtime.train_content',
+                   'pers.demo.runtime.train_hybrid', 'pers.demo.runtime.train_popularity',
+                   'implicit.cpu.bpr.BayesianPersonalizedRanking.fit', 'implicit.cpu.als.AlternatingLeastSquares.fit'):
+        monkeypatch.setattr(target, refuse)
     for model in MODELS:
         assert _post(client, model=model, handle='Hist_User').status_code == 200
         assert _post(client, model=model, handle='Cold_User').status_code == 200
@@ -171,6 +211,16 @@ def test_cli_rejects_archived_config(tmp_path):
     assert stopped.value.code == 2
 
 
+def test_cli_serve_demo_rejects_bad_static_and_port(tmp_path, monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, 'uvicorn', SimpleNamespace(run=lambda *a, **k: pytest.fail('must not serve')))
+    monkeypatch.setattr('pers.demo.api.create_app', lambda *a, **k: pytest.fail('must not build the app'))
+    for extra, text in ((['--static', str(tmp_path / 'missing')], '--static'), (['--port', '0'], '--port'),
+                        (['--port', '65536'], '--port'), (['--port', '-1'], '--port')):
+        with pytest.raises(SystemExit) as stopped:
+            main(['serve-demo', '--bundle', str(tmp_path), *extra])
+        assert stopped.value.code == 2 and text in capsys.readouterr().err
+
+
 def test_cli_serve_demo_binds_localhost(tmp_path, monkeypatch):
     calls, built = {}, {}
 
@@ -184,6 +234,7 @@ def test_cli_serve_demo_binds_localhost(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, 'uvicorn', SimpleNamespace(run=fake_run))
     monkeypatch.setattr('pers.demo.api.create_app', fake_create)
     static = tmp_path / 'dist'
+    static.mkdir()
     assert main(['serve-demo', '--bundle', str(tmp_path), '--static', str(static), '--port', '8123']) == 0
     assert calls['host'] == '127.0.0.1' and calls['port'] == 8123
     assert built == dict(bundle=tmp_path, static=static)

@@ -49,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Demo bundle manifest: {manifest}")
         return 0
     if args.command == "serve-demo":
+        if not 1 <= args.port <= 65535:
+            parser.error("--port must be between 1 and 65535")
+        if args.static is not None and not args.static.is_dir():
+            parser.error(f"--static is not a directory: {args.static}")
         import uvicorn
         from pers.demo.api import create_app
 

@@ -14,9 +14,10 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 from pers.core.contracts import MAX_RECOMMENDATIONS
 from pers.demo.bundle import BundleError, load_bundle
-from pers.demo.runtime import DemoResult, DemoRuntime, UnknownSample, _utc_text
+from pers.demo.runtime import DemoResult, DemoRuntime, UnknownSample, utc_text
 
 INVALID_PREFIX = 'Yêu cầu không hợp lệ'
+MALFORMED_BODY = f'{INVALID_PREFIX}: nội dung JSON không đúng định dạng.'
 Tag = Annotated[str, Field(min_length=1, max_length=64)]
 
 
@@ -55,27 +56,32 @@ def _payload(result: DemoResult) -> dict:
                   score_source=i.score_source, reasons=list(i.reasons), gap=i.gap, band_position=i.band_position)
              for i in result.items]
     return dict(result_mode=result.result_mode, context=result.context, model=result.model,
-                data_as_of=_utc_text(result.data_as_of), fallback_flags=list(result.fallback_flags),
+                data_as_of=utc_text(result.data_as_of), fallback_flags=list(result.fallback_flags),
                 candidates_after_filter=result.candidates_after_filter, proficiency_estimate=result.proficiency_estimate,
                 challenge_band=band, items=items)
 
 
 def create_app(bundle_dir: Path | None, static_dir: Path | None = None) -> FastAPI:
     app = FastAPI(title='PERS local demo', docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.runtime, app.state.bundle_error = None, None
+    app.state.runtime, app.state.bundle_error, info = None, None, None
     try:
         if bundle_dir is None:
             raise BundleError('chưa chỉ định bundle demo')
-        app.state.runtime = DemoRuntime.from_bundle(load_bundle(Path(bundle_dir)))
+        runtime = DemoRuntime.from_bundle(load_bundle(Path(bundle_dir)))
+        info = runtime.info()  # fixed for the bundle: computed once, so a failure makes the bundle unavailable
+        app.state.runtime = runtime
     except (BundleError, OSError, ValueError) as error:
         app.state.bundle_error = str(error)
 
-    def unavailable() -> JSONResponse:
-        return _error(503, 'bundle_unavailable', f'Bundle demo chưa sẵn sàng hoặc không tương thích: {app.state.bundle_error}')
+    def unavailable(reason: str | None = None) -> JSONResponse:
+        return _error(503, 'bundle_unavailable',
+                      f'Bundle demo chưa sẵn sàng hoặc không tương thích: {reason or app.state.bundle_error}')
 
     @app.exception_handler(RequestValidationError)
     async def _invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
         first = exc.errors()[0]
+        if first['type'] in ('json_invalid', 'model_attributes_type'):
+            return _error(422, 'invalid_request', MALFORMED_BODY)
         if first['type'] == 'value_error':
             detail = str(first['ctx']['error'])
         else:
@@ -84,29 +90,28 @@ def create_app(bundle_dir: Path | None, static_dir: Path | None = None) -> FastA
 
     @app.get('/api/demo')
     def demo_info():
-        if app.state.runtime is None:
-            return unavailable()
-        try:
-            return app.state.runtime.info()
-        except BundleError as error:
-            app.state.bundle_error = str(error)
-            return unavailable()
+        return unavailable() if app.state.runtime is None else info
 
     @app.post('/api/recommendations')
     def recommendations(body: RecommendationBody):
         runtime = app.state.runtime
         if runtime is None:
             return unavailable()
-        if body.handle is None and body.sample_id is None:
-            user_id = None
-        else:
-            try:
-                user_id = runtime.resolve(body.context, handle=body.handle, sample_id=body.sample_id)
-            except UnknownSample:
-                return _error(422, 'invalid_request', f'{INVALID_PREFIX}: sample_id')
-            if user_id is None:
-                return _payload(runtime.unavailable(body.context, body.model))
-        return _payload(runtime.recommend(body.context, body.model, user_id, body.k, body.filters()))
+        try:
+            if body.handle is None and body.sample_id is None:
+                user_id = None
+            else:
+                try:
+                    user_id = runtime.resolve(body.context, handle=body.handle, sample_id=body.sample_id)
+                except UnknownSample:
+                    return _error(422, 'invalid_request', f'{INVALID_PREFIX}: sample_id')
+                if user_id is None:
+                    return _payload(runtime.unavailable(body.context, body.model))
+            return _payload(runtime.recommend(body.context, body.model, user_id, body.k, body.filters()))
+        except BundleError as error:
+            return unavailable(str(error))
+        except Exception:  # keep the JSON error contract for anything unexpected
+            return _error(500, 'internal_error', 'Lỗi nội bộ khi tạo gợi ý. Vui lòng thử lại hoặc kiểm tra log backend.')
 
     if static_dir is not None:
         app.mount('/', StaticFiles(directory=static_dir, html=True), name='static')  # after /api so it never shadows it

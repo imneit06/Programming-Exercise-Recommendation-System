@@ -184,7 +184,7 @@ def _url(contest_id: int, index: str) -> str:
     return f'https://codeforces.com/gym/{contest_id}/problem/{index}'
 
 
-def _utc_text(moment: datetime) -> str:
+def utc_text(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
 
 
@@ -206,7 +206,7 @@ class DemoRuntime:
             ratings += [problem['rating'] for problem in eligible if problem['rating'] is not None]
             contexts.append(dict(
                 id=name, label=context.bundle.label, description=context.bundle.description,
-                data_as_of=_utc_text(context.view.cutoff),
+                data_as_of=utc_text(context.view.cutoff),
                 models=[dict(id=model, label=MODEL_INFO[model][0], description=MODEL_INFO[model][1]) for model in MODELS],
                 default_model=DEFAULT_MODEL,
                 samples=[dict(sample_id=s.sample_id, label=s.label, group=s.group) for s in context.bundle.samples]))
