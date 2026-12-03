@@ -1,0 +1,57 @@
+schema_version: '0.1'
+bundle_id: cf5000-demo-v1
+output_root: artifacts/demo
+handle_aliases:
+  path: data/processed/cf5000/normalized-v1/user_aliases.parquet
+  sha256: c153231be2a18320867080b7ee7087179d52d8aa7d6fa9774f4b476103356ac7
+contexts:
+  temporal:
+    label: Temporal
+    description: Model học trên lịch sử trước mốc dữ liệu; gợi ý bài chưa Accepted tại mốc đó.
+    scoring_view:
+      path: data/splits/cf5000/temporal/as-of-2025-07-01/manifest.json
+      sha256: 937681c2df8a63cd09a83607b3d2c097fed04f28b1f3135a0ab8ed990d5b0a65
+    cohort:
+      path: data/frozen/cf5000-historical-v2/cohort.json
+      sha256: 8ebbc5ffb008f049d9f58845953e4fa785ebebf343a9fef27e601281e1223e3b
+    factors:
+      bpr:
+        path: output/cf5000/temporal/test/cf5000-historical-v2-top50-v1/bpr-seed-0-factors.npz
+        sha256: 9bf3436509c133790188b2d7885422a602d63d04b2ef70fd18d86b0e644dd552
+      als:
+        path: output/cf5000/temporal/test/cf5000-historical-v2-top50-v1/als-seed-0-factors.npz
+        sha256: 27739b5846deed76e28ddedf12906dac25a13db5a0adac80b96cf397108d8729
+    profiles_config:
+      path: configs/experiments/cf1000/temporal/p08-baselines-v1/profiles.yaml
+      sha256: 8891f7b09042f4882eb51e0811af92250994d90d17277859cfa513058350c0ac
+    content_config:
+      path: configs/experiments/cf1000/temporal/p08-baselines-v1/content.yaml
+      sha256: b6096965454e6853341a209b6652786561ed96fccb46977874c57920ec333162
+    hybrid_config:
+      path: configs/experiments/cf5000/temporal/cf5000-historical-v2-six-methods-v1/hybrid.yaml
+      sha256: 2a1e1e70782a603edf2c931b64c84b55cf41940c27d417292f2378d5cfa05b8f
+  random_ac:
+    label: Random AC
+    description: Model học trên 85% bài Accepted chọn ngẫu nhiên; danh sách loại mọi bài đã Accepted.
+    benchmark:
+      path: data/benchmarks/random/cf5000-ac-pair-v1/manifest.json
+      sha256: c0d5fd80f5debbf4831cbb8e1918f71937942287f220e66a9b4f34a51850ed62
+    full_history_view:
+      path: data/splits/cf5000/temporal/as-of-2025-07-01/manifest.json
+      sha256: 937681c2df8a63cd09a83607b3d2c097fed04f28b1f3135a0ab8ed990d5b0a65
+    factors:
+      bpr:
+        path: output/cf5000/random-ac/test/cf5000-random-ac-v1-test/test/seed-0-factors.npz
+        sha256: 1096c3637e620a23e29f2158e620bc44adeb5d4c98c37642604dbb4ea09183b9
+      als:
+        path: output/cf5000/random-ac/test/cf5000-itemknn-als-random-v1-test/test/als-seed-0-factors.npz
+        sha256: f54f92f7c1e19b718e10fd54b0a6df18530b4f1bf33b2c67ea080d1c03e96c72
+    profiles_config:
+      path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/profiles.yaml
+      sha256: 3b980a6a519c8de3b15e54a962c3a5f098396dab974e72b0ad4a5aa39d93c7ce
+    content_config:
+      path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/content.yaml
+      sha256: abefc2b2205576d51eda91ae893155730867ffc3a53564d56c8392f7afd3f9f5
+    hybrid_config:
+      path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/hybrid.yaml
+      sha256: d8105dfdc5fc81a717cc658ce98ab5e9d09554b6563865eb384c152f5c1fb8d2

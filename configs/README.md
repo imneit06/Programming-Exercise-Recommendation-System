@@ -13,6 +13,7 @@ Chọn config theo **dataset, protocol và run**. Hai bộ đã freeze riêng, k
 | [protocols/](protocols/README.md) | Protocol theo phiên bản, freeze inputs, context Validation, khóa G3 và recipe Test |
 | [experiments/](experiments/README.md) | Recipe theo `dataset/temporal/` hoặc `dataset/random-ac/`; giữ nguyên tên recipe/version |
 | [templates/](templates/README.md) | Mẫu cấu hình; không phải cấu hình đã khóa hoặc được phép chạy ngay |
+| [demo/](demo/cf5000-demo-v1.yaml) | Config đóng gói bundle demo cục bộ (`package-demo`); ghim checksum nguồn, chưa chạy trên dữ liệu thật |
 | [archive/](archive/) | Lịch sử smoke/pilot; không chạy trực tiếp |
 
 `collection/` gọi nguồn để thu dữ liệu; `preparation/` xử lý dữ liệu đã có. Dữ liệu và kết quả thực tế nằm trong `data/`, `output/`, `artifacts/`.

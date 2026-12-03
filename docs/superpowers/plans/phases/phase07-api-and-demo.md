@@ -3,7 +3,7 @@
 [← PLAN tổng](../../../PLAN.md) · [Phase 6](phase06-test-and-analysis.md) · [Phase 8](phase08-report-and-handoff.md)
 
 - Phiên bản bộ kế hoạch: **0.12**; cập nhật 26/10/2026.
-- **Trạng thái:** P11 và P12 chưa bắt đầu. P08 đã bàn giao luồng xếp hạng và P10 đã có hồ sơ Test cho hai bộ Temporal v2. [Luồng xếp hạng P08](phase04-profiles-and-baselines.md#p08) · [Hồ sơ P10](phase06-test-and-analysis.md#p10)
+- **Trạng thái:** P11 đang làm: backend `src/pers/demo/`, config `configs/demo/cf5000-demo-v1.yaml` và kiểm thử fixture đã có; chưa có bundle thật, chưa đo hiệu năng. P12 chưa nghiệm thu (frontend đã có mã trong `frontend/`, chưa build/kiểm chứng offline). P08 đã bàn giao luồng xếp hạng và P10 đã có hồ sơ Test cho hai bộ Temporal v2. [Luồng xếp hạng P08](phase04-profiles-and-baselines.md#p08) · [Hồ sơ P10](phase06-test-and-analysis.md#p10)
 - **Cơ sở:** [PRD](../../../PRD.md), [Architecture](../../../ARCHITECTURE.md), [References](../../../REFERENCES.md). Đọc cùng [AGENTS.md](../../../../AGENTS.md).
 - **Quy ước:** đường dẫn code/config/artifact tính từ gốc repository; lệnh chưa hiện thực là mục tiêu triển khai, không phải bằng chứng đã chạy. Checkbox chỉ đổi khi có kiểm chứng.
 
@@ -31,17 +31,21 @@
 
 **Thời điểm/phụ thuộc:** Phase 7, chuẩn bị bằng fixture sau P08 khi hợp đồng ổn định; tích hợp/nghiệm thu tuần 5 với artifacts đã khóa và kiểm chứng từ P10.
 
-**Files:** `bundles.py`, `demo_api.py`, `tests/integration/test_demo_api.py`; subcommand `package-demo` và `serve-demo`.
+**Files:** `src/pers/demo/bundle.py`, `src/pers/demo/runtime.py`, `src/pers/demo/api.py`, `tests/integration/test_demo_bundle.py`, `tests/integration/test_demo_runtime.py`, `tests/integration/test_demo_api.py`, `configs/demo/cf5000-demo-v1.yaml`; subcommand `package-demo` và `serve-demo` trong `src/pers/cli.py`. Thiết kế: [spec demo](../../specs/2026-12-03-demo-design.md).
 
-**Giao diện:** `package_demo(bundle: ModelBundle, as_of: AsOfDataset, output_dir: Path) -> PreparedDemoBundle`; API giữ hai endpoint Architecture §4.1: `GET /api/demo`, `POST /api/recommendations`.
+**Giao diện:** `package_demo(config_path: Path) -> Path` (trả đường manifest của bundle dưới `artifacts/demo/<bundle_id>/`), `load_bundle(directory) -> DemoBundle`, `create_app(bundle_dir, static_dir) -> FastAPI`; API giữ hai endpoint Architecture §4.1: `GET /api/demo`, `POST /api/recommendations` (thêm `context`, `model`, `sample_id`, `proficiency_estimate`, `challenge_band`, `band_position`).
 
-- [ ] Đóng gói model, mappings, profiles/as-of history, catalog, evidence/fallback policy và handle mẫu đủ/ít lịch sử/thiếu embedding. Không đóng gói labels Test cho backend demo; nếu tạo bundle mới hơn để trình bày thì tách ID, không thay kết quả nghiên cứu đã khóa.
-- [ ] Viết/chạy `test_incompatible_bundle_is_rejected`, `test_api_and_offline_ranking_match` và `test_requests_never_call_codeforces_or_train`: checksums/mappings lệch không nạp; cùng request/input cho cùng danh sách; không crawl/retrain/live sync trong request.
-- [ ] Hiện thực FastAPI adapter read-only gọi shared recommendation, request k trong 1–10, tags/rating filters; invalid request 422, bundle chưa sẵn sàng/không tương thích 503. Endpoint không nhận đường dẫn file/cutoff tùy ý.
-- [ ] Viết/chạy `test_unknown_handle_returns_offline_domain_state` và `test_generic_fallback_never_claims_accepted_filtering`: handle ngoài dataset trả unavailable hoặc generic đúng mode, không 404 để nói không tồn tại, không giả lập năng lực/lịch sử.
-- [ ] Kiểm chứng bằng `python -m pytest tests/integration/test_demo_api.py -q`, `python -m pers.cli package-demo --config configs/templates/experiments.yaml` và `python -m pers.cli serve-demo --bundle artifacts/demo/prepared`; manifest chỉ được công bố khi bundle hợp lệ.
+- [ ] Đóng gói model, mappings, profiles/as-of history, catalog, evidence/fallback policy và mẫu ẩn danh đủ/ít lịch sử/thiếu embedding. Không đóng gói labels Test cho backend demo; nếu tạo bundle mới hơn để trình bày thì tách ID, không thay kết quả nghiên cứu đã khóa. Mã và kiểm thử fixture đã có; config thật `configs/demo/cf5000-demo-v1.yaml` đã ghim checksum; **chưa tạo bundle thật** (chờ người dùng chạy `package-demo`).
+- [x] Viết/chạy kiểm thử bundle lệch không nạp (`test_tampered_bundle_is_rejected`, `test_unexpected_file_is_rejected`, `test_incomplete_bundle_is_rejected`, `test_incompatible_bundle_is_503`), `test_api_and_offline_ranking_match` và `test_requests_never_call_network_or_train`: checksums/mappings lệch không nạp; cùng request/input cho cùng danh sách; không crawl/retrain/live sync trong request. Bằng chứng: pytest trên fixture tổng hợp, xem mục Bằng chứng bên dưới.
+- [x] Hiện thực FastAPI adapter read-only gọi shared recommendation, request k trong 1–10, tags/rating filters; invalid request 422, bundle chưa sẵn sàng/không tương thích 503. Endpoint không nhận đường dẫn file/cutoff tùy ý. Bằng chứng: `test_invalid_requests_are_422`, `test_incompatible_bundle_is_503`, `test_static_mount_does_not_shadow_api` (fixture).
+- [x] Viết/chạy `test_unknown_handle_returns_offline_domain_state` (API) và `test_generic_list_has_no_band_and_no_accepted_claim` (runtime): handle ngoài dataset trả unavailable hoặc generic đúng mode, không 404 để nói không tồn tại, không giả lập năng lực/lịch sử. Bằng chứng: fixture.
+- [ ] Kiểm chứng bằng `python -m pytest tests/integration/test_demo_api.py -q` (đã pass trên fixture), `python -m pers.cli package-demo --config configs/demo/cf5000-demo-v1.yaml` và `python -m pers.cli serve-demo --bundle artifacts/demo/cf5000-demo-v1`; manifest chỉ được công bố khi bundle hợp lệ. Hai lệnh sau là lệnh nặng trên dữ liệu thật, **chờ người dùng chạy**.
 
 **Đầu ra:** bundle có thể mang sang demo và hai endpoint hoạt động cục bộ; chưa nghiệm thu giao diện cho đến P12.
+
+**Bằng chứng (fixture, chưa có dữ liệu thật):** `python -m pytest tests/integration/test_demo_bundle.py tests/integration/test_demo_runtime.py tests/integration/test_demo_api.py tests/integration/test_environment_cli.py -q` → 62 passed (ngày 03/12/2026). Checksum 14 tham chiếu trong `configs/demo/cf5000-demo-v1.yaml` được tính lại bằng `sha256sum`, bốn file factor `.npz` khớp digest ghi trong manifest ba run nguồn.
+
+**Còn chờ người dùng chạy (lệnh nặng, chưa chạy):** `uv lock` rồi `uv sync --locked --no-managed-python` (thêm uvicorn); `package-demo` với config trên; `npm --prefix frontend run build`; `serve-demo` kèm đo thời gian khởi động, RAM và thời gian phản hồi. Số đo, bundle ID thực tế và quyết định nếu phản hồi quá chậm (spec §7) sẽ ghi tại đây sau khi có kết quả.
 
 <a id="p12"></a>
 
@@ -49,7 +53,7 @@
 
 **Thời điểm/phụ thuộc:** Phase 7, có thể chuẩn bị giao diện bằng fixture sau hợp đồng P11; build/tích hợp/nghiệm thu tuần 5. Không đưa live synchronization vào gói này.
 
-**Files:** nhóm `frontend/` ở mục 4, static serving trong `demo_api.py`, cập nhật `tests/integration/test_demo_api.py`.
+**Files:** nhóm `frontend/` ở mục 4, static serving trong `src/pers/demo/api.py`, cập nhật `tests/integration/test_demo_api.py`.
 
 **Giao diện:** `frontend/src/types.ts` đối chiếu JSON API; `api.ts` chỉ gọi `/api/demo` và `/api/recommendations`. Backend phục vụ Vite build cùng origin, route API đăng ký trước static mount; Vite dev proxy chỉ dùng khi phát triển.
 
@@ -72,7 +76,7 @@
 
 | Đường dẫn dự kiến | Trách nhiệm | Gói sở hữu |
 | --- | --- | --- |
-| `src/pers/bundles.py`, `src/pers/demo_api.py`, `tests/integration/test_demo_api.py` | Đóng gói/kiểm tra bundle, JSON adapter và phục vụ frontend build | P11 |
+| `src/pers/demo/bundle.py`, `src/pers/demo/runtime.py`, `src/pers/demo/api.py`, `tests/integration/test_demo_{bundle,runtime,api}.py`, `configs/demo/cf5000-demo-v1.yaml` | Đóng gói/kiểm tra bundle, runtime xếp hạng dùng chung, JSON adapter và phục vụ frontend build | P11 |
 | `frontend/package.json`, `frontend/index.html`, `frontend/vite.config.ts`, `frontend/tsconfig.json` | Cấu hình React + Vite/TypeScript và proxy phát triển | P12 |
 | `frontend/src/main.tsx`, `frontend/src/App.tsx`, `frontend/src/api.ts`, `frontend/src/types.ts`, `frontend/src/styles.css` | Form/request state, JSON contract, danh sách/lỗi/fallback | P12 |
 

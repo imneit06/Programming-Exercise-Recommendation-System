@@ -199,10 +199,10 @@ Các hợp đồng domain ở trên được giữ nội bộ Python; FastAPI á
 
 | Endpoint | Input | Output/hành vi |
 | --- | --- | --- |
-| `GET /api/demo` | Không nhận đường dẫn file hoặc cutoff tùy ý | Bundle/model/snapshot IDs, cutoff, timestamp, handle mẫu và lựa chọn tags/rating có thể hiển thị. Trả lỗi dịch vụ nếu bundle chưa sẵn sàng; không trả raw submissions hoặc nhãn đánh giá |
-| `POST /api/recommendations` | Handle, `k` từ 1 đến 10, topic/rating filters | `RecommendationResult` ở dạng JSON: result mode, tối đa `k` items với dữ liệu hiển thị/lý do, cutoff/model timestamps và fallback flags. Handle ngoài dataset đi theo policy `unavailable_offline`/`generic_fallback`, không gọi API Codeforces |
+| `GET /api/demo` | Không nhận đường dẫn file hoặc cutoff tùy ý | Bundle ID, danh sách bối cảnh (`context`: `temporal`, `random_ac`; mốc dữ liệu, model khả dụng, `default_model`), mẫu ẩn danh theo bối cảnh (`sample_id`, nhãn, nhóm lịch sử) và lựa chọn tags/rating có thể hiển thị. Trả lỗi dịch vụ nếu bundle chưa sẵn sàng; không trả raw submissions, nhãn đánh giá hoặc handle thật của user mẫu |
+| `POST /api/recommendations` | `context`, `model` (`hybrid`, `als`, `bpr`), `handle` hoặc `sample_id` (không gửi cả hai; không gửi cả hai thì xin danh sách chung), `k` từ 1 đến 10, topic/rating filters | `RecommendationResult` ở dạng JSON: result mode, tối đa `k` items với dữ liệu hiển thị/lý do và `band_position` (`below`, `within`, `above` hoặc `null`), cutoff/model timestamps, fallback flags, `proficiency_estimate` và `challenge_band` (`{low, high}` là biên của gap = rating − năng lực) của user hoặc `null`. Handle ngoài dataset đi theo policy `unavailable_offline`/`generic_fallback`, không gọi API Codeforces |
 
-Backend quyết định bundle/context đang phục vụ, validate kiểu dữ liệu và khoảng giá trị; frontend không được tự truyền file path/cutoff để truy cập snapshot hoặc nhãn khác. Sai request trả HTTP 422; thiếu/bundle không tương thích trả 503 và thông báo có cấu trúc. Handle ngoài dataset là trạng thái domain của response hợp lệ, không dùng HTTP 404 để khẳng định tài khoản Codeforces không tồn tại.
+Backend nạp một bundle và phục vụ cả hai bối cảnh; client chỉ chọn `context`/`model` trong tập đã công bố. Chi tiết hợp đồng và lý do thiết kế: [thiết kế demo](superpowers/specs/2026-12-03-demo-design.md) §5.3. Backend validate kiểu dữ liệu và khoảng giá trị; frontend không được tự truyền file path/cutoff để truy cập snapshot hoặc nhãn khác. Sai request trả HTTP 422; thiếu/bundle không tương thích trả 503 và thông báo có cấu trúc. Handle ngoài dataset là trạng thái domain của response hợp lệ, không dùng HTTP 404 để khẳng định tài khoản Codeforces không tồn tại.
 
 React dùng cùng schema trường với API, chỉ hiển thị kết quả của request mới nhất để tránh bộ lọc hiện tại bị ghi đè bởi response cũ. API và offline evaluator gọi cùng `recommendation`/candidate policy; không triển khai lại BPR/Hybrid trên frontend. Hai endpoint này đủ cho MVP, chưa thêm route train, upload dataset hoặc live sync.
 
@@ -698,9 +698,9 @@ Difficulty score và Challenge-Band Ratio cùng dựa trên proxy nên không ph
 
 ### 13.1. MVP bắt buộc: demo bằng bundle chuẩn bị trước
 
-1. Khi backend khởi động, nạp PreparedDemoBundle đã kiểm tra schema, mappings, model và policy; có sẵn handle đại diện cho đủ/ít lịch sử và fallback. Frontend React nhận metadata hiển thị qua `GET /api/demo`.
-2. Người dùng nhập/chọn handle và bộ lọc trên React; gửi `POST /api/recommendations`. Backend kiểm tra định dạng và tra dataset cục bộ; handle ngoài dataset đi theo mục 13.2.
-3. Backend áp bộ lọc trên snapshot, gọi shared candidate/ranking service và trả tối đa 10 bài ở dạng JSON. Không gọi Codeforces, cập nhật dataset hoặc huấn luyện lại trong request.
+1. Khi backend khởi động, nạp PreparedDemoBundle đã kiểm tra schema, mappings, model và policy; có sẵn mẫu ẩn danh (`sample_id`) đại diện cho đủ/ít lịch sử và fallback, theo từng `context`. Frontend React nhận metadata hiển thị qua `GET /api/demo`. Thiết kế bundle: [thiết kế demo](superpowers/specs/2026-12-03-demo-design.md) §5.2.
+2. Người dùng chọn `context`, `model`, nhập handle hoặc chọn mẫu (`sample_id`) và đặt bộ lọc trên React; gửi `POST /api/recommendations`. Không có handle lẫn `sample_id` thì backend trả danh sách chung (`generic_fallback`), không tuyên bố đã lọc bài Accepted. Backend kiểm tra định dạng và tra dataset cục bộ; handle ngoài dataset đi theo mục 13.2.
+3. Backend áp bộ lọc trên snapshot, gọi shared candidate/ranking service và trả tối đa 10 bài ở dạng JSON, kèm `proficiency_estimate`, `challenge_band` và `band_position` từng bài để UI đánh dấu độ khó so với vùng thử thách. Không gọi Codeforces, cập nhật dataset hoặc huấn luyện lại trong request.
 4. React hiển thị loading, empty/error hoặc kết quả: tên, tags, rating/trạng thái thiếu, link Codeforces, lý do, thời điểm dữ liệu/model và fallback cần thiết.
 
 Các gợi ý chỉ phản ánh lịch sử tại cutoff của bundle; UI không gọi chúng là trạng thái hiện tại của tài khoản. Demo đã build hoạt động khi không có Internet nhưng cần backend/API cục bộ đang chạy; link bài mở Codeforces khi có Internet. Assets, fonts và thư viện frontend phải được chuẩn bị cục bộ, không dựa vào CDN để hoàn thành luồng demo.
