@@ -6,6 +6,12 @@
 
 Ưu tiên hiện tại là pipeline offline, thực nghiệm và khả năng tái lập. Proficiency và độ phù hợp về độ khó là các proxy; kết quả offline không chứng minh xác suất giải đúng đã hiệu chuẩn hoặc tiến bộ học tập thực tế.
 
+## Mở demo trên Windows
+
+Nhấp đúp vào [demo.cmd](demo.cmd) ở thư mục gốc của repo. Launcher mở [demo trên máy này](http://127.0.0.1:8000/) khi máy chủ đã sẵn sàng. Nếu demo đang chạy, launcher mở lại trang. Để dừng demo, nhấn `Ctrl+C` trong cửa sổ đã khởi động máy chủ.
+
+Lần đầu, launcher tự chuẩn bị phần còn thiếu. Nếu chưa có môi trường Python hoặc bản build giao diện, cần `uv` với Python theo `.python-version` hoặc Node.js từ 22.12 có npm tương ứng. Cài dependency có thể cần Internet. Nếu chưa có bundle `cf5000-demo-v1`, launcher đóng gói từ các file dữ liệu và model cục bộ được ghim trong [cấu hình demo](configs/demo/cf5000-demo-v1.yaml). Khi môi trường, bundle và bản build đã sẵn sàng, các lần mở sau chạy được offline.
+
 ## Trạng thái hiện tại
 
 Cập nhật **22/11/2026**. P07–P08 đã hoàn tất; đang thực hiện P09. G3 chưa hoàn tất, **Test temporal chưa mở**.
@@ -17,7 +23,7 @@ Cập nhật **22/11/2026**. P07–P08 đã hoàn tất; đang thực hiện P09
 | Bốn phương pháp, full metrics — 1.000 user | Đã train/score mới và đánh giá Solved/Attempted ngày 21/11 | Cấu hình đại diện Validation, chưa phải lựa chọn cuối trên Test |
 | Random A — 1.000 user | Đã chạy Validation và random Test, bốn phương pháp, model seeds 0/1/2 | Thí nghiệm bổ trợ với nhãn AC Contest + Practice; không thay temporal |
 | Random A — 5.000 user | Đã chạy bốn phương pháp trên Validation, 4.856user/155.843nhãn; BPR Recall@10=16,95%, NDCG@10=0,2496 | Random Test chưa đánh giá; không thay G3 hoặc mở Test temporal |
-| API và demo | Thiết kế FastAPI + React/Vite, dùng bundle offline | Chưa có demo hoàn chỉnh để khởi chạy |
+| API và demo | FastAPI + React/Vite và bundle offline đã chạy từ 03/12/2026 | Biên bản diễn tập offline cho G4 |
 
 Hai dataset có freeze/config riêng; phê duyệt bộ 5.000 không ghi đè bộ 1.000. Tiến độ, quyết định và bằng chứng chi tiết nằm trong [PLAN](docs/PLAN.md) và [Phase 5](docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md).
 
@@ -62,7 +68,7 @@ uv sync --locked --no-managed-python
 .\.venv\Scripts\python.exe -m pers.cli --help
 ```
 
-`uv sync` có thể cần Internet. Tests dùng fixture tổng hợp, không cần dữ liệu nghiên cứu hoặc crawl Codeforces. Không có lệnh chạy demo hoàn chỉnh ở thời điểm cập nhật.
+`uv sync` có thể cần Internet. Tests dùng fixture tổng hợp, không cần dữ liệu nghiên cứu hoặc crawl Codeforces.
 
 Nếu đã nhận đúng dữ liệu và bằng chứng được ghim, kiểm tra đầu vào Validation bằng một trong hai config tương ứng:
 
