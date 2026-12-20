@@ -4,6 +4,18 @@
     {
       "source": "data/external/cf1000-handoff-v1",
       "target": "data/raw/cf1000-handoff-v1"
+    },
+    {
+      "source": "data/processed/p06-external1000-normalized-v1",
+      "target": "data/processed/cf1000/normalized-v1"
+    },
+    {
+      "source": "data/splits/p09-cf1000-february-asof-v1",
+      "target": "data/splits/cf1000/temporal/as-of-2025-02-01"
+    },
+    {
+      "source": "data/splits/p06-g2-test-cutoff-asof-v1",
+      "target": "data/splits/cf1000/temporal/as-of-2025-07-01"
     }
   ]
 }
