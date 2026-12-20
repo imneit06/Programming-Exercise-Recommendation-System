@@ -16,6 +16,14 @@
     {
       "source": "data/splits/p06-g2-test-cutoff-asof-v1",
       "target": "data/splits/cf1000/temporal/as-of-2025-07-01"
+    },
+    {
+      "source": "data/processed/p06-cf5000-merged-v1",
+      "target": "data/processed/cf5000/normalized-v1"
+    },
+    {
+      "source": "data/processed/cf5000-historical-v2-train-asof",
+      "target": "data/splits/cf5000/temporal/as-of-2024-12-01"
     }
   ]
 }
