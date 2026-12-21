@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { BAND_LABEL, formatSigned, REASON_LABEL, sourceLabel } from '../labels';
 import type { RecommendedProblem } from '../types';
 import { ExternalLinkIcon } from './Icons';
+import { ScoreBreakdown } from './ScoreBreakdown';
 
 interface Props {
   rank: number;
@@ -9,6 +11,8 @@ interface Props {
 
 export function ProblemItem({ rank, problem }: Props) {
   const band = problem.band_position;
+  const [open, setOpen] = useState(false);
+  const panelId = `breakdown-${rank}`;
   return (
     <li className="problem">
       <span className="problem__rank" aria-hidden="true">{rank}</span>
@@ -40,6 +44,14 @@ export function ProblemItem({ rank, problem }: Props) {
           </p>
         )}
         <p className="problem__source">Nguồn điểm: {sourceLabel(problem.score_source)}</p>
+        {problem.breakdown && (
+          <>
+            <button type="button" className="breakdown-toggle" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)}>
+              <span aria-hidden="true">{open ? '▾' : '▸'}</span> {open ? 'Ẩn điểm thành phần' : 'Xem điểm thành phần'}
+            </button>
+            {open && <ScoreBreakdown breakdown={problem.breakdown} id={panelId} />}
+          </>
+        )}
       </div>
     </li>
   );

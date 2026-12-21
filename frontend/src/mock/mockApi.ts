@@ -5,7 +5,7 @@
 // ALS answers ~1.2 s slower than the others so that switching ALS -> Hybrid exercises the stale-response guard.
 import type {
   BandPosition, ContextId, DemoInfo, ModelId, ReasonCode, RecommendationRequest, RecommendationResponse,
-  RecommendedProblem,
+  RecommendedProblem, ScoreBreakdown, ScoreComponent, UserProfile,
 } from '../types';
 
 const TAGS = ['implementation', 'math', 'greedy', 'dp', 'data structures', 'brute force', 'constructive algorithms',
@@ -33,6 +33,34 @@ const USERS: Record<string, MockUser> = {
   C: { proficiency: null, favorite: ['math'], flags: ['missing_user_factor', 'no_proficiency'], factor: false },
   demo_user: { proficiency: 1500, favorite: ['greedy', 'math'], flags: [], factor: true },
 };
+
+const ESTIMATOR = { quantile: 0.9, window: 'all', min_evidence: 5, tag_min_evidence: 2, skill_smoothing_strength: 5 };
+
+function mockProfile(user: MockUser): UserProfile {
+  if (user.proficiency === null) {
+    return {
+      global_proficiency: null, counts: { accepted: 2, attempted: 4, attempted_not_accepted: 2, accepted_rated: 1, accepted_unrated: 1 },
+      skills: [], skill_tags: { sufficient: 0, insufficient: 0 },
+      topic_preferences: [{ tag: 'math', share: 0.6 }, { tag: 'implementation', share: 0.4 }], topic_other_share: 0,
+      rating_distribution: { bucket_size: 100, buckets: [{ rating: 800, count: 1 }] }, estimator: ESTIMATOR, flags: ['no_global_proficiency'],
+    };
+  }
+  const base = user.proficiency;
+  const tags = [...user.favorite, ...TAGS.filter((t) => !user.favorite.includes(t))].slice(0, 9);
+  const skills = tags.map((tag, i) => ({
+    tag, value: Math.round(base + 250 - i * 90), evidence: Math.round((9 - i) * 0.9 * 100) / 100, sufficient: i < 6,
+  }));
+  const interest = [0.24, 0.18, 0.14, 0.11, 0.08, 0.06];
+  const buckets = Array.from({ length: 11 }, (_, i) => ({ rating: 800 + i * 100, count: Math.max(0, Math.round(18 - Math.abs(i - 3) * 4 - (base < 1500 ? i : 0))) }));
+  const accepted = buckets.reduce((sum, b) => sum + b.count, 0) + 3;
+  return {
+    global_proficiency: base,
+    counts: { accepted, attempted: accepted + 14, attempted_not_accepted: 14, accepted_rated: accepted - 3, accepted_unrated: 3 },
+    skills, skill_tags: { sufficient: 6, insufficient: 6 },
+    topic_preferences: interest.map((share, i) => ({ tag: tags[i], share })), topic_other_share: Math.round((1 - interest.reduce((a, b) => a + b, 0)) * 10000) / 10000,
+    rating_distribution: { bucket_size: 100, buckets }, estimator: ESTIMATOR, flags: [],
+  };
+}
 
 const SAMPLES: Record<ContextId, Record<string, string>> = {
   temporal: { 'tmp-a': 'A', 'tmp-b': 'B', 'tmp-c': 'C' },
@@ -105,6 +133,35 @@ function position(gap: number | null, band: { low: number; high: number }): Band
   return gap < band.low ? 'below' : gap > band.high ? 'above' : 'within';
 }
 
+const MOCK_WEIGHTS = [0.4, 0.3, 0.3];
+
+// Fixture breakdown: same shape as the backend's, but the numbers are invented, not model output.
+function mockBreakdown(key: string, model: ModelId | 'content', p: Problem, user: MockUser, gap: number | null,
+  band: { low: number; high: number }): ScoreBreakdown {
+  if (model === 'als' || model === 'bpr') {
+    const raw = Math.round((hash(`${key}|${model}|${p.problem_id}`) * 4 - 1) * 1000) / 1000;
+    return { model: 'cf', score: raw, components: [{ id: 'cf', value: raw, weight: null, applied_weight: null, contribution: null, transform: null, raw_score: raw, cold_item: false }] };
+  }
+  const matched = p.tags.filter((t) => user.favorite.includes(t)).map((tag) => ({ tag, share: 0.15 }));
+  const topics = user.favorite.length === 0 ? null : matched.length ? 0.4 + 0.1 * matched.length : 0;
+  const distance = gap === null ? null : Math.max(band.low - gap, gap - band.high, 0);
+  const difficulty = distance === null ? null : Math.exp(-distance / 100);
+  const cf = model === 'hybrid' ? Math.round(hash(`${key}|cf|${p.problem_id}`) * 100) / 100 : null;
+  const values = model === 'hybrid' ? [cf, topics, difficulty] : [null, topics, difficulty];
+  const weights = model === 'hybrid' ? MOCK_WEIGHTS : [0, 0.5, 0.5];
+  const total = values.reduce<number>((sum, v, i) => (v === null ? sum : sum + weights[i]), 0);
+  const ids = ['cf', 'topics', 'difficulty'] as const;
+  const components: ScoreComponent[] = ids.map((id, i) => {
+    const value = values[i];
+    const applied = value === null || total === 0 ? 0 : weights[i] / total;
+    const base = { id, value, weight: weights[i], applied_weight: applied, contribution: value === null ? null : applied * value };
+    if (id === 'cf') return { ...base, transform: 'percentile' as const, raw_score: null, cold_item: false };
+    if (id === 'topics') return { ...base, matched };
+    return { ...base, gap, band_low: band.low, band_high: band.high, tau: 100, distance };
+  }).filter((c) => model === 'hybrid' || c.id !== 'cf');
+  return { model: model === 'hybrid' ? 'hybrid' : 'content', score: components.reduce((sum, c) => sum + (c.contribution ?? 0), 0), components };
+}
+
 function respond(req: RecommendationRequest): Response {
   if (!(req.context in SAMPLES) || !MODELS.some((m) => m.id === req.model)) return error(422, 'context hoặc model không hợp lệ.');
   if (!Number.isInteger(req.k) || req.k < 1 || req.k > 10) return error(422, 'k phải nằm trong 1–10.');
@@ -119,14 +176,14 @@ function respond(req: RecommendationRequest): Response {
   if (req.sample_id && !key) return error(422, 'sample_id không thuộc tab này.');
   if (!req.sample_id && !req.handle) {
     const items = [...filtered].sort((a, b) => hash(a.problem_id) - hash(b.problem_id)).slice(0, req.k)
-      .map((p): RecommendedProblem => ({ ...p, score_source: 'popularity', reasons: [], gap: null, band_position: null }));
+      .map((p): RecommendedProblem => ({ ...p, score_source: 'popularity', reasons: [], gap: null, band_position: null, breakdown: null }));
     return json({ ...base, result_mode: 'generic_fallback', fallback_flags: [], candidates_after_filter: filtered.length,
-      proficiency_estimate: null, challenge_band: null, items } satisfies RecommendationResponse);
+      proficiency_estimate: null, challenge_band: null, items, profile: null } satisfies RecommendationResponse);
   }
   const user = key ? USERS[key] : undefined;
   if (!user) {
     return json({ ...base, result_mode: 'unavailable_offline', fallback_flags: [], candidates_after_filter: 0,
-      proficiency_estimate: null, challenge_band: null, items: [] } satisfies RecommendationResponse);
+      proficiency_estimate: null, challenge_band: null, items: [], profile: null } satisfies RecommendationResponse);
   }
   const unsolved = filtered.filter((p) => hash(`${key}|${req.context}|${p.problem_id}`) > 0.25);
   const model: ModelId | 'content' = user.factor ? req.model : 'content';
@@ -139,13 +196,15 @@ function respond(req: RecommendationRequest): Response {
     const reasons: ReasonCode[] = model === 'content' ? ['topics'] : ['cf'];
     if (model === 'hybrid' && p.tags.some((t) => user.favorite.includes(t))) reasons.push('topics');
     if (model === 'hybrid' && pos === 'within') reasons.push('difficulty');
-    return { problem: { ...p, score_source: user.factor ? model : 'user_fallback_content', reasons, gap, band_position: pos } satisfies RecommendedProblem, score };
+    return { problem: { ...p, score_source: user.factor ? model : 'user_fallback_content', reasons, gap, band_position: pos,
+      breakdown: mockBreakdown(key ?? '', model, p, user, gap, band) } satisfies RecommendedProblem, score };
   });
   scored.sort((a, b) => b.score - a.score || a.problem.problem_id.localeCompare(b.problem.problem_id));
   return json({
     ...base, result_mode: user.factor ? 'personalized' : 'fallback', fallback_flags: user.flags,
     candidates_after_filter: unsolved.length, proficiency_estimate: user.proficiency,
     challenge_band: user.proficiency === null ? null : band, items: scored.slice(0, req.k).map((s) => s.problem),
+    profile: mockProfile(user),
   } satisfies RecommendationResponse);
 }
 

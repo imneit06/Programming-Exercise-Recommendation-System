@@ -20,8 +20,10 @@ from pers.demo.bundle import MODELS, BundleError, package_demo
 from pers.demo.runtime import DemoRuntime
 
 RESPONSE_KEYS = {'result_mode', 'context', 'model', 'data_as_of', 'fallback_flags', 'candidates_after_filter',
-                 'proficiency_estimate', 'challenge_band', 'items'}
-ITEM_KEYS = {'problem_id', 'name', 'tags', 'rating', 'url', 'score_source', 'reasons', 'gap', 'band_position'}
+                 'proficiency_estimate', 'challenge_band', 'items', 'profile'}
+PROFILE_KEYS = {'global_proficiency', 'counts', 'skills', 'skill_tags', 'topic_preferences', 'topic_other_share',
+                'rating_distribution', 'estimator', 'flags'}
+ITEM_KEYS = {'problem_id', 'name', 'tags', 'rating', 'url', 'score_source', 'reasons', 'gap', 'band_position', 'breakdown'}
 
 
 @pytest.fixture
@@ -90,6 +92,18 @@ def test_response_matches_frontend_contract(client):
     generic = _post(client).json()
     assert generic['result_mode'] == 'generic_fallback' and generic['challenge_band'] is None
     assert all(i['gap'] is None and i['band_position'] is None for i in generic['items'])
+
+
+def test_profile_is_whitelisted_and_only_for_known_users(client):
+    result = _post(client, handle='Hist_User').json()
+    profile = result['profile']
+    assert set(profile) == PROFILE_KEYS
+    assert profile['global_proficiency'] == result['proficiency_estimate']
+    assert 'u_hist' not in json.dumps(profile) and 'hist_user' not in json.dumps(profile).lower()
+    counts = profile['counts']
+    assert counts['attempted'] - counts['accepted'] == counts['attempted_not_accepted'] >= 0
+    assert _post(client).json()['profile'] is None
+    assert _post(client, handle='nobody_here').json()['profile'] is None
 
 
 def test_invalid_requests_are_422(client):

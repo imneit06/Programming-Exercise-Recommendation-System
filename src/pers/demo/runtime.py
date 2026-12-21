@@ -21,8 +21,8 @@ from pers.evaluation.metrics import _load_band
 from pers.models.als import AlsScorer
 from pers.models.base import ModelBundle
 from pers.models.bpr import BprScorer
-from pers.models.content import train_content
-from pers.models.hybrid import train_hybrid
+from pers.models.content import _topic_score, train_content
+from pers.models.hybrid import cf_components, content_components, fuse, normalize_cf, train_hybrid
 from pers.models.popularity import train_popularity
 from pers.profiles import build_profiles, effective_proficiency
 from pers.recommendation.candidates import _build_candidates, _candidate_catalog, _read_view
@@ -38,8 +38,13 @@ CONTENT_PARTS = {'content': ('topics', 'difficulty'), 'content_topic_only': ('to
                  'content_difficulty_only': ('difficulty',)}
 FALLBACK_PREFIXES = ('user_fallback_', 'user_fallback:')  # BPR, ALS
 HYBRID_BITS = (('cf', 1), ('topics', 2), ('difficulty', 4))
+COMPONENTS = tuple(name for name, _ in HYBRID_BITS)
+SCORE_TOLERANCE = 1e-9
 COLD_ITEM_BIT = 16
 PROBLEM_FILES = ('events', 'problems', 'contests')
+RATING_BUCKET = 100
+PROFILE_SKILLS_SUFFICIENT, PROFILE_SKILLS_INSUFFICIENT, PROFILE_TOPICS = 12, 6, 10
+ESTIMATOR_KEYS = ('quantile', 'window', 'min_evidence', 'tag_min_evidence', 'skill_smoothing_strength')
 
 
 class UnknownSample(ValueError):
@@ -57,6 +62,7 @@ class DemoItem:
     reasons: tuple[str, ...]
     gap: float | None
     band_position: str | None
+    breakdown: dict | None = None  # per-component score of this item; None for the generic list
 
 
 @dataclass(frozen=True)
@@ -70,6 +76,7 @@ class DemoResult:
     proficiency_estimate: int | None
     challenge_band: tuple[float, float] | None
     items: tuple[DemoItem, ...]
+    profile: dict | None = None  # display-only summary of the user's cutoff profile; None without a known user
 
 
 @dataclass(frozen=True)
@@ -86,6 +93,7 @@ class _Context:
     history: Mapping[str, list]
     users: frozenset[str]
     samples: Mapping
+    accepted_ratings: Mapping[str, tuple[Mapping[int, int], int]]  # user -> ({rating bucket: AC problems}, AC problems without rating)
 
 
 def band_position(rating: int | None, proficiency: float | None, low: float, high: float) -> str | None:
@@ -123,6 +131,30 @@ def _history(path: Path) -> dict:
     return history
 
 
+def _accepted_ratings(view: AsOfDataset, users, catalog: Mapping) -> dict:
+    """Per user, the rating histogram of problems with an Accepted event.
+
+    Same filter as `build_profiles` (train-eligible, non-SKIPPED events of the scoring view), so the total matches
+    the profile's `accepted_problems` and, in Random AC, held-out pairs stay hidden. Read-only, no new scoring.
+    """
+    found = {}
+    with duckdb.connect() as db:
+        db.execute('SET threads=1')
+        rows = db.execute(
+            "SELECT user_id, problem_id FROM read_parquet(?) WHERE train_activity_eligible AND verdict IS DISTINCT FROM 'SKIPPED' "
+            "AND user_id IN (SELECT unnest(?::VARCHAR[])) GROUP BY user_id, problem_id HAVING bool_or(verdict = 'OK')",
+            [str(view.views['events']), list(users)]).fetchall()
+    for user, problem in rows:
+        buckets, unrated = found.setdefault(user, ({}, 0))
+        rating = (catalog.get(problem) or {}).get('rating')
+        if rating is None:
+            found[user] = (buckets, unrated + 1)
+        else:
+            start = rating // RATING_BUCKET * RATING_BUCKET
+            buckets[start] = buckets.get(start, 0) + 1
+    return found
+
+
 def _partition(context: ContextBundle, view: AsOfDataset, tables: Mapping, catalog: Mapping):
     if context.catalog_ids is None:
         return _candidate_catalog(view, tables)
@@ -154,7 +186,19 @@ def _build_context(context: ContextBundle) -> _Context:
                     MappingProxyType(dict(bpr=bpr_factors[2], hybrid=bpr_factors[2], als=als_factors[2])), popularity,
                     _load_band(context.profiles_config), MappingProxyType(catalog), partition,
                     MappingProxyType(_history(context.history)), frozenset(context.users),
-                    MappingProxyType({s.sample_id: s for s in context.samples}))
+                    MappingProxyType({s.sample_id: s for s in context.samples}),
+                    MappingProxyType(_accepted_ratings(view, context.users, catalog)))
+
+
+def _number(value) -> float | None:
+    """JSON-safe number: NaN/None become None, never 0."""
+    return None if value is None or not np.isfinite(value) else float(value)
+
+
+def _matched_topics(profile, tags) -> list[dict]:
+    """The problem's tags that the user's topic preferences cover, with the user's share on each."""
+    shares = ((tag, profile.topic_preferences.get(tag, 0.0)) for tag in dict.fromkeys(tags))
+    return [dict(tag=tag, share=round(share, 4)) for tag, share in sorted(shares, key=lambda kv: (-kv[1], kv[0])) if share > 0]
 
 
 def _reasons(source: str, tags, profile, position) -> tuple[str, ...]:
@@ -260,6 +304,7 @@ class DemoRuntime:
             flags.add('missing_user_factor')
         if profile.global_proficiency is None:
             flags.add('no_proficiency')
+        breakdowns = self._breakdowns(state, model, user_id, candidates.problem_ids, result.ranked.items, profile)
         items = []
         for entry in result.ranked.items:
             proficiency, _ = effective_proficiency(profile, entry.tags)
@@ -272,11 +317,121 @@ class DemoRuntime:
             if source.startswith('hybrid_available_') and _partial(source):
                 flags.add('partial_components')
             items.append(self._item(state, entry, source, _reasons(source, entry.tags, profile, position),
-                                    None if proficiency is None or entry.rating is None else entry.rating - proficiency, position))
+                                    None if proficiency is None or entry.rating is None else entry.rating - proficiency, position,
+                                    breakdowns.get(entry.problem_id)))
         estimate = None if profile.global_proficiency is None else round(profile.global_proficiency)
         return DemoResult('fallback' if 'missing_user_factor' in flags else 'personalized', context, model, state.view.cutoff,
                           tuple(sorted(flags)), result.candidate_count, estimate,
-                          None if estimate is None else (low, high), tuple(items))
+                          None if estimate is None else (low, high), tuple(items),
+                          self._profile(state, user_id, profile))
+
+    @staticmethod
+    def _profile(state: _Context, user_id: str, profile) -> dict:
+        """Whitelisted, display-only view of the cutoff profile; never the user ID or raw submissions."""
+        counts = profile.evidence_counts
+        skills = sorted(profile.skills.items(), key=lambda kv: (-kv[1].evidence_weight, kv[0]))
+        enough = [kv for kv in skills if kv[1].sufficient][:PROFILE_SKILLS_SUFFICIENT]
+        thin = [kv for kv in skills if not kv[1].sufficient][:PROFILE_SKILLS_INSUFFICIENT]
+        topics = sorted(profile.topic_preferences.items(), key=lambda kv: (-kv[1], kv[0]))
+        shown = topics[:PROFILE_TOPICS]
+        buckets, unrated = state.accepted_ratings.get(user_id, ({}, 0))
+        histogram = []
+        if buckets:
+            histogram = [dict(rating=start, count=buckets.get(start, 0))
+                         for start in range(min(buckets), max(buckets) + RATING_BUCKET, RATING_BUCKET)]
+        return dict(
+            global_proficiency=None if profile.global_proficiency is None else round(profile.global_proficiency),
+            counts=dict(accepted=counts['accepted_problems'], attempted=counts['interacted_problems'],
+                        attempted_not_accepted=counts['interacted_problems'] - counts['accepted_problems'],
+                        accepted_rated=sum(buckets.values()), accepted_unrated=unrated),
+            skills=[dict(tag=tag, value=round(skill.value), evidence=round(skill.evidence_weight, 2), sufficient=skill.sufficient)
+                    for tag, skill in enough + thin],
+            skill_tags=dict(sufficient=counts['tags_sufficient'], insufficient=counts['tags_insufficient']),
+            topic_preferences=[dict(tag=tag, share=round(share, 4)) for tag, share in shown],
+            topic_other_share=round(max(0.0, 1 - sum(share for _, share in shown)), 4) if shown else None,
+            rating_distribution=dict(bucket_size=RATING_BUCKET, buckets=histogram),
+            estimator={key: profile.estimator_params[key] for key in ESTIMATOR_KEYS},
+            flags=sorted(profile.missing_flags))
+
+    def _breakdowns(self, state: _Context, model: str, user_id: str, candidate_ids, ranked, profile) -> dict:
+        """Component scores of the returned items, from the model's own scoring functions on the same candidate panel.
+
+        Display only: the ranking above is untouched. An item whose recomputed total differs from its ranking score
+        gets no breakdown rather than a wrong one.
+        """
+        scorer = state.models[model].scorer
+        if model == 'hybrid':
+            return self._hybrid_breakdowns(scorer, user_id, candidate_ids, ranked, profile)
+        return {entry.problem_id: found for entry in ranked
+                if (found := self._cf_breakdown(scorer, entry, profile)) is not None}
+
+    @staticmethod
+    def _hybrid_breakdowns(scorer, user_id, candidate_ids, ranked, profile) -> dict:
+        ids = sorted(candidate_ids)
+        topic, difficulty = content_components(profile, ids, scorer.catalog, scorer.low, scorer.high, scorer.tau)
+        _, fallback = content_components(profile, ids, scorer.catalog, scorer.low, scorer.high, 100)
+        raw, warm, cold = cf_components(scorer.cf, user_id, ids)
+        panel = np.column_stack((normalize_cf(raw, warm, scorer.transform), topic, difficulty))
+        scores, _ = fuse(panel, scorer.weights, np.column_stack((topic, fallback)), cold)
+        row = {problem_id: index for index, problem_id in enumerate(ids)}
+        weights = np.asarray(scorer.weights, dtype=float)
+        found = {}
+        for entry in ranked:
+            index = row[entry.problem_id]
+            values = panel[index]
+            applied = np.where(np.isfinite(values) & (weights > 0), weights, 0.0)
+            total = applied.sum()
+            if entry.score is None or total <= 0 or abs(scores[index] - entry.score) > SCORE_TOLERANCE:
+                continue
+            proficiency, _ = effective_proficiency(profile, entry.tags)
+            gap = None if proficiency is None or entry.rating is None else entry.rating - proficiency
+            details = dict(
+                cf=dict(transform=scorer.transform, raw_score=_number(raw[index]), cold_item=bool(cold[index])),
+                topics=dict(matched=_matched_topics(profile, entry.tags)),
+                difficulty=dict(gap=_number(gap), band_low=scorer.low, band_high=scorer.high, tau=scorer.tau,
+                                distance=None if gap is None else max(scorer.low - gap, gap - scorer.high, 0.0)))
+            components = []
+            for column, name in enumerate(COMPONENTS):
+                share = applied[column] / total
+                value = _number(values[column])
+                components.append(dict(
+                    id=name, value=value, weight=float(weights[column]), applied_weight=float(share),
+                    contribution=None if value is None else float(share * value), **details[name]))
+            found[entry.problem_id] = dict(model='hybrid', score=entry.score, components=components)
+        return found
+
+    @staticmethod
+    def _cf_breakdown(scorer, entry, profile) -> dict | None:
+        """ALS/BPR show only their CF score (raw, unscaled); a cold user falls back to the Content components."""
+        source = entry.score_source
+        if source in ('als', 'bpr', 'cold_item'):
+            return dict(model='cf', score=entry.score, components=[dict(
+                id='cf', value=entry.score, weight=None, applied_weight=None, contribution=None,
+                transform=None, raw_score=entry.score, cold_item=source == 'cold_item')])
+        content = getattr(scorer, 'fallback', None)
+        if not source.startswith(FALLBACK_PREFIXES) or content is None or profile is None or entry.score is None:
+            return None
+        topic = _topic_score(profile.topic_preferences, entry.tags) if profile.topic_preferences else None
+        difficulty = content._difficulty_score(profile, entry.rating, entry.tags)
+        values = (topic, difficulty)
+        weights = (content.weight_topic, content.weight_difficulty)
+        total = sum(weight for weight, value in zip(weights, values) if value is not None)
+        if total <= 0:
+            return None
+        proficiency, _ = effective_proficiency(profile, entry.tags)
+        gap = None if proficiency is None or entry.rating is None else entry.rating - proficiency
+        details = dict(
+            topics=dict(matched=_matched_topics(profile, entry.tags)),
+            difficulty=dict(gap=_number(gap), band_low=content.delta_low, band_high=content.delta_high, tau=content.tau,
+                            distance=None if gap is None else max(content.delta_low - gap, gap - content.delta_high, 0.0)))
+        components = []
+        for name, value, weight in (('topics', topic, weights[0]), ('difficulty', difficulty, weights[1])):
+            share = 0.0 if value is None else weight / total
+            components.append(dict(id=name, value=value, weight=float(weight), applied_weight=float(share),
+                                   contribution=None if value is None else float(share * value), **details[name]))
+        if abs(sum(c['contribution'] or 0.0 for c in components) - entry.score) > SCORE_TOLERANCE:
+            return None
+        return dict(model='content', score=entry.score, components=components)
 
     def _generic(self, state: _Context, context: str, model: str, k: int, filters: dict) -> DemoResult:
         candidates = _build_candidates(state.view, 'generic', filters, {'events': []}, catalog=state.partition)
@@ -286,10 +441,10 @@ class DemoRuntime:
         return DemoResult('generic_fallback', context, model, state.view.cutoff, (), result.candidate_count, None, None, items)
 
     @staticmethod
-    def _item(state, entry, source, reasons, gap, position) -> DemoItem:
+    def _item(state, entry, source, reasons, gap, position, breakdown=None) -> DemoItem:
         problem = state.catalog[entry.problem_id]
         return DemoItem(entry.problem_id, problem['name'], entry.tags, entry.rating,
-                        _url(problem['contest_id'], problem['problem_index']), source, reasons, gap, position)
+                        _url(problem['contest_id'], problem['problem_index']), source, reasons, gap, position, breakdown)
 
     def _context(self, context: str) -> _Context:
         if context not in self._contexts:

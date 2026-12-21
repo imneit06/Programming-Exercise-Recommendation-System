@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import type { DemoContext, DemoInfo, ModelId } from '../types';
 
 interface Props {
@@ -26,6 +26,9 @@ interface Props {
 export function ControlPanel(props: Props) {
   const { info, context, modelId } = props;
   const model = context.models.find((m) => m.id === modelId);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const ratingActive = props.ratingMin.trim() !== '' || props.ratingMax.trim() !== '';
+  const activeFilters = props.tags.length + (ratingActive ? 1 : 0);
   return (
     <aside className="controls" aria-label="Lựa chọn">
       <div className="field">
@@ -57,6 +60,12 @@ export function ControlPanel(props: Props) {
           : <p id="handle-help" className="help">Chỉ tra trong dữ liệu offline của bundle, không gọi Codeforces.</p>}
       </form>
 
+      <details className="advanced" open={advancedOpen} onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}>
+        <summary className="advanced__summary">
+          Bộ lọc nâng cao
+          {activeFilters > 0 && <span className="count count--badge">{activeFilters} đang bật</span>}
+        </summary>
+        <div className="advanced__body">
       <fieldset className="field">
         <legend>Tags {props.tags.length > 0 && <span className="count">({props.tags.length} đã chọn)</span>}</legend>
         <div className="tag-grid">
@@ -88,6 +97,8 @@ export function ControlPanel(props: Props) {
           ? <p className="field-error" role="alert">{props.ratingError}</p>
           : <p className="help">Để trống nếu không giới hạn. Bộ lọc này không thay đổi vùng thử thách.</p>}
       </fieldset>
+        </div>
+      </details>
     </aside>
   );
 }

@@ -1,19 +1,25 @@
 import { flagLabel, formatDate, formatSigned, MODE_LABEL } from '../labels';
-import type { RecommendationResponse } from '../types';
+import type { ModelInfo, RecommendationRequest, RecommendationResponse } from '../types';
 import type { RecommendationState } from '../useRecommendations';
 import { AlertIcon, InfoIcon } from './Icons';
+import { ModelComparison } from './ModelComparison';
 import { ProblemItem } from './ProblemItem';
+import { ProfileCharts, ProfileStats } from './ProfilePanel';
+import { ResultTabs } from './ResultTabs';
 
 interface Props {
   state: RecommendationState;
   modelLabel: (id: string) => string;
+  /** Models of the current context, for the comparison tab. */
+  models: ModelInfo[];
+  contextLabel: string;
   subjectLabel: string;
   onRetry: () => void;
   onGeneric: () => void;
   onPickSample: () => void;
 }
 
-export function ResultsPanel({ state, modelLabel, subjectLabel, onRetry, onGeneric, onPickSample }: Props) {
+export function ResultsPanel({ state, modelLabel, models, contextLabel, subjectLabel, onRetry, onGeneric, onPickSample }: Props) {
   if (state.status === 'idle') {
     return (
       <section className="results" aria-labelledby="results-title">
@@ -44,7 +50,8 @@ export function ResultsPanel({ state, modelLabel, subjectLabel, onRetry, onGener
       {data && (
         <div className={busy ? 'results__content is-stale' : 'results__content'}>
           {busy && <p className="stale-note">Đang cập nhật theo lựa chọn mới…</p>}
-          <ResultBody data={data} modelLabel={modelLabel} subjectLabel={subjectLabel} onGeneric={onGeneric} onPickSample={onPickSample} />
+          <ResultBody data={data} request={state.request} modelLabel={modelLabel} models={models} contextLabel={contextLabel}
+            subjectLabel={subjectLabel} onGeneric={onGeneric} onPickSample={onPickSample} />
         </div>
       )}
     </section>
@@ -58,8 +65,9 @@ function errorTitle(kind: string): string {
   return 'Lỗi API.';
 }
 
-function ResultBody({ data, modelLabel, subjectLabel, onGeneric, onPickSample }: {
-  data: RecommendationResponse; modelLabel: (id: string) => string; subjectLabel: string; onGeneric: () => void; onPickSample: () => void;
+function ResultBody({ data, request, modelLabel, models, contextLabel, subjectLabel, onGeneric, onPickSample }: {
+  data: RecommendationResponse; request: RecommendationRequest; modelLabel: (id: string) => string; models: ModelInfo[];
+  contextLabel: string; subjectLabel: string; onGeneric: () => void; onPickSample: () => void;
 }) {
   if (data.result_mode === 'unavailable_offline') {
     return (
@@ -76,21 +84,9 @@ function ResultBody({ data, modelLabel, subjectLabel, onGeneric, onPickSample }:
     );
   }
   const personal = data.result_mode !== 'generic_fallback';
-  return (
+  const recommendations = (
     <>
-      <div className="summary">
-        <span className={`badge badge--${data.result_mode}`}>{MODE_LABEL[data.result_mode]}</span>
-        <span>Kết quả cho: <strong>{subjectLabel}</strong></span>
-        <span>Model: <strong>{personal ? modelLabel(data.model) : 'Popularity'}</strong></span>
-        <span>Dữ liệu tính đến {formatDate(data.data_as_of)}</span>
-      </div>
       {personal && <Proficiency data={data} />}
-      {!personal && (
-        <div className="notice notice--muted">
-          <InfoIcon />
-          <p>Danh sách chung xếp theo độ phổ biến và bộ lọc đã chọn. Không cá nhân hóa và chưa lọc bài đã Accepted của handle này.</p>
-        </div>
-      )}
       {data.fallback_flags.length > 0 && (
         <div className="notice notice--warning">
           <AlertIcon />
@@ -112,6 +108,32 @@ function ResultBody({ data, modelLabel, subjectLabel, onGeneric, onPickSample }:
           </ol>
         </>
       )}
+    </>
+  );
+  return (
+    <>
+      <div className="summary">
+        <span className={`badge badge--${data.result_mode}`}>{MODE_LABEL[data.result_mode]}</span>
+        <span>Kết quả cho: <strong>{subjectLabel}</strong></span>
+        <span>Model: <strong>{personal ? modelLabel(data.model) : 'Popularity'}</strong></span>
+        <span>Dữ liệu tính đến {formatDate(data.data_as_of)}</span>
+      </div>
+      {personal && data.profile && <ProfileStats profile={data.profile} subjectLabel={subjectLabel} contextId={data.context} />}
+      {!personal && (
+        <div className="notice notice--muted">
+          <InfoIcon />
+          <p>Danh sách chung xếp theo độ phổ biến và bộ lọc đã chọn. Không cá nhân hóa và chưa lọc bài đã Accepted của handle này.</p>
+        </div>
+      )}
+      {personal && data.profile
+        ? (
+          <ResultTabs key={subjectLabel} recommendations={recommendations} profile={<ProfileCharts profile={data.profile} />}
+            compare={(active) => {
+              const { model: _model, ...base } = request;
+              return <ModelComparison base={base} models={models} active={active} subjectLabel={subjectLabel} contextLabel={contextLabel} />;
+            }} />
+        )
+        : recommendations}
     </>
   );
 }

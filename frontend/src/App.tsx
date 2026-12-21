@@ -180,7 +180,7 @@ export default function App() {
             onCommitRating={commitRating} ratingError={ratingError}
           />
           <ResultsPanel
-            state={state} modelLabel={modelLabel} subjectLabel={subjectLabel}
+            state={state} modelLabel={modelLabel} models={context.models} contextLabel={context.label} subjectLabel={subjectLabel}
             onRetry={() => { if (state.status === 'error') run(state.request); }}
             onGeneric={() => setSubject({ kind: 'generic' })}
             onPickSample={() => sampleRef.current?.focus()}
