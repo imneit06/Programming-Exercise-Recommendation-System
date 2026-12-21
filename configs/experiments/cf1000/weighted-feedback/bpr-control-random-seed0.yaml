@@ -1,0 +1,11 @@
+schema_version: '0.1'
+dataset_root: data/benchmarks/random/cf1000-ac-pair-v1
+dataset_sha256: be7053e2abc461124b6cdfc56e933e310f278b5acccfa91132265fb6e48e603f
+experiments_config:
+  path: configs/experiments/cf1000/weighted-feedback/bpr-control-temporal-seed0.yaml
+  sha256: c834a3458f7515d59aa1e66f929c20af580d41f443cf97121ff061e51209e911
+stages: [validation]
+post_test_development: true
+exploratory_top50: true
+run_id: cf1000-bpr-control-probe-seed0-v1
+output_root: output/cf1000/random-ac

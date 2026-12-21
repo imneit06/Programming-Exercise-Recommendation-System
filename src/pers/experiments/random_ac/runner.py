@@ -22,6 +22,7 @@ from pers.models.bpr import train_bpr
 from pers.models._cf_common import load_config as load_additional_cf_config
 from pers.models.itemknn import train_itemknn
 from pers.models.als import train_als
+from pers.models.weighted_feedback import train_pairwise, train_weighted_als
 from pers.models.content import train_content
 from pers.models.hybrid import load_hybrid_config, train_hybrid
 from pers.models.popularity import train_popularity
@@ -41,7 +42,7 @@ def _summary(models):
 
 
 def _stage(dataset, stage, configs, seeds, output, verify, selected=('popularity','content','bpr','hybrid'),
-           *, extended_k=None):
+           *, extended_k=None, weighted_feedback=None):
     print(f'{stage.title()}: building candidates from retained history.', flush=True)
     view, users, candidates = load_stage(dataset,stage)
     print(f'{stage.title()}: candidates ready for {len(users)} users.', flush=True)
@@ -99,11 +100,12 @@ def _stage(dataset, stage, configs, seeds, output, verify, selected=('popularity
                 users=np.array(sorted(scorer.user_index,key=scorer.user_index.__getitem__)),
                 items=np.array(sorted(scorer.item_index,key=scorer.item_index.__getitem__)))
         factor_files[factor.name] = _digest(factor)
-        began = time.perf_counter()
-        hybrid = train_hybrid(view,profiles,raw,configs['hybrid_config'])
-        hybrid = replace(hybrid,artifacts={**hybrid.artifacts,'shared_factors':True,
-            'cf_source_run':f'bpr/seed-{seed}','cf_parameters':_artifacts(raw.artifacts)})
-        score('hybrid',seed,hybrid,time.perf_counter()-began)
+        if 'hybrid' in selected:
+            began = time.perf_counter()
+            hybrid = train_hybrid(view,profiles,raw,configs['hybrid_config'])
+            hybrid = replace(hybrid,artifacts={**hybrid.artifacts,'shared_factors':True,
+                'cf_source_run':f'bpr/seed-{seed}','cf_parameters':_artifacts(raw.artifacts)})
+            score('hybrid',seed,hybrid,time.perf_counter()-began)
     if 'itemknn' in selected:
         print(f'{stage}: fitting ItemKNN cosine; heldout labels not loaded.',flush=True)
         began=time.perf_counter()
@@ -122,6 +124,20 @@ def _stage(dataset, stage, configs, seeds, output, verify, selected=('popularity
                     users=np.array(sorted(scorer.user_index,key=scorer.user_index.__getitem__)),
                     items=np.array(sorted(scorer.item_index,key=scorer.item_index.__getitem__)))
             factor_files[factor.name]=_digest(factor)
+    if weighted_feedback is not None:
+        for seed in seeds:
+            if 'weighted_als' in selected:
+                began = time.perf_counter()
+                bundle = train_weighted_als(view, configs['additional_cf_config'], seed,
+                    weighted_feedback['attempt_confidence'], content.scorer)
+                score('weighted_als', seed, bundle, time.perf_counter()-began)
+            for name, weight in [('bpr_control', 0.), ('weighted_bpr', weighted_feedback['attempt_weight'])]:
+                if name in selected:
+                    print(f'{stage}: fitting {name} seed {seed}.', flush=True)
+                    began = time.perf_counter()
+                    bundle = train_pairwise(view, configs['bpr_config'], seed, weight,
+                        weighted_feedback['batch_size'], content.scorer)
+                    score(name, seed, bundle, time.perf_counter()-began)
     # Materialize all model rankings before evaluator-only heldout data can enter.
     verify()
     labels = load_labels(dataset,stage,candidates)
@@ -194,7 +210,10 @@ def run_config(config_path, *, stages=None):
     selected_models=recipe.get('models')
     main_models = ['popularity','content','bpr','hybrid']
     extra_models = ['itemknn','als']
-    if selected_models not in (main_models, extra_models) and not (top20 and selected_models == main_models+extra_models):
+    weighted_feedback = recipe.get('weighted_feedback')
+    if weighted_feedback is not None and (selected != ('validation',) or not top50 or not data.get('post_test_development')):
+        raise ValueError('weighted feedback is supplementary Validation-only Top 50')
+    if weighted_feedback is None and selected_models not in (main_models, extra_models) and not (top20 and selected_models == main_models+extra_models):
         raise ValueError('random benchmark requires an approved model set')
     recipe_root = config_root(recipe_path)
     refs = {name:_reference(recipe_root,recipe[name],name) for name in
@@ -244,7 +263,7 @@ def run_config(config_path, *, stages=None):
         directory = output/stage
         directory.mkdir()
         stages[stage] = _stage(dataset,stage,configs,recipe['seeds'],directory,verify,selected_models,
-                               extended_k=extended_k)
+                               extended_k=extended_k, weighted_feedback=weighted_feedback)
     # A single-stage run must not open the other stage's labels/features or
     # assignments (which contain all heldout pairs), even just to hash them.
     verified_outputs = {name:sha for name,sha in dataset_body['outputs'].items()
@@ -261,7 +280,7 @@ def run_config(config_path, *, stages=None):
         'Các tham số cố định theo recipe; không tuning trong lượt chạy.', '',
         'Stage đã chạy: '+', '.join(selected)+'. '+('Random Test chưa được đánh giá.' if 'test' not in selected else 'Random Test đã được đánh giá.'), '',
         'Macro ranking chỉ trên user có nhãn; Precision dùng hits/10. '
-        'Mean ± sample SD cho mô hình ngẫu nhiên qua ba seed; baseline xác định có SD N/A. '
+        f'Mean ± sample SD cho mô hình ngẫu nhiên qua {len(recipe["seeds"])} seed; một seed có SD N/A. '
         'Band ratio và Gap dùng reference profile của stage, trên mọi user có đủ evidence.', '']
     if data.get('post_test_development'):
         lines += ['Thí nghiệm bổ sung được chuẩn bị sau khi đã xem random Test của các mô hình cũ. '

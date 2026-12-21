@@ -31,6 +31,7 @@ from pers.models.bpr import train_bpr
 from pers.models._cf_common import load_config as load_additional_cf_config
 from pers.models.itemknn import train_itemknn
 from pers.models.als import train_als
+from pers.models.weighted_feedback import train_pairwise, train_weighted_als
 from pers.models.content import train_content
 from pers.models.hybrid import ablation_weights, load_hybrid_config, train_hybrid
 from pers.models.popularity import train_popularity
@@ -49,7 +50,7 @@ def _load_experiments(config_path: Path, *, allow_ablations=False) -> dict:
         raise ValueError('experiments config is a template with parameters pending user approval; '
                          'resolve and pin them before running Validation')
     optional = tuple(name for name in ('models', 'relevances', 'save_factors', 'hybrid_config', 'additional_cf_config',
-                                      'exploratory_top20', 'exploratory_top50') if isinstance(data, dict) and name in data)
+                                      'exploratory_top20', 'exploratory_top50', 'weighted_feedback') if isinstance(data, dict) and name in data)
     if allow_ablations and isinstance(data, dict) and 'include_ablations' in data:
         optional += ('include_ablations',)
     _exact_keys(data, (*KEYS, *optional), 'experiments config')
@@ -58,7 +59,12 @@ def _load_experiments(config_path: Path, *, allow_ablations=False) -> dict:
         if type(data.get(flag, False)) is not bool:
             raise ValueError(f'{flag} must be boolean')
     relevances = data.get('relevances', ['solved'])
-    if (not isinstance(models, list) or not models or any(m not in ('popularity', 'content', 'bpr', 'hybrid', 'itemknn', 'als') for m in models)
+    weighted = data.get('weighted_feedback')
+    weighted_models = ['als', 'weighted_als', 'bpr', 'bpr_control', 'weighted_bpr']
+    if weighted is not None and (models not in (weighted_models, ['bpr', 'bpr_control']) or weighted != {'attempt_confidence': 4, 'attempt_weight': .2, 'batch_size': 256}):
+        raise ValueError('invalid supplementary weighted feedback recipe')
+    allowed = ('popularity', 'content', 'bpr', 'hybrid', 'itemknn', 'als') if weighted is None else weighted_models
+    if (not isinstance(models, list) or not models or any(m not in allowed for m in models)
             or len(set(models)) != len(models)):
         raise ValueError('models must be unique supported names')
     if bool({'itemknn','als'}&set(models)) != ('additional_cf_config' in data):
@@ -74,7 +80,7 @@ def _load_experiments(config_path: Path, *, allow_ablations=False) -> dict:
     if data['schema_version'] != '0.1':
         raise ValueError('unsupported experiments config version')
     seeds = data['seeds']
-    if (not isinstance(seeds, list) or len(seeds) < 3
+    if (not isinstance(seeds, list) or len(seeds) < (1 if weighted is not None else 3)
             or any(type(seed) is not int or seed < 0 for seed in seeds)
             or len(set(seeds)) != len(seeds)):
         raise ValueError('seeds must be at least 3 distinct non-negative integers')
@@ -287,6 +293,19 @@ def run_validation(config_path: Path, *, diagnostics=None) -> Path:
                 print(f'ALS seed {seed}: fitting fixed config; Validation labels not loaded.',flush=True)
                 _,records=run('als',seed,lambda:train_als(as_of,sub['additional_cf_config'][0],seed,fallback=content.scorer))
                 yield from records
+        if 'weighted_feedback' in data:
+            settings = data['weighted_feedback']
+            for seed in data['seeds']:
+                if 'weighted_als' in selected:
+                    _, records = run('weighted_als', seed, lambda: train_weighted_als(as_of,
+                        sub['additional_cf_config'][0], seed, settings['attempt_confidence'], content.scorer))
+                    yield from records
+                for name, weight in [('bpr_control', 0.), ('weighted_bpr', settings['attempt_weight'])]:
+                    if name in selected:
+                        print(f'{name} seed {seed}: fitting pairwise feedback.', flush=True)
+                        _, records = run(name, seed, lambda: train_pairwise(as_of, bpr_path, seed, weight,
+                            settings['batch_size'], content.scorer))
+                        yield from records
         verify()  # after the last record, so a change blocks the run before labels are loaded
 
     def evaluator(rankings, labels):
