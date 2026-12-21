@@ -21,7 +21,7 @@ Script tạo ZIP local và file `notebook/weighted-feedback/codeforces-cf1000-va
 2. Import `weighted-feedback-kaggle.ipynb`, gắn Dataset vừa tạo bằng **Add Input**.
 3. Chọn CPU và bật Internet để uv tạo môi trường Python 3.11 cùng dependencies đã ghim. Kernel Kaggle Python 3.13 có thể điều khiển subprocess này; `implicit==0.7.2` giữ nguyên phiên bản theo repo.
 4. Chọn **Run All**. Có thể đặt `RUN_TEMPORAL` hoặc `RUN_RANDOM` thành `False` ở cell cấu hình để chỉ chạy một protocol. Cả hai dùng seed mô hình `0`.
-5. Khi kết thúc, tải `weighted-feedback-seed0-results.zip` từ Output. Nếu chỉ một protocol hoàn thành, chạy cell 5 để đóng gói kết quả đã có.
+5. Khi kết thúc, tải `weighted-feedback-<dataset>-<protocol>-seed0-results.zip` từ Output (ví dụ `weighted-feedback-cf5000-temporal-seed0-results.zip`). Nếu chỉ một protocol hoàn thành, chạy cell 5 để đóng gói kết quả đã có.
 
 ## 3. Đầu ra
 
