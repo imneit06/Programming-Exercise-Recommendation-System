@@ -1,0 +1,16 @@
+# Time-aware BPR (phương án B) trên Temporal Validation; chốt trước khi chạy, không mở Test.
+schema_version: '0.1'
+run_id: p09-cf5000-time-bpr-decay-v1
+output_root: output/cf5000/temporal/validation/analyses
+published:
+  path: output/cf5000/temporal/validation/runs/cf5000-historical-v2-six-methods-top50-v1/manifest.json
+  sha256: e87ac1b7e79854bdab6a61bc44381cd949fe61df3cda18c890f30294b647ad2a
+earlier_cohort:
+  path: data/frozen/cf1000-historical-v1/cohort.json
+  sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+stage: treatment
+half_lives: [180, 365]
+gate: output/cf5000/temporal/validation/analyses/p09-cf5000-time-bpr-control-v1/manifest.json
+min_ratio: 0.95
+bootstrap_samples: 2000
+seed: 0

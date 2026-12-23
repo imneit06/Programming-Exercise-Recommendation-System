@@ -1,0 +1,20 @@
+# Cổng 0 của Time-aware BPR: chỉ lịch sử trước cutoff, không mở nhãn Validation/Test.
+# Cấu hình chốt trước khi chạy. Kết quả chẩn đoán, không tự bác bỏ Time-aware BPR.
+schema_version: '0.1'
+run_id: p09-cf1000-recency-gate0-v1
+output_root: output/cf1000/temporal/validation/analyses
+label_config:
+  path: configs/experiments/cf1000/temporal/cf1000-february-coverage-v1/validation-preparation.yaml
+  sha256: 6b5fb8ba06ae545ba294f4460bbc5cb290c84019da8658d7fdbf72b0f15c1961
+cohort:
+  path: data/frozen/cf1000-historical-v1/cohort.json
+  sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+earlier_cohort: null
+profile_size: 20
+min_history: 40
+half_min_history: 10
+random_seeds: [0, 1, 2]
+neighbors: 100
+half_lives: [180, 365]
+bootstrap_samples: 2000
+seed: 0
