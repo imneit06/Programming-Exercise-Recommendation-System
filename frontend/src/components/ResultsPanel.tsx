@@ -1,4 +1,4 @@
-import { flagLabel, formatDate, formatSigned } from '../labels';
+import { flagLabel, formatSigned } from '../labels';
 import type { ModelInfo, RecommendationRequest, RecommendationResponse } from '../types';
 import type { RecommendationState } from '../useRecommendations';
 import { AlertIcon, InfoIcon } from './Icons';
@@ -28,8 +28,7 @@ export function ResultsPanel({ state, modelLabel, models, contextLabel, subjectL
         <div className="empty">
           <InfoIcon />
           <h3 className="empty__title">Chưa có user nào được chọn</h3>
-          <p>Chọn một user mẫu ở thanh bên, hoặc nhập handle rồi bấm <strong>Gợi ý</strong>, để xem tối đa 10 bài khuyến nghị.</p>
-          <p className="empty__hint">Handle chỉ được tra trong dữ liệu offline của bundle, không gọi Codeforces.</p>
+          <p>Chọn user mẫu hoặc nhập handle để xem gợi ý.</p>
         </div>
       </section>
     );
@@ -179,7 +178,6 @@ function ModeBanner({ data, modelLabel, subjectLabel }: { data: RecommendationRe
       <p className="mode__meta">
         <span>Kết quả cho: <strong>{subjectLabel}</strong></span>
         <span>Model: <strong>{mode === 'generic_fallback' ? 'Popularity' : model}</strong></span>
-        <span>Dữ liệu tính đến {formatDate(data.data_as_of)}</span>
       </p>
       {data.fallback_flags.length > 0 && (
         <ul className="mode__flags">{data.fallback_flags.map((flag) => <li key={flag}>{flagLabel(flag)}</li>)}</ul>
