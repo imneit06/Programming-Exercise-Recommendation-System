@@ -14,34 +14,35 @@ Lần đầu, launcher tự chuẩn bị phần còn thiếu. Nếu chưa có m�
 
 ## Trạng thái hiện tại
 
-Cập nhật **22/11/2026**. P07–P08 đã hoàn tất; đang thực hiện P09. G3 chưa hoàn tất, **Test temporal chưa mở**.
+Cập nhật **23/12/2026**. Thực nghiệm chính đã hoàn tất: G3 đã khóa và **Temporal Test đã chạy** trên cả hai bộ; demo đã có. Việc còn lại là P13 (báo cáo, slide, hướng dẫn chạy) và review G4.
 
 | Phạm vi | Đã hoàn tất | Còn lại / giới hạn |
 | --- | --- | --- |
-| Bộ 1.000 user | 685.948 submission IDs; G2/Gate PASS; freeze `cf1000-historical-v1`; Baselines, BPR grid, Proficiency/band, Hybrid và ablation | Khóa cấu hình cuối, warm/fallback và analysis plan ở G3 |
-| Bộ 5.000 user, temporal | Gộp bộ cũ và 4.000 user mới: 3.368.187 submission IDs; G2/Gate PASS; freeze `cf5000-historical-v1`; Popularity, Content, BPR ba seed và phân tích cohort | Chưa hoàn tất Hybrid/ablation temporal và G3 trên bộ mở rộng |
-| Bốn phương pháp, full metrics — 1.000 user | Đã train/score mới và đánh giá Solved/Attempted ngày 21/11 | Cấu hình đại diện Validation, chưa phải lựa chọn cuối trên Test |
-| Random A — 1.000 user | Đã chạy Validation và random Test, bốn phương pháp, model seeds 0/1/2 | Thí nghiệm bổ trợ với nhãn AC Contest + Practice; không thay temporal |
-| Random A — 5.000 user | Đã chạy bốn phương pháp trên Validation, 4.856user/155.843nhãn; BPR Recall@10=16,95%, NDCG@10=0,2496 | Random Test chưa đánh giá; không thay G3 hoặc mở Test temporal |
-| API và demo | FastAPI + React/Vite và bundle offline đã chạy từ 03/12/2026 | Biên bản diễn tập offline cho G4 |
+| Bộ 1.000 user | 685.948 submission IDs; G2/Gate PASS; G3 khóa; Temporal v2 và Random AC đủ Validation và Test, tám cấu hình ở Top 10/20/50 | — |
+| Bộ 5.000 user | 3.368.187 submission IDs; G2/Gate PASS; G3 khóa; Temporal v2 và Random AC đủ Validation và Test, tám cấu hình ở Top 10/20/50 | — |
+| Tái lập | Hai lượt Temporal Test đã chạy lại và đối chiếu | Kết quả và artifacts lớn chỉ có trên máy nghiên cứu |
+| API và demo | FastAPI + React/Vite và bundle `cf5000-demo-v1` chạy được (03/12/2026) | Biên bản diễn tập offline cho G4 |
+| EDA | [Notebook EDA](notebook/eda/README.md) hai bộ, 15 hình mỗi bộ | [Nhận xét](output/eda-v3/comments.md) đưa vào báo cáo |
+| Bàn giao (P13) | Đang làm | Báo cáo, slide, hướng dẫn chạy, review G4 |
 
-Hai dataset có freeze/config riêng; phê duyệt bộ 5.000 không ghi đè bộ 1.000. Tiến độ, quyết định và bằng chứng chi tiết nằm trong [PLAN](docs/PLAN.md) và [Phase 5](docs/superpowers/plans/phases/phase05-hybrid-and-ablation.md).
+Hai dataset có freeze/config riêng; phê duyệt bộ 5.000 không ghi đè bộ 1.000. Tiến độ, quyết định và bằng chứng chi tiết nằm trong [PLAN](docs/PLAN.md) và các file Phase. Vì Test đã mở, mọi phân tích thêm sau đó chỉ dùng Validation và mang tính thăm dò.
 
 ## Dữ liệu và cách đánh giá
 
 Pipeline chung: **raw JSON nén → Parquet chuẩn hóa → audit/gộp nguồn → feature views → candidates và nhãn riêng → train/ranking → evaluation**. Giữ raw Contest, Practice và các loại hoạt động khác; train cá nhân chỉ dùng hoạt động đủ điều kiện theo policy. [Data README](data/README.md) giải thích các bước và đường dẫn.
 
-| | Temporal chính | Random A bổ trợ |
+| | Temporal v2 (chính) | Random A (bổ trợ) |
 | --- | --- | --- |
-| Dataset đã chạy | 1.000 và 5.000 user | 1.000 và 5.000 user (bộ5.000 mới Validation) |
-| Chia dữ liệu | Train trước 01/05/2025; Validation `[01/05,01/07)`; Test `[01/07,01/09)` — 00:00 UTC | Lịch sử trước 01/07/2025, chia cặp AC theo từng user khoảng 70/15/15, split seed 42 |
+| Dataset đã chạy | 1.000 và 5.000 user | 1.000 và 5.000 user |
+| Chia dữ liệu, bộ 1.000 (00:00 UTC) | Train trước 01/02/2025; Validation `[01/02/2025, 01/07/2025)`; Test `[01/07/2025, 01/11/2025)` | Lịch sử trước 01/07/2025, chia cặp AC theo từng user khoảng 70/15/15, split seed 42 |
+| Chia dữ liệu, bộ 5.000 (00:00 UTC) | Train trước 01/12/2024; Validation `[01/12/2024, 01/07/2025)`; Test `[01/07/2025, 01/01/2026)` | Như trên |
 | Nhãn chính | AC đầu tiên trên mọi hoạt động phải thuộc Practice trong cửa sổ đánh giá và bài hợp lệ tại cutoff | Cặp AC cá nhân Contest + Practice bị giữ lại; loại mọi submission của cặp holdout khỏi Train |
 | Nhãn bổ sung | Practice Attempted theo policy riêng, báo tách Solved | Không dùng Attempted làm relevance thứ hai |
-| Trạng thái Test | Chưa mở | Bộ1.000 đã đánh giá sau refit Train + Validation; bộ5.000 chưa đánh giá Test |
+| Trạng thái Test | Đã đánh giá cả hai bộ | Đã đánh giá cả hai bộ |
 
 Trainer, profile builder và scorer không nhận nhãn holdout. Kết quả chính dùng toàn bộ candidates hợp lệ. Không so điểm random với temporal như cùng task/cohort hoặc coi mức tăng là bằng chứng xử lý temporal sai.
 
-Bốn phương pháp là **Popularity, Content, BPR-MF và Difficulty-aware Hybrid**. Các nhánh ablation gồm CF, CF + Topics, CF + Difficulty, CF + Topics + Difficulty; BPR-MF chính là CF.
+Bốn phương pháp chính là **Popularity, Content, BPR-MF và Difficulty-aware Hybrid**; **ItemKNN** và **implicit ALS** là hai mô hình bổ trợ. Các nhánh ablation gồm CF, CF + Topics, CF + Difficulty, CF + Topics + Difficulty (BPR-MF chính là CF, nhánh đủ ba là Hybrid), tổng cộng tám cấu hình được báo cáo.
 
 Evaluator hiện hỗ trợ **Precision@10, Recall@10, NDCG@10, Hit Rate@10, MRR@10, Difficulty Gap và Challenge-Band Ratio**; Ranking–Challenge Trade-off được đọc cùng các chỉ số ranking/challenge. HR/MRR được bổ sung ngày 21/11; các report cũ không tự có thêm metric. Macro ranking loại user không nhãn, không gán họ điểm 0. SD giữa seed không phải CI theo user.
 
@@ -49,14 +50,13 @@ Evaluator hiện hỗ trợ **Precision@10, Recall@10, NDCG@10, Hit Rate@10, MRR
 
 | Cần xem | Đường dẫn |
 | --- | --- |
-| ItemKNN và implicit ALS, bộ 1.000 temporal/random | [Recipe bổ trợ mới — chưa chạy thật](configs/experiments/cf1000/temporal/cf1000-itemknn-als-v1/README.md) |
-| Bốn phương pháp temporal, full metrics bộ 1.000 | [Recipe và kết quả](configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/README.md) |
-| Random A, Validation và random Test | [Recipe và kết quả](configs/experiments/cf1000/random-ac/cf1000-random-ac-v1/README.md) |
-| Random A bộ5.000, chỉ Validation | [Recipe và kết quả](configs/experiments/cf5000/random-ac/cf5000-random-ac-v1/README.md) |
-| Popularity/Content và BPR bộ 5.000 | [Chỉ mục thực nghiệm](configs/experiments/README.md) |
-| Baselines, grids, ablation và audit lịch sử | [Output README](output/README.md) |
+| Tổng hợp hướng làm và bảng kết quả | [Tóm tắt đồ án](docs/project_summary.md) |
+| Báo cáo Temporal v2 và Random AC, Validation và Test | [Output README](output/README.md) |
+| Recipes theo dataset và run | [Chỉ mục thực nghiệm](configs/experiments/README.md) |
+| Khóa cấu hình G3 và protocol | [Protocol](configs/protocols/README.md) |
+| EDA hai bộ dữ liệu | [Notebook và hướng dẫn](notebook/eda/README.md) |
 
-Các đường dẫn report/data trong README mô tả workspace nghiên cứu cục bộ. **Clone Git không kèm dataset, model hoặc run outputs**; các README và recipes được theo dõi trong Git để hướng dẫn.
+Các đường dẫn report/data trong README mô tả workspace nghiên cứu cục bộ. **Clone Git không kèm dataset, model hoặc run outputs** (trừ bảng và hình EDA); các README và recipes được theo dõi trong Git để hướng dẫn.
 
 ## Bắt đầu trên máy cục bộ
 
@@ -73,8 +73,8 @@ uv sync --locked --no-managed-python
 Nếu đã nhận đúng dữ liệu và bằng chứng được ghim, kiểm tra đầu vào Validation bằng một trong hai config tương ứng:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pers.cli check-run-inputs --config configs/protocols/cf1000-historical-v1/validation-run.yaml
-.\.venv\Scripts\python.exe -m pers.cli check-run-inputs --config configs/protocols/cf5000-historical-v1/validation-run.yaml
+.\.venv\Scripts\python.exe -m pers.cli check-run-inputs --config configs/protocols/cf1000-historical-v2/validation-run.yaml
+.\.venv\Scripts\python.exe -m pers.cli check-run-inputs --config configs/protocols/cf5000-historical-v2/validation-run.yaml
 ```
 
 Đây là kiểm tra context feature, không train hoặc nạp nhãn. Checkout mới cần được bàn giao các nguồn, reviews và artifacts mà freeze tham chiếu; riêng `frozen/` chỉ có metadata/checksums. Một số gói bàn giao/lưu trữ cũ đã được dọn theo xác nhận, không mặc định chúng còn trên máy. Xem [data](data/README.md) và [artifacts](artifacts/README.md) trước khi khôi phục.
