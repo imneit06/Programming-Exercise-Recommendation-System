@@ -2,7 +2,7 @@
 
 [← Repository](../README.md) · [Recipes dữ liệu](../configs/README.md) · [Kết quả](../output/README.md)
 
-Cập nhật **21/11/2026**. Hai bộ temporal đã được phê duyệt G2/Gate PASS và freeze riêng. Raw, Parquet, aliases và các generated artifacts không đi kèm Git; chỉ README này được theo dõi trong `data/`.
+Cập nhật **23/12/2026**. Hai bộ temporal đã được phê duyệt G2/Gate PASS và freeze riêng; G3 đã khóa và Temporal Test đã chạy theo khóa đó. Raw, Parquet, aliases và các generated artifacts không đi kèm Git; chỉ README này được theo dõi trong `data/`.
 
 ## Hai dataset hiện có
 
@@ -17,7 +17,7 @@ Cập nhật **21/11/2026**. Hai bộ temporal đã được phê duyệt G2/Gat
 
 Số observations/version không phải số submission duy nhất: một submission có thể được quan sát nhiều lần, có provenance khác nhau hoặc liên quan nhiều thành viên đội. Snapshot gộp có kind `merged_normalized_observations_not_as_of`; **normalized không phải đầu vào trực tiếp cho trainer**.
 
-Hai bộ cùng các mốc UTC: Train trước **01/05/2025**, Validation **[01/05,01/07/2025)**, Test **[01/07,01/09/2025)**. Views tại cutoff Test chỉ là lịch sử trước 01/07, không chứa nhãn Test. **Test temporal chưa mở**; G3 chưa hoàn tất.
+Protocol v1 của hai bộ cùng các mốc UTC: Train trước **01/05/2025**, Validation **[01/05,01/07/2025)**, Test **[01/07,01/09/2025)**. Protocol v2 đổi cửa sổ: bộ 1.000 Train trước 01/02/2025, Validation [01/02,01/07/2025), Test [01/07,01/11/2025); bộ 5.000 Train trước 01/12/2024, Validation [01/12/2024,01/07/2025), Test [01/07/2025,01/01/2026). Views tại cutoff Test chỉ là lịch sử trước 01/07, không chứa nhãn Test. G3 đã khóa estimator/band/cấu hình cho từng bộ trước khi mở Test; kết quả và đường dẫn tái lập ở [Tóm tắt dự án](../docs/project_summary.md) và [Kết quả](../output/README.md). Các view và bảng đường dẫn bên dưới là của protocol v1; view của v2 theo `configs/protocols/*-historical-v2/`.
 
 ## Các bước tiền xử lý hiện tại
 
@@ -48,7 +48,7 @@ Các đường dẫn trong bảng tính từ `data/`:
 | `processed/p06-cf5000-test-cutoff-asof-v1/` | Lịch sử bộ 5.000 trước 01/07/2025 |
 | `frozen/cf1000-historical-v1/`, `frozen/cf5000-historical-v1/` | Metadata/checksums/configs/reviews của hai freeze riêng |
 | `benchmarks/random/cf1000-ac-pair-v1/` | Random assignments, catalog, masked feature views và nhãn riêng |
-| `benchmarks/random/cf5000-ac-pair-v1/` | Bộ chia random5.000 đã complete; mới đánh giá Validation, Test còn giữ lại |
+| `benchmarks/random/cf5000-ac-pair-v1/` | Bộ chia random5.000 đã complete; đã đánh giá Validation và random Test |
 | `collection-plans/`, `protocol-drafts/` | Private cohort plans và nguồn policy/cohort đã ghim |
 | `archive/` | Dữ liệu lịch sử được lưu riêng theo các đợt dọn |
 
@@ -62,7 +62,7 @@ Candidates/nhãn temporal bộ 1.000 nằm tại `artifacts/runs/p06-g2-validati
 
 Mọi submission của một cặp holdout đều bị loại khỏi feature view. Failed-only pairs và các cặp ngoài catalog được giữ làm ngữ cảnh Train. Validation dùng Train; random Test refit Train + Validation với cùng cấu hình cố định. Có 967 user mang nhãn Validation và 982 user mang nhãn random Test. Đây là masked-pair completion, không phải first-AC Practice tương lai; random Test không mở hoặc thay Test temporal.
 
-[Bộ chia random5.000](../configs/experiments/cf5000/random-ac/cf5000-random-ac-v1/README.md) đã prepare/run Validation complete, tiếp nhận22/11/2026, cùng seed/cutoff/catalog và cấu hình random1.000. Train723.246/Validation155.843/Test154.238cặp được chia; 4.856user có nhãn Validation,144không nhãn. Mới đánh giá Validation, chưa refit85%/đánh giá random Test. Các con số dung lượng phía dưới là số đo21/11 trước khi thêm bộ chia random5.000, không phải tổng hiện tại của toàn bộ `data/`.
+[Bộ chia random5.000](../configs/experiments/cf5000/random-ac/cf5000-random-ac-v1/README.md) đã prepare/run Validation complete, tiếp nhận22/11/2026, cùng seed/cutoff/catalog và cấu hình random1.000. Train723.246/Validation155.843/Test154.238cặp được chia; 4.856user có nhãn Validation,144không nhãn. Đã đánh giá Validation và random Test (kết quả tại [Tóm tắt dự án](../docs/project_summary.md)). Các con số dung lượng phía dưới là số đo21/11 trước khi thêm bộ chia random5.000, không phải tổng hiện tại của toàn bộ `data/`.
 
 ## Dung lượng tham khảo
 
