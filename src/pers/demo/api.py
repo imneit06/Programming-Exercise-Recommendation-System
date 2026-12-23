@@ -55,12 +55,13 @@ def _error(status: int, code: str, message: str) -> JSONResponse:
 def _payload(result: DemoResult) -> dict:
     band = None if result.challenge_band is None else dict(low=result.challenge_band[0], high=result.challenge_band[1])
     items = [dict(problem_id=i.problem_id, name=i.name, tags=list(i.tags), rating=i.rating, url=i.url,
-                  score_source=i.score_source, reasons=list(i.reasons), gap=i.gap, band_position=i.band_position)
+                  score_source=i.score_source, reasons=list(i.reasons), gap=i.gap, band_position=i.band_position,
+                  breakdown=i.breakdown)
              for i in result.items]
     return dict(result_mode=result.result_mode, context=result.context, model=result.model,
                 data_as_of=utc_text(result.data_as_of), fallback_flags=list(result.fallback_flags),
                 candidates_after_filter=result.candidates_after_filter, proficiency_estimate=result.proficiency_estimate,
-                challenge_band=band, items=items)
+                challenge_band=band, items=items, profile=result.profile)
 
 
 def create_app(bundle_dir: Path | None, static_dir: Path | None = None) -> FastAPI:

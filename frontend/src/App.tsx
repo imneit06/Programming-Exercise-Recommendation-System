@@ -11,11 +11,16 @@ type Subject = { kind: 'sample'; sampleId: string } | { kind: 'handle'; handle: 
 
 const HANDLE_PATTERN = /^[A-Za-z0-9_.-]{3,24}$/;
 const K = 10;
+// The backend needs about 1.5 minutes to load the bundle, so a failed first call is retried before showing an error.
+const STARTUP_RETRY_MS = 5000;
+const STARTUP_MAX_RETRIES = 36;
 
 export default function App() {
   const [info, setInfo] = useState<DemoInfo | null>(null);
   const [infoError, setInfoError] = useState<ApiError | null>(null);
   const [infoAttempt, setInfoAttempt] = useState(0);
+  const [starting, setStarting] = useState(false);
+  const startupRetries = useRef(0);
   const [contextId, setContextId] = useState<ContextId>('temporal');
   const [modelId, setModelId] = useState<ModelId>('hybrid');
   const [subject, setSubject] = useState<Subject>(null);
@@ -32,8 +37,10 @@ export default function App() {
 
   useEffect(() => {
     const controller = new AbortController();
+    let timer: number | undefined;
     setInfoError(null);
     getDemoInfo(controller.signal).then((data) => {
+      setStarting(false);
       setInfo(data);
       const first = data.contexts[0];
       if (first) {
@@ -41,9 +48,18 @@ export default function App() {
         setModelId(first.default_model);
       }
     }, (error: unknown) => {
-      if (!isAbort(error)) setInfoError(error instanceof ApiError ? error : new ApiError('server', String(error)));
+      if (isAbort(error)) return;
+      const apiError = error instanceof ApiError ? error : new ApiError('server', String(error));
+      if ((apiError.kind === 'network' || apiError.kind === 'server') && startupRetries.current < STARTUP_MAX_RETRIES) {
+        startupRetries.current += 1;
+        setStarting(true);
+        timer = window.setTimeout(() => setInfoAttempt((n) => n + 1), STARTUP_RETRY_MS);
+        return;
+      }
+      setStarting(false);
+      setInfoError(apiError);
     });
-    return () => controller.abort();
+    return () => { controller.abort(); window.clearTimeout(timer); };
   }, [infoAttempt]);
 
   const context = info?.contexts.find((c) => c.id === contextId) ?? null;
@@ -73,14 +89,14 @@ export default function App() {
           <AlertIcon />
           <div>
             <p><strong>Không tải được thông tin demo.</strong> {infoError.message}</p>
-            <button type="button" className="button button--secondary" onClick={() => setInfoAttempt((n) => n + 1)}>Thử lại</button>
+            <button type="button" className="button button--secondary" onClick={() => { startupRetries.current = 0; setInfoAttempt((n) => n + 1); }}>Thử lại</button>
           </div>
         </div>
       </div>
     );
   }
   if (!info || !context) {
-    return <div className="page page--center" aria-busy="true"><p>Đang tải thông tin demo…</p></div>;
+    return <div className="page page--center" aria-busy="true"><p>{starting ? 'Backend đang nạp dữ liệu, có thể mất tới vài phút. Trang sẽ tự thử lại.' : 'Đang tải thông tin demo…'}</p></div>;
   }
 
   const selectContext = (id: ContextId) => {
@@ -146,7 +162,10 @@ export default function App() {
   return (
     <div className="page">
       <header className="topbar">
-        <h1>Hệ khuyến nghị bài tập Codeforces</h1>
+        <div>
+          <h1>Hệ khuyến nghị bài tập Codeforces</h1>
+          <p className="topbar__sub">Gợi ý tối đa 10 bài chưa Accepted, cân bằng khả năng giải được và mức thử thách phù hợp.</p>
+        </div>
         <p className="topbar__meta">
           {import.meta.env.MODE === 'mock' && <span className="badge badge--mock">Dữ liệu giả (mock)</span>}
           <span>Bundle <code>{info.bundle_id}</code></span>
@@ -180,7 +199,7 @@ export default function App() {
             onCommitRating={commitRating} ratingError={ratingError}
           />
           <ResultsPanel
-            state={state} modelLabel={modelLabel} subjectLabel={subjectLabel}
+            state={state} modelLabel={modelLabel} models={context.models} contextLabel={context.label} subjectLabel={subjectLabel}
             onRetry={() => { if (state.status === 'error') run(state.request); }}
             onGeneric={() => setSubject({ kind: 'generic' })}
             onPickSample={() => sampleRef.current?.focus()}
@@ -189,8 +208,7 @@ export default function App() {
       </div>
 
       <footer className="footer">
-        Điểm xếp hạng không phải xác suất giải được. Danh sách phản ánh lịch sử tại mốc dữ liệu của bundle,
-        không phải trạng thái hiện tại của tài khoản. Năng lực là giá trị ước lượng (proxy).
+        Điểm xếp hạng không phải xác suất giải được; năng lực chỉ là giá trị ước lượng (proxy).
       </footer>
     </div>
   );

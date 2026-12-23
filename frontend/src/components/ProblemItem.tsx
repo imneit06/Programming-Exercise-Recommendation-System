@@ -1,16 +1,22 @@
-import { BAND_LABEL, formatSigned, REASON_LABEL, sourceLabel } from '../labels';
+import { useState } from 'react';
+import { BAND_LABEL, formatSigned, REASON_LABEL } from '../labels';
 import type { RecommendedProblem } from '../types';
 import { ExternalLinkIcon } from './Icons';
+import { ScoreBreakdown } from './ScoreBreakdown';
 
 interface Props {
   rank: number;
   problem: RecommendedProblem;
+  /** True when the list is a cold-start fallback or the generic list rather than the model's personalized output. */
+  fallback?: boolean;
 }
 
-export function ProblemItem({ rank, problem }: Props) {
+export function ProblemItem({ rank, problem, fallback = false }: Props) {
   const band = problem.band_position;
+  const [open, setOpen] = useState(false);
+  const panelId = `breakdown-${rank}`;
   return (
-    <li className="problem">
+    <li className={fallback ? 'problem problem--fallback' : 'problem'}>
       <span className="problem__rank" aria-hidden="true">{rank}</span>
       <div className="problem__body">
         <div className="problem__head">
@@ -39,7 +45,14 @@ export function ProblemItem({ rank, problem }: Props) {
             {problem.reasons.map((r) => REASON_LABEL[r]).join(' · ')}
           </p>
         )}
-        <p className="problem__source">Nguồn điểm: {sourceLabel(problem.score_source)}</p>
+        {problem.breakdown && (
+          <>
+            <button type="button" className="breakdown-toggle" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)}>
+              <span aria-hidden="true">{open ? '▾' : '▸'}</span> {open ? 'Ẩn điểm thành phần' : 'Xem điểm thành phần'}
+            </button>
+            {open && <ScoreBreakdown breakdown={problem.breakdown} id={panelId} />}
+          </>
+        )}
       </div>
     </li>
   );

@@ -118,6 +118,85 @@ def test_proficiency_and_band_same_for_all_models(runtime):
             assert results[0].proficiency_estimate is not None and results[0].challenge_band is not None
 
 
+def test_profile_summary_matches_cutoff_profile_and_histogram(runtime):
+    for name in CONTEXTS:
+        state = runtime._contexts[name]
+        for user in ('u_hist', 'u_few', 'u_cold'):
+            result = runtime.recommend(name, 'hybrid', user, 3, {})
+            summary, profile = result.profile, state.profiles[user]
+            counts = profile.evidence_counts
+            assert summary['counts']['accepted'] == counts['accepted_problems']
+            assert summary['counts']['attempted'] == counts['interacted_problems']
+            assert summary['counts']['accepted_rated'] + summary['counts']['accepted_unrated'] == counts['accepted_problems']
+            assert sum(b['count'] for b in summary['rating_distribution']['buckets']) == summary['counts']['accepted_rated']
+            assert summary['global_proficiency'] == result.proficiency_estimate
+            assert {s['tag']: s['sufficient'] for s in summary['skills']}.items() <= {t: k.sufficient for t, k in profile.skills.items()}.items()
+            assert abs(sum(t['share'] for t in summary['topic_preferences']) + (summary['topic_other_share'] or 0) - (1 if profile.topic_preferences else 0)) < 1e-3
+            assert sorted(profile.missing_flags) == summary['flags']
+            assert user not in json.dumps(summary)
+
+
+def test_profile_without_proficiency_has_no_skills_and_missing_evidence_flag(runtime):
+    summary = runtime.recommend('temporal', 'hybrid', 'u_cold', 3, {}).profile
+    assert summary['global_proficiency'] is None and summary['skills'] == []
+    assert 'no_global_proficiency' in summary['flags']
+
+
+def test_profile_is_absent_for_generic_and_unavailable(runtime):
+    assert runtime.recommend('temporal', 'hybrid', None, 3, {}).profile is None
+    assert runtime.unavailable('temporal', 'hybrid').profile is None
+
+
+def _panel_scores(runtime, context, model, user, filters):
+    """Scores straight from the model's scorer on the same candidate set the runtime ranks."""
+    state = runtime._contexts[context]
+    rows = [dict(user_id=user, verdict=v, problem_id=p) for v, p in state.history.get(user, ())]
+    candidates = _build_candidates(state.view, user, filters, {'events': rows}, catalog=state.partition)
+    return state.models[model].scorer.score(user, list(candidates.problem_ids))
+
+
+def test_hybrid_breakdown_reproduces_the_ranking_score(runtime):
+    checked = 0
+    for context in CONTEXTS:
+        scorer = runtime._contexts[context].models['hybrid'].scorer
+        for user in ('u_hist', 'u_few', 'u_cold'):
+            for filters in FILTERS:
+                scores = _panel_scores(runtime, context, 'hybrid', user, filters)
+                for item in runtime.recommend(context, 'hybrid', user, 10, filters).items:
+                    breakdown = item.breakdown
+                    assert breakdown is not None and breakdown['model'] == 'hybrid'
+                    assert [c['id'] for c in breakdown['components']] == ['cf', 'topics', 'difficulty']
+                    assert breakdown['score'] == scores[item.problem_id][0]
+                    applied = [c['applied_weight'] for c in breakdown['components']]
+                    assert abs(sum(applied) - 1) < 1e-9
+                    assert sum(c['contribution'] or 0 for c in breakdown['components']) == pytest.approx(breakdown['score'], abs=1e-9)
+                    for component, weight in zip(breakdown['components'], scorer.weights):
+                        assert component['weight'] == weight
+                        assert (component['value'] is None) == (component['contribution'] is None)
+                        assert component['value'] is None or 0 <= component['value'] <= 1
+                        if component['value'] is None:
+                            assert component['applied_weight'] == 0
+                    checked += 1
+    assert checked
+
+
+def test_other_models_show_only_their_own_components(runtime):
+    warm = runtime.recommend('temporal', 'bpr', 'u_hist', 10, {})
+    assert warm.items
+    for model in ('als', 'bpr'):
+        for item in runtime.recommend('temporal', model, 'u_hist', 10, {}).items:
+            assert item.breakdown['model'] == 'cf' and [c['id'] for c in item.breakdown['components']] == ['cf']
+            assert item.breakdown['components'][0]['contribution'] is None
+        for item in runtime.recommend('temporal', model, 'u_cold', 10, {}).items:  # no user factor: Content fallback
+            assert item.breakdown['model'] == 'content'
+            assert [c['id'] for c in item.breakdown['components']] == ['topics', 'difficulty']
+            assert sum(c['contribution'] or 0 for c in item.breakdown['components']) == pytest.approx(item.breakdown['score'], abs=1e-9)
+
+
+def test_generic_list_has_no_breakdown(runtime):
+    assert all(item.breakdown is None for item in runtime.recommend('temporal', 'hybrid', None, 5, {}).items)
+
+
 def test_cold_user_gets_fallback_without_band(runtime):
     for context in CONTEXTS:
         for model in MODELS:
