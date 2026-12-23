@@ -1,0 +1,28 @@
+schema_version: '0.1'
+dataset_root: data/benchmarks/per-user-temporal/cf1000-per-user-ac-baselines-v1
+output: output/cf1000/per-user-temporal/baselines/cf1000-per-user-ac-baselines-v1
+seed: 0
+audit:
+  path: output/cf1000/per-user-temporal/audit/cf1000-per-user-ac-audit-v1/summary.json
+  sha256: 8598a8901670ce73557c0196d5eeb1eac8538c185f607f5a6c5c659607f2e175
+random_benchmark_manifest:
+  path: data/benchmarks/random/cf1000-ac-pair-v1/manifest.json
+  sha256: be7053e2abc461124b6cdfc56e933e310f278b5acccfa91132265fb6e48e603f
+history_manifest:
+  path: data/splits/cf1000/temporal/as-of-2025-07-01/manifest.json
+  sha256: d1e9dfff83e7e8a6fa265923980d87948fdb83b8fb02b296a0e235766ac137fd
+catalog_manifest:
+  path: data/splits/cf1000/temporal/as-of-2025-05-01/manifest.json
+  sha256: aa7952fdaa905be4ce9769877d9c736c008d76b973e10aa84c25123cd9669f1c
+profiles_config:
+  path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/profiles.yaml
+  sha256: 3b980a6a519c8de3b15e54a962c3a5f098396dab974e72b0ad4a5aa39d93c7ce
+content_config:
+  path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/content.yaml
+  sha256: abefc2b2205576d51eda91ae893155730867ffc3a53564d56c8392f7afd3f9f5
+bpr_config:
+  path: configs/experiments/cf1000/temporal/cf1000-four-methods-full-v1/bpr.yaml
+  sha256: 4e1951c3ed5d2213912738e82b0d59b733087c6e4af940f05ecd8ca9bcaf4db7
+additional_cf_config:
+  path: configs/experiments/cf1000/temporal/cf1000-itemknn-als-v1/models.yaml
+  sha256: c9cb23c5d231b02d16ab5bcbc274228984c7181e1d7aec3e5a040d9d28c9b4e4

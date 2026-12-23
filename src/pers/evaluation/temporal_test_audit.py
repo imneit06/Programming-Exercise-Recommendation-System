@@ -117,9 +117,10 @@ def _prepare(config_path, *, require_new_output=True):
     return root, pins, frozen, view, snapshot, end, users, label_path, lock_path, output
 
 
-def run(config_path):
-    root, pins, frozen, view, snapshot, end, users, label_path, lock_path, output = _prepare(config_path)
-    code = {path: _digest(path) for path in source_files()}
+def _build_records(root, frozen, view, snapshot, end, users, label_path, *, label_end=None):
+    label_end = end if label_end is None else label_end
+    if not view.cutoff < label_end <= end:
+        raise ValueError('label window must be contained in the locked Test window')
     records = {}
     totals = {name: Counter() for name in ('solved', 'attempted')}
     exclusions = Counter()
@@ -133,8 +134,11 @@ def run(config_path):
         missing = _raw_missing(build.sources, users, bounded, end, root)
         keys = verified_keys(missing, _known_versions(build.sources, missing, bounded, end))
         for index, candidate in enumerate(build_candidate_sets(view, users), 1):
-            solved, attempted, count = _replay_acmsguru_labels(
-                build.observed_rows(candidate.user_id), candidate, end, keys)
+            rows = build.observed_rows(candidate.user_id)
+            if label_end < end:
+                rows = [row for row in rows if row['event_time'] is None
+                        or utc_datetime(row['event_time'], 'label event time') < label_end]
+            solved, attempted, count = _replay_acmsguru_labels(rows, candidate, label_end, keys)
             resolved += count
             candidate_counts.append(len(candidate.problem_ids))
             if index == 1 and candidate.counts['catalog']:
@@ -142,7 +146,7 @@ def run(config_path):
             exclusions.update(solved.exclusion_reasons.values())
             row = {'solved': _payload(solved), 'attempted': dict(
                 user_id=candidate.user_id, candidate_set_id=candidate.candidate_set_id,
-                cutoff=view.cutoff.isoformat(), window_end=end.isoformat(), **attempted)}
+                cutoff=view.cutoff.isoformat(), window_end=label_end.isoformat(), **attempted)}
             records[candidate.user_id] = row
             allowed = set(candidate.problem_ids)
             sensitivity = set(candidate.sensitivity_problem_ids)
@@ -165,6 +169,14 @@ def run(config_path):
                    resolved_acmsguru_observations=resolved, solved_exclusion_counts=dict(exclusions),
                    candidate_pairs=sum(candidate_counts), minimum_candidates=min(candidate_counts),
                    catalog_coverage=coverage, failures=failures)
+    return records, summary
+
+
+def run(config_path):
+    root, pins, frozen, view, snapshot, end, users, label_path, lock_path, output = _prepare(config_path)
+    code = {path: _digest(path) for path in source_files()}
+    records, summary = _build_records(root, frozen, view, snapshot, end, users, label_path)
+    failures = summary['failures']
     for path, digest in {**pins, **code}.items():
         if _digest(path) != digest:
             raise ValueError(f'Test audit input changed during execution: {path.name}')

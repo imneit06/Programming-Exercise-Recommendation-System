@@ -42,9 +42,10 @@ def _summary(models):
 
 
 def _stage(dataset, stage, configs, seeds, output, verify, selected=('popularity','content','bpr','hybrid'),
-           *, extended_k=None, weighted_feedback=None):
+           *, extended_k=None, weighted_feedback=None, benchmark_policy=POLICY):
     print(f'{stage.title()}: building candidates from retained history.', flush=True)
-    view, users, candidates = load_stage(dataset,stage)
+    policy_args = {} if benchmark_policy == POLICY else {'policy': benchmark_policy}
+    view, users, candidates = load_stage(dataset,stage,**policy_args)
     print(f'{stage.title()}: candidates ready for {len(users)} users.', flush=True)
     profiles = build_profiles(view,users,configs['profiles_config'])
     counts = {c.user_id:len(c.problem_ids) for c in candidates}
@@ -140,7 +141,7 @@ def _stage(dataset, stage, configs, seeds, output, verify, selected=('popularity
                     score(name, seed, bundle, time.perf_counter()-began)
     # Materialize all model rankings before evaluator-only heldout data can enter.
     verify()
-    labels = load_labels(dataset,stage,candidates)
+    labels = load_labels(dataset,stage,candidates,**policy_args)
     per_user = {}
     for model in models:
         rows = ranked_runs[model['run']]
@@ -152,7 +153,8 @@ def _stage(dataset, stage, configs, seeds, output, verify, selected=('popularity
     write_json(output/'rankings.json',{name:[dict(user_id=r.user_id,candidate_set_id=r.candidate_set_id,
         items=[_jsonable(vars(i)) for i in r.items]) for r,_ in rows] for name,rows in ranked_runs.items()})
     positives=[len(label.problem_ids) for label in labels if label.problem_ids]
-    result = dict(stage='random_'+stage,view_id=view.view_id,users=len(users),
+    stage_prefix = 'random' if benchmark_policy == POLICY else 'per_user_temporal'
+    result = dict(stage=stage_prefix+'_'+stage,view_id=view.view_id,users=len(users),
         history_before=view.cutoff.isoformat(),candidates=_candidate_summary(counts),
         labels=dict(users_with_labels=len(positives),users_without_labels=len(users)-len(positives),
             positive_pairs=sum(positives),macro_recall_ceiling_at_10=statistics.mean(min(K,n)/n for n in positives) if positives else None),
@@ -161,7 +163,7 @@ def _stage(dataset, stage, configs, seeds, output, verify, selected=('popularity
     if extended_k:
         from pers.evaluation.top20 import comparison_payload, evaluate_top20, evaluate_top50
 
-        truth = 'random_ac_holdout'
+        truth = 'random_ac_holdout' if benchmark_policy == POLICY else 'per_user_temporal_ac_holdout'
         def evaluate_at(evaluator):
             return {truth: {(model['model'], model['seed']): evaluator(
                 extended_rankings[model['run']], labels, profiles, configs['profiles_config']) for model in models}}

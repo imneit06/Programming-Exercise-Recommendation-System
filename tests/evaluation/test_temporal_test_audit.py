@@ -1,6 +1,44 @@
 import pytest
 
 
+def test_shortened_audit_excludes_events_at_the_exclusive_end(monkeypatch):
+    from contextlib import contextmanager
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+
+    from pers.core.contracts import CandidateSet
+    from pers.evaluation import temporal_test_audit as audit
+
+    cutoff = datetime(2025, 7, 1, tzinfo=timezone.utc)
+    short = datetime(2025, 11, 1, tzinfo=timezone.utc)
+    end = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    view = SimpleNamespace(cutoff=cutoff)
+    candidate = CandidateSet('set', 'u', 'view', 'snapshot', cutoff, ('early', 'edge'), ('early', 'edge'), {},
+                             {'catalog': 2, 'global_candidates': 2})
+    rows = [
+        dict(problem_id=problem, event_time=when, submission_id=problem, observed_time=end.isoformat(), verdict='OK',
+             participant_type='PRACTICE', attribution_verified=True, is_team=False, ghost=False,
+             version_id=problem)
+        for problem, when in [('early', datetime(2025, 10, 31, tzinfo=timezone.utc).isoformat()),
+                              ('edge', short.isoformat())]
+    ]
+
+    @contextmanager
+    def reader(*args):
+        assert args[2] == end
+        yield view, {'u': True}, SimpleNamespace(sources=None, observed_rows=lambda uid: rows)
+
+    monkeypatch.setattr(audit, '_label_reader', reader)
+    monkeypatch.setattr(audit, 'build_candidate_sets', lambda *_: (candidate,))
+    monkeypatch.setattr(audit, '_raw_missing', lambda *_: [])
+    monkeypatch.setattr(audit, '_known_versions', lambda *_: set())
+    freeze = {'gate_thresholds': {'coverage_min': .95, 'candidates_per_user_min': 1}}
+    labels, summary = audit._build_records(None, freeze, view, None, end, ('u',), None, label_end=short)
+    assert labels['u']['solved']['problem_ids'] == ('early',)
+    assert labels['u']['attempted']['problem_ids'] == ['early']
+    assert not summary['failures']
+
+
 def test_replay_attestation_requires_label_bytes_and_resolved_count():
     from pers.evaluation.temporal_test_audit import _verify_replay
 

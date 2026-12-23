@@ -47,7 +47,7 @@ Chọn config theo **dataset, protocol và run**. Hai bộ đã freeze riêng, k
 
 - Đường dẫn tương đối trong YAML dưới `configs/` được tính từ **gốc repository**, không phải thư mục YAML. Chạy lệnh PowerShell từ gốc repo.
 - Giữ nguyên bytes của YAML/JSON theo `.gitattributes`: mặc định CRLF; các recipe đã công bố có ngoại lệ `-text` để bảo toàn LF/CRLF gốc khi clone/checkout. Không sửa config đã ghim để đổi đường dẫn, tham số hoặc vượt checksum của run cũ.
-- [path-relocations.json](path-relocations.json) phân giải layout raw cũ sang `data/raw/`; [artifact-relocations.json](artifact-relocations.json) phân giải các gói run đã chuyển sang layout output theo dataset. Đây là hai registry riêng, không bỏ qua kiểm tra checksum.
+- [path-relocations.json](path-relocations.json) phân giải layout raw cũ sang `data/raw/`. [artifact-relocations.json](artifact-relocations.json) phân giải snapshot chuẩn hóa, view Temporal và gói run đã chuyển vị trí. Pipeline vẫn kiểm tra checksum ở vị trí mới.
 - [config-relocations.json](config-relocations.json) ánh xạ chính xác từng YAML cũ sang vị trí mới và SHA256 trước khi chuyển. Shared resolver kiểm tra bytes khi đọc tham chiếu cũ trong YAML/manifest; không sửa manifest hoặc các registry lịch sử. CLI dùng đường dẫn mới trong README, không coi registry là alias cho mọi lệnh shell. Recipe mới ghi đường dẫn mới và pin checksum như cũ.
 - Recipes hoàn tất có output IDs cố định. Lượt mới cần config/run ID mới và đúng phạm vi được duyệt; giữ partial output để chẩn đoán, không tự xóa rồi ghi đè.
 - Theo [quy định workspace](../.claude/rules/heavy-commands.md), người dùng chạy các lệnh xử lý dữ liệu thật/train/evaluate. Việc cập nhật README không yêu cầu chạy lại pipeline.

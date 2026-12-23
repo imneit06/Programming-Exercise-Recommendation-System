@@ -158,7 +158,7 @@ def _build_as_of(snapshot,cutoff,policy_path,working,stack):
     boundary = utc_datetime(config['observed_through'], 'observed_through')
     root = config_root(policy_path)
     manifest_path = _path(root, config['normalized_manifest'])
-    output = _path(root, config['output_root']) / config['view_id']
+    output = _path(root, Path(config['output_root']) / config['view_id'])
     if output.exists():
         raise FileExistsError(f'as-of directory already exists: {output}')
     publication_bytes = manifest_path.read_bytes()

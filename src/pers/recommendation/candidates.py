@@ -33,14 +33,19 @@ def _read_view(view, *, include_events=True):
     random_view = (manifest.get('artifact_kind')=='random_pair_feature_views'
         and manifest.get('protocol_kind')=='random-ac-pairs-v1'
         and view.policy_versions.get('random_mask')=='random-ac-pairs-v1')
-    if (manifest.get('status')!='complete' or (manifest.get('artifact_kind')!='as_of_development_views' and not random_view)
+    chronological_policy = 'per-user-chronological-ac-pairs-v1'
+    chronological_view = (manifest.get('artifact_kind')=='chronological_pair_feature_views'
+        and manifest.get('protocol_kind')==chronological_policy
+        and view.policy_versions.get('chronological_mask')==chronological_policy)
+    masked_view = random_view or chronological_view
+    if (manifest.get('status')!='complete' or (manifest.get('artifact_kind')!='as_of_development_views' and not masked_view)
             or manifest['view_id']!=view.view_id or manifest['snapshot_id']!=view.snapshot_id
             or utc_datetime(manifest['cutoff'],'cutoff')!=view.cutoff
             or utc_datetime(manifest['observed_through'],'observed_through')!=view.observed_through
             or manifest['policy_versions']!=dict(view.policy_versions)):
         raise ValueError('as-of contract mismatch')
     expected={name+'.parquet' for name in ('events','problems','contests')} | {
-        'split-audit.json' if random_view else 'temporal-audit.json'}
+        'split-audit.json' if masked_view else 'temporal-audit.json'}
     if set(manifest['outputs'])!=expected:
         raise ValueError('unexpected as-of outputs')
     for name,digest in manifest['outputs'].items():

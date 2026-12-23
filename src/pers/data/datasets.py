@@ -112,7 +112,7 @@ def _load_policy(path: Path):
     return config
 
 
-def _path(root: Path, value: str) -> Path:
+def _path(root: Path, value: str | Path) -> Path:
     return resolve_path(root,value)
 
 
@@ -161,7 +161,7 @@ def _normalize(raw: RawManifest, policy_path: Path, working: Path, stack) -> Sna
     config = _load_policy(policy_path)
     root = config_root(policy_path)
     cutoff = utc_datetime(config['reference_cutoff'], 'reference_cutoff')
-    output = _path(root, config['output_root']) / config['snapshot_id']
+    output = _path(root, Path(config['output_root']) / config['snapshot_id'])
     if output.exists():
         raise FileExistsError(f'snapshot directory already exists: {output}')
     manifest_path = raw.manifest_path.resolve()
