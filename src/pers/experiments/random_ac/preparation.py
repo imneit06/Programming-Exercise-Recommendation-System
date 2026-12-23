@@ -20,7 +20,10 @@ from pers.core.provenance import _digest
 from pers.recommendation.candidates import _build_candidates, _read_view, load_as_of
 
 POLICY = 'random-ac-pairs-v1'
+CHRONOLOGICAL_POLICY = 'per-user-chronological-ac-pairs-v1'
 STAGES = {'validation': {'train'}, 'test': {'train', 'validation'}}
+BENCHMARK_KINDS = {POLICY: 'random_ac_pair_benchmark', CHRONOLOGICAL_POLICY: 'chronological_ac_pair_benchmark'}
+FEATURE_KINDS = {POLICY: 'random_pair_feature_views', CHRONOLOGICAL_POLICY: 'chronological_pair_feature_views'}
 
 
 def execution_stages(values=None):
@@ -163,11 +166,12 @@ def prepare_views(source, catalog_view, users, destination, dataset_id, split_se
     return destination/'manifest.json'
 
 
-def _manifest(path):
+def _manifest(path, *, policy=POLICY):
     path = Path(path)
     data = json.loads(path.read_text(encoding='utf-8'))
-    if data.get('status')!='complete' or data.get('artifact_kind')!='random_ac_pair_benchmark' or data.get('protocol_kind')!=POLICY:
-        raise ValueError('completed random benchmark required')
+    if (data.get('status')!='complete' or data.get('artifact_kind')!=BENCHMARK_KINDS[policy]
+            or data.get('protocol_kind')!=policy):
+        raise ValueError(f'completed benchmark required for {policy}')
     return path.parent, data
 
 
@@ -178,16 +182,16 @@ def _verified_file(directory, manifest, name):
     return path
 
 
-def load_stage(path, stage):
+def load_stage(path, stage, *, policy=POLICY):
     """Only masked history, users and fixed catalog; heldout label files stay unread."""
     if stage not in STAGES:
         raise ValueError('unsupported random stage')
-    directory, manifest = _manifest(path)
+    directory, manifest = _manifest(path, policy=policy)
     users = tuple(json.loads(_verified_file(directory,manifest,'users.json').read_text(encoding='utf-8')))
     catalog = tuple(json.loads(_verified_file(directory,manifest,'catalog.json').read_text(encoding='utf-8')))
     view_path = _verified_file(directory,manifest,stage+'/manifest.json')
     meta = json.loads(view_path.read_text(encoding='utf-8'))
-    if (meta.get('artifact_kind')!='random_pair_feature_views' or meta.get('protocol_kind')!=POLICY
+    if (meta.get('artifact_kind')!=FEATURE_KINDS[policy] or meta.get('protocol_kind')!=policy
             or meta.get('snapshot_id')!=manifest['snapshot_id'] or meta.get('cutoff')!=manifest['history_before']
             or meta.get('view_id')!=manifest['dataset_id']+'-'+stage):
         raise ValueError('random stage contract mismatch')
@@ -223,11 +227,11 @@ class RandomLabels:
     problem_ids: tuple[str,...]
 
 
-def load_labels(path, stage, candidates):
+def load_labels(path, stage, candidates, *, policy=POLICY):
     """Evaluator-only entry point, called after all stage rankings are materialized."""
     if stage not in STAGES:
         raise ValueError('unsupported random stage')
-    directory, manifest = _manifest(path)
+    directory, manifest = _manifest(path, policy=policy)
     body = json.loads(_verified_file(directory,manifest,stage+'-labels.json').read_text(encoding='utf-8'))
     if set(body) != {c.user_id for c in candidates}:
         raise ValueError('random labels/cohort mismatch')

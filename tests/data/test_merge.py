@@ -214,6 +214,24 @@ def test_merge_preserves_versions_observations_and_deduplicates_only_exact_rows(
     with pytest.raises(ValueError,match='exists'):run_merge(f['config'])
 
 
+def test_merge_refuses_to_recreate_relocated_snapshot(merge_fixture, tmp_path):
+    from pers.data.merge import run_merge
+
+    fixture = merge_fixture
+    fixture['recipe']['output_root'] = 'data/processed'
+    policy = fixture['save']()
+    source = 'data/processed/merged-fixture'
+    target = 'data/processed/cf5000/merged-fixture'
+    (tmp_path / target).mkdir(parents=True)
+    registry = tmp_path / 'configs' / 'artifact-relocations.json'
+    registry.parent.mkdir()
+    registry.write_text(json.dumps(dict(schema_version='0.1', aliases=[dict(source=source, target=target)])))
+
+    with pytest.raises(ValueError, match='merge/audit output already exists'):
+        run_merge(policy)
+    assert not (tmp_path / source).exists()
+
+
 @pytest.mark.parametrize('failure',['manifest_hash','parquet_hash','raw_hash','policy','duplicate_source'])
 def test_invalid_sources_fail_before_publication(merge_fixture,failure):
     from pers.data.merge import run_merge

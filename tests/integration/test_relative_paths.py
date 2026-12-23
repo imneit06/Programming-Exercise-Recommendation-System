@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 
@@ -52,6 +53,40 @@ def test_relative_publications_still_pass_validation_guards(validation_run):
         assert labels.labels[0].problem_ids == ('10/B',)
         return 'evaluated'
     assert execute_validation(path, lambda features: ['synthetic-ranking'], evaluate) == 'evaluated'
+
+
+@pytest.mark.parametrize('stage', ['normalize', 'as-of'])
+def test_data_publication_refuses_to_recreate_relocated_directory(inputs, tmp_path, stage):
+    from pers.data.datasets import prepare
+    from pers.data.temporal import prepare_as_of
+
+    config, _, save = inputs
+    output_root = tmp_path / 'data' / 'processed'
+    config['output_root'] = str(output_root)
+    policy = save()
+    build = prepare
+    publication = output_root / config['snapshot_id']
+    if stage == 'as-of':
+        prepare(policy)
+        policy = tmp_path / 'temporal.yaml'
+        policy.write_text(yaml.safe_dump(dict(schema_version='0.1', policy_id='temporal-evidence-v1',
+            normalized_manifest=str(publication / 'manifest.json'), output_root=str(output_root),
+            view_id='fixture-view', cutoff='2025-01-01T00:00:00Z', observed_through='2026-01-03T00:00:00Z')))
+        build = prepare_as_of
+        publication = output_root / 'fixture-view'
+
+    build(policy)
+    relocated = tmp_path / 'data' / 'processed' / 'cf1000' / publication.name
+    relocated.parent.mkdir(parents=True)
+    publication.rename(relocated)
+    registry = tmp_path / 'configs' / 'artifact-relocations.json'
+    registry.parent.mkdir()
+    registry.write_text(json.dumps(dict(schema_version='0.1', aliases=[dict(
+        source=publication.relative_to(tmp_path).as_posix(), target=relocated.relative_to(tmp_path).as_posix())])))
+
+    with pytest.raises(FileExistsError, match='already exists'):
+        build(policy)
+    assert not publication.exists()
 
 
 def test_relocated_raw_keeps_normalized_label_reader_working_without_junction(inputs,tmp_path):

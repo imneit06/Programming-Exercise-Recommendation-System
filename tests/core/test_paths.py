@@ -97,7 +97,9 @@ def test_relative_recorded_path_resolves_in_current_checkout(tmp_path):
     ('output/data-preparation/cf5000/fixture', 'output/preparation/cf5000/fixture'),
     ('output/validation/cf1000/analyses/fixture', 'output/cf1000/temporal/validation/analyses/fixture'),
     ('output/benchmarks/random/cf5000/fixture-test', 'output/cf5000/random-ac/test/fixture-test'),
-    ('output/validation/bpr-fixed/fixture-run', 'output/validation/cf5000/bpr-v1')])
+    ('output/validation/bpr-fixed/fixture-run', 'output/validation/cf5000/bpr-v1'),
+    ('data/processed/fixture-normalized', 'data/processed/cf1000/normalized-v1'),
+    ('data/processed/fixture-asof', 'data/splits/cf5000/temporal/as-of-2025-05-01')])
 def test_artifact_move_resolves_legacy_config_without_changing_data_registry(tmp_path, source, target):
     import json
     from pers.core.paths import resolve_path, rebase_recorded
@@ -123,6 +125,8 @@ def test_artifact_move_resolves_legacy_config_without_changing_data_registry(tmp
     ('output/validation/fixture', 'output/data-preparation/cf5000/fixture'),
     ('output/benchmarks/random/cf5000/fixture', 'output/cf5000/temporal/validation/runs/fixture'),
     ('output/benchmarks/random/cf5000/fixture', 'output/cf1000/random-ac/test/fixture'),
+    ('data/processed/fixture', 'data/raw/cf1000/fixture'),
+    ('data/splits/fixture', 'data/splits/cf1000/../escape'),
     ('artifacts/runs/fixture', 'output/validation/../escape')])
 def test_artifact_relocations_reject_other_scopes(tmp_path, source, target):
     import json

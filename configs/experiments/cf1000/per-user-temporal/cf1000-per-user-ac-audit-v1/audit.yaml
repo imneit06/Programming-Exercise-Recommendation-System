@@ -1,0 +1,8 @@
+schema_version: '0.1'
+random_benchmark_manifest:
+  path: data/benchmarks/random/cf1000-ac-pair-v1/manifest.json
+  sha256: be7053e2abc461124b6cdfc56e933e310f278b5acccfa91132265fb6e48e603f
+history_manifest:
+  path: data/splits/cf1000/temporal/as-of-2025-07-01/manifest.json
+  sha256: d1e9dfff83e7e8a6fa265923980d87948fdb83b8fb02b296a0e235766ac137fd
+output: output/cf1000/per-user-temporal/audit/cf1000-per-user-ac-audit-v1/summary.json

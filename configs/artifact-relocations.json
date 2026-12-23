@@ -204,6 +204,74 @@
     {
       "source": "output/data-preparation/cf5000/p06-cf5000-validation-v1",
       "target": "output/preparation/cf5000/p06-cf5000-validation-v1"
+    },
+    {
+      "source": "data/processed/p06-external1000-normalized-v1",
+      "target": "data/processed/cf1000/normalized-v1"
+    },
+    {
+      "source": "data/processed/p06-cf5000-merged-v1",
+      "target": "data/processed/cf5000/normalized-v1"
+    },
+    {
+      "source": "data/processed/p06-cf5000-b01-normalized-v1",
+      "target": "data/processed/cf5000/normalized-batches-v1/b01"
+    },
+    {
+      "source": "data/processed/p06-cf5000-b02-normalized-v1",
+      "target": "data/processed/cf5000/normalized-batches-v1/b02"
+    },
+    {
+      "source": "data/processed/p06-cf5000-b03-normalized-v1",
+      "target": "data/processed/cf5000/normalized-batches-v1/b03"
+    },
+    {
+      "source": "data/processed/p06-cf5000-b04-normalized-v1",
+      "target": "data/processed/cf5000/normalized-batches-v1/b04"
+    },
+    {
+      "source": "data/processed/p06-cf5000-b05-normalized-v1",
+      "target": "data/processed/cf5000/normalized-batches-v1/b05"
+    },
+    {
+      "source": "data/processed/p06-cf5000-b06-normalized-v1",
+      "target": "data/processed/cf5000/normalized-batches-v1/b06"
+    },
+    {
+      "source": "data/processed/p06-cf5000-b07-normalized-v1",
+      "target": "data/processed/cf5000/normalized-batches-v1/b07"
+    },
+    {
+      "source": "data/processed/p06-cf5000-b08-normalized-v1",
+      "target": "data/processed/cf5000/normalized-batches-v1/b08"
+    },
+    {
+      "source": "data/splits/p09-cf1000-february-asof-v1",
+      "target": "data/splits/cf1000/temporal/as-of-2025-02-01"
+    },
+    {
+      "source": "data/splits/p09-cf1000-march-asof-v1",
+      "target": "data/splits/cf1000/temporal/as-of-2025-03-01"
+    },
+    {
+      "source": "data/splits/p06-g2-train-asof-v1",
+      "target": "data/splits/cf1000/temporal/as-of-2025-05-01"
+    },
+    {
+      "source": "data/splits/p06-g2-test-cutoff-asof-v1",
+      "target": "data/splits/cf1000/temporal/as-of-2025-07-01"
+    },
+    {
+      "source": "data/processed/cf5000-historical-v2-train-asof",
+      "target": "data/splits/cf5000/temporal/as-of-2024-12-01"
+    },
+    {
+      "source": "data/processed/p06-cf5000-train-asof-v1",
+      "target": "data/splits/cf5000/temporal/as-of-2025-05-01"
+    },
+    {
+      "source": "data/processed/p06-cf5000-test-cutoff-asof-v1",
+      "target": "data/splits/cf5000/temporal/as-of-2025-07-01"
     }
   ]
 }

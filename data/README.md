@@ -10,14 +10,14 @@ Cập nhật **21/11/2026**. Hai bộ temporal đã được phê duyệt G2/Gat
 | --- | --- | --- |
 | User trong cohort | 1.000 | 5.000 = 1.000 gốc + 4.000 bổ sung |
 | Submission IDs duy nhất | 685.948 | 3.368.187 sau union 9 nguồn |
-| Normalized snapshot | `processed/p06-external1000-normalized-v1/` | `processed/p06-cf5000-merged-v1/` |
-| Frozen metadata | `frozen/cf1000-historical-v1/` | `frozen/cf5000-historical-v1/` |
-| Solved Validation | 4.239 nhãn / 255 user | 24.602 nhãn / 1.312 user |
-| Attempted Validation | 4.531 nhãn / 267 user | 26.306 nhãn / 1.370 user |
+| Normalized snapshot | `processed/cf1000/normalized-v1/` | `processed/cf5000/normalized-v1/` |
+| Frozen metadata | `frozen/cf1000-historical-v1/`, `frozen/cf1000-historical-v2/` | `frozen/cf5000-historical-v1/`, `frozen/cf5000-historical-v2/` |
+| Solved Validation v1 | 4.239 nhãn / 255 user | 24.602 nhãn / 1.312 user |
+| Attempted Validation v1 | 4.531 nhãn / 267 user | 26.306 nhãn / 1.370 user |
 
 Số observations/version không phải số submission duy nhất: một submission có thể được quan sát nhiều lần, có provenance khác nhau hoặc liên quan nhiều thành viên đội. Snapshot gộp có kind `merged_normalized_observations_not_as_of`; **normalized không phải đầu vào trực tiếp cho trainer**.
 
-Hai bộ cùng các mốc UTC: Train trước **01/05/2025**, Validation **[01/05,01/07/2025)**, Test **[01/07,01/09/2025)**. Views tại cutoff Test chỉ là lịch sử trước 01/07, không chứa nhãn Test. **Test temporal chưa mở**; G3 chưa hoàn tất.
+Temporal v1 dùng cùng các mốc UTC cho hai bộ, với Train trước **01/05/2025**, Validation **[01/05,01/07/2025)** và Test **[01/07,01/09/2025)**. Các mốc v2 và trạng thái G3/Test hiện hành nằm trong [Project Summary](../docs/project_summary.md). View ngày **01/07/2025** chứa lịch sử trước cutoff Test.
 
 ## Các bước tiền xử lý hiện tại
 
@@ -39,20 +39,23 @@ Các đường dẫn trong bảng tính từ `data/`:
 | --- | --- |
 | `raw/cf1000-handoff-v1/` | Raw bộ 1.000 và provenance gốc |
 | `raw/cf5000-expansion-v1/` | Tám batch raw bổ sung, responses/checkpoints/manifests/logs |
-| `processed/p06-external1000-normalized-v1/` | Toàn bộ normalized bộ 1.000; có lịch sử sau cutoff |
-| `processed/p06-cf5000-b01-normalized-v1/` … `p06-cf5000-b08-normalized-v1/` | Tám normalized sources giữ để truy nguồn |
-| `processed/p06-cf5000-merged-v1/` | Union/audit 9 nguồn, 5.000 user |
-| `splits/p06-g2-train-asof-v1/` | Feature view bộ 1.000 trước 01/05/2025 |
-| `splits/p06-g2-test-cutoff-asof-v1/` | Lịch sử bộ 1.000 trước 01/07/2025 |
-| `processed/p06-cf5000-train-asof-v1/` | Feature view bộ 5.000 trước 01/05/2025 |
-| `processed/p06-cf5000-test-cutoff-asof-v1/` | Lịch sử bộ 5.000 trước 01/07/2025 |
-| `frozen/cf1000-historical-v1/`, `frozen/cf5000-historical-v1/` | Metadata/checksums/configs/reviews của hai freeze riêng |
+| `processed/cf1000/normalized-v1/` | Toàn bộ lịch sử quan sát đã chuẩn hóa của 1.000 user, dùng cho EDA tổng quan |
+| `processed/cf5000/normalized-v1/` | Toàn bộ lịch sử quan sát đã chuẩn hóa của 5.000 user, sau khi gộp 9 nguồn |
+| `processed/cf5000/normalized-batches-v1/b01/` … `b08/` | Tám batch đã chuẩn hóa, giữ để truy nguồn bộ 5.000 |
+| `splits/cf1000/temporal/as-of-2025-02-01/` | Train Temporal v2 bộ 1.000 |
+| `splits/cf1000/temporal/as-of-2025-03-01/` | View khảo sát cửa sổ tháng 3 của bộ 1.000 |
+| `splits/cf1000/temporal/as-of-2025-05-01/` | Train Temporal v1 bộ 1.000 |
+| `splits/cf1000/temporal/as-of-2025-07-01/` | Lịch sử trước cutoff Test của bộ 1.000 |
+| `splits/cf5000/temporal/as-of-2024-12-01/` | Train Temporal v2 bộ 5.000 |
+| `splits/cf5000/temporal/as-of-2025-05-01/` | Train Temporal v1 bộ 5.000 |
+| `splits/cf5000/temporal/as-of-2025-07-01/` | Lịch sử trước cutoff Test của bộ 5.000 |
+| `frozen/cf1000-historical-v1/`, `frozen/cf1000-historical-v2/`, `frozen/cf5000-historical-v1/`, `frozen/cf5000-historical-v2/` | Metadata, checksum, config và review của từng freeze |
 | `benchmarks/random/cf1000-ac-pair-v1/` | Random assignments, catalog, masked feature views và nhãn riêng |
 | `benchmarks/random/cf5000-ac-pair-v1/` | Bộ chia random5.000 đã complete; mới đánh giá Validation, Test còn giữ lại |
 | `collection-plans/`, `protocol-drafts/` | Private cohort plans và nguồn policy/cohort đã ghim |
 | `archive/` | Dữ liệu lịch sử được lưu riêng theo các đợt dọn |
 
-Vị trí `processed/` của hai views bộ 5.000 là tên đã được công bố, không phải nhầm đường dẫn; không di chuyển/sửa manifest chỉ để đổi tên thư mục.
+`processed/` nhóm dữ liệu chuẩn hóa theo bộ user. `splits/` nhóm view Temporal theo bộ user và ngày cutoff UTC. Khi đọc recipe hoặc manifest đã công bố, pipeline phân giải đường dẫn cũ qua [registry vị trí artifact](../configs/artifact-relocations.json). Các ID và checksum đã công bố tiếp tục nhận diện cùng artifact.
 
 Candidates/nhãn temporal bộ 1.000 nằm tại `artifacts/runs/p06-g2-validation-practice-v1/`; bộ 5.000 nằm tại `output/preparation/cf5000/p06-cf5000-validation-v1/`. Giữ các nguồn này vì freeze/runner còn tham chiếu.
 
@@ -85,6 +88,6 @@ Các phần chính của bộ 5.000 cộng lại khoảng **4,16 GiB**; con số
 
 `frozen/` không chứa bản sao toàn bộ dataset. Bàn giao cần giữ các nguồn mà manifest tham chiếu, cùng reviews và artifacts cần thiết. Recipes hoàn tất có ID cố định; không chạy lại để ghi đè output hoặc tự xóa partial run.
 
-[Registry dữ liệu](../configs/path-relocations.json) phân giải raw cũ dưới `data/external/cf1000-handoff-v1` sang `data/raw/cf1000-handoff-v1`; không cần junction. Giữ nguyên bytes/checksums của nguồn đã công bố. Code lịch sử chưa có resolver có thể cần layout tương ứng trong workspace tái lập riêng.
+[Registry đường dẫn raw](../configs/path-relocations.json) ghi vị trí raw bộ 1.000. [Registry vị trí artifact](../configs/artifact-relocations.json) ghi vị trí của các snapshot chuẩn hóa, view Temporal và run đã di chuyển. Khi bàn giao để tái lập, dùng code kèm các registry này. Code lịch sử có thể cần layout tương ứng trong workspace tái lập riêng.
 
 Theo xác nhận ngày 15/11, ZIP bàn giao gốc và bảy Parquet export lịch sử trùng đã bị xóa; không cam kết khôi phục đầy đủ packet đó. Raw, normalized, views và freeze đang dùng vẫn được giữ. Lịch sử dọn/khôi phục tra tại [artifacts](../artifacts/README.md); không coi tất cả archive là nguồn có thể xóa.

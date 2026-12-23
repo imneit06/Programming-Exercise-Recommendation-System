@@ -21,7 +21,7 @@ def relocation_config(root: Path) -> Path | None:
 
 
 def _artifact_aliases(root: Path, registry_text: str | None):
-    """Keep result moves separate from the immutable, pinned data-layout registry."""
+    """Keep checkout artifact moves separate from the pinned data-layout registry."""
     if registry_text is None:
         return []
     data = json.loads(registry_text)
@@ -33,7 +33,7 @@ def _artifact_aliases(root: Path, registry_text: str | None):
                 or any(p in ('', '.', '..') for p in value.split('/'))
                 or len(PurePosixPath(value).parts) < minimum
                 or PurePosixPath(value).parts[:len(scope)] != scope):
-            raise ValueError('artifact relocation must stay within supported run/output scopes')
+            raise ValueError('artifact relocation must stay within supported data/run/output scopes')
         return root.joinpath(*PurePosixPath(value).parts)
     aliases = []
     for row in data['aliases']:
@@ -41,7 +41,13 @@ def _artifact_aliases(root: Path, registry_text: str | None):
             raise ValueError('invalid artifact relocation fields')
         raw_source = row['source'] if isinstance(row['source'], str) else ''
         raw_target = row['target'] if isinstance(row['target'], str) else ''
-        if raw_source.startswith('output/benchmarks/random/'):
+        if raw_source.startswith(('data/processed/', 'data/splits/')):
+            scope = PurePosixPath(raw_target).parts[:2]
+            if scope not in (('data', 'processed'), ('data', 'splits')):
+                raise ValueError('data artifact target must be under data/processed or data/splits')
+            source = prefix(raw_source, ('data',), 3)
+            target = prefix(raw_target, scope, 4)
+        elif raw_source.startswith('output/benchmarks/random/'):
             source = prefix(raw_source, ('output', 'benchmarks', 'random'), 5)
             dataset = source.relative_to(root).parts[3]
             stage = source.name.rsplit('-', 1)[-1]

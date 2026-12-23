@@ -280,7 +280,7 @@ def run_merge(config_path):
     utc_datetime(config['reference_cutoff'],'reference_cutoff')
     if not isinstance(config['sources'],list) or len(config['sources'])<2:raise ValueError('at least two sources required')
     root=config_root(config_path)
-    output=(_path(root,config['output_root'])/config['snapshot_id']).resolve()
+    output=_path(root,Path(config['output_root'])/config['snapshot_id'])
     audit=resolve_output(root, Path(config['audit_root']) / config['merge_id'])
     for path in (output,audit):
         if not path.is_relative_to(root.resolve()):raise ValueError('outputs must stay inside workspace')

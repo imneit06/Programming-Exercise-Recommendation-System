@@ -16,6 +16,8 @@
 
 Khi viết báo cáo, dùng Solved@10 trên toàn bộ ứng viên làm kết quả chính. Top 20/50, Attempted và phân tích theo nhóm hỗ trợ diễn giải. Khi bàn giao demo, tra model, mappings và view đúng cutoff ở bước [P11–P12](phase07-api-and-demo.md).
 
+**Đối chiếu bổ trợ sau Test.** Đã tiếp nhận `cf5000-test-window-comparison-v1` với trạng thái `complete`, 0 lượt train và 0 lượt tạo rankings mới. Hai checksum đầu ra khớp manifest. Đối chiếu 480 mean của năm metrics ranking qua hai nhãn, tám mô hình và K = 10/20/50 với hai báo cáo Test gốc, sai số dưới `1e-10`. Cửa sổ bốn tháng của bộ 5.000 có 1.566 user/40.365 nhãn Solved. Cả 1.000 user chung có cùng tập ứng viên chính và 328 user có nhãn Solved giống nhau ở hai bộ. Trên 328 user đó, Solved NDCG@20 của BPR là 0,06071 → 0,06068, ALS là 0,04600 → 0,05167 và CF + Difficulty là 0,06613 → 0,06369 khi chuyển từ lượt 1.000 sang 5.000. Đây là so sánh mô tả hai lượt đã khóa với cấu hình riêng. [Hướng dẫn chạy](../../../../configs/experiments/cf5000/temporal/cf5000-test-window-comparison-v1/README.md) · [Báo cáo đối chiếu](../../../../output/cf5000/temporal/test/cf5000-test-window-comparison-v1/top-k-report.md)
+
 ## Checklist và bằng chứng
 
 <details>

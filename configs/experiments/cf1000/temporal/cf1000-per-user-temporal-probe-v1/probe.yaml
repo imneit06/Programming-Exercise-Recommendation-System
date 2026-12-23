@@ -1,0 +1,13 @@
+schema_version: '0.1'
+audit_kind: per-user-temporal-coverage-probe
+protocol: configs/protocols/cf1000-historical-v2/protocol.yaml
+freeze_inputs: configs/protocols/cf1000-historical-v2/freeze-inputs.yaml
+validation_label_policy: configs/protocols/cf1000-historical-v2/validation-identity-replay.yaml
+catalog_views:
+  - path: data/splits/cf1000/temporal/as-of-2025-02-01/manifest.json
+    sha256: f04c4bef8dae95000c74517bcf2b144cfb1531cc12d5c94f1cf0f40c20e5183e
+  - path: data/splits/cf1000/temporal/as-of-2025-03-01/manifest.json
+    sha256: bf88c8909c43947bc7d726790fca446e3a0e112d70d5154e0354d21ea1911702
+  - path: data/splits/cf1000/temporal/as-of-2025-05-01/manifest.json
+    sha256: aa7952fdaa905be4ce9769877d9c736c008d76b973e10aa84c25123cd9669f1c
+output: output/cf1000/temporal/validation/analyses/cf1000-per-user-temporal-probe-v1/summary.json
