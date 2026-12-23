@@ -1,0 +1,26 @@
+# Thăm dò Validation: độ khó user tự chọn có ổn định theo thời gian không. Không train, không Test.
+# min_problems, shrinkage và ngưỡng GO được chốt trước khi chạy.
+# Kết quả quyết định GO/NO-GO: nhóm not_in_earlier_cohort. Nhóm all và cf1000 chỉ tham khảo.
+schema_version: '0.1'
+run_id: p09-cf5000-challenge-preference-v1
+output_root: output/cf5000/temporal/validation/analyses
+label_config:
+  path: configs/preparation/cf5000/temporal-v2/validation-acmsguru.yaml
+  sha256: 9bed3ba129184ee372adee2a4eb9a93983245f834ce07dc23946b8d4dfbc6808
+cohort:
+  path: data/frozen/cf5000-historical-v1/cohort.json
+  sha256: 8ebbc5ffb008f049d9f58845953e4fa785ebebf343a9fef27e601281e1223e3b
+published_preparation:
+  path: output/preparation/cf5000/cf5000-historical-v2-validation-acmsguru/manifest.json
+  sha256: c9d6ad48694c36adb379653a460debba8af3cd5996c0ba53e9d23b060c60ecfb
+profiles_config:
+  path: configs/experiments/cf1000/temporal/p08-baselines-v1/profiles.yaml
+  sha256: 8891f7b09042f4882eb51e0811af92250994d90d17277859cfa513058350c0ac
+earlier_cohort:
+  path: data/frozen/cf1000-historical-v1/cohort.json
+  sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+min_problems: 5
+shrinkage: 10
+go_relative_improvement: 0.10
+bootstrap_samples: 2000
+seed: 0

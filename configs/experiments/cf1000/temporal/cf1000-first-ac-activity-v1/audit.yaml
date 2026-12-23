@@ -1,0 +1,12 @@
+schema_version: '0.1'
+run_id: p09-cf1000-first-ac-activity-v1
+output_root: output/cf1000/temporal/validation/analyses
+label_config:
+  path: configs/experiments/cf1000/temporal/cf1000-february-coverage-v1/validation-preparation.yaml
+  sha256: 6b5fb8ba06ae545ba294f4460bbc5cb290c84019da8658d7fdbf72b0f15c1961
+cohort:
+  path: data/frozen/cf1000-historical-v1/cohort.json
+  sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+published_preparation:
+  path: output/preparation/cf1000/p09-cf1000-february-validation-prepared-v1/manifest.json
+  sha256: 77dbbd92a1422521d56a3605f73325d361c524f4701d4f5c3e83ffc6765618f4

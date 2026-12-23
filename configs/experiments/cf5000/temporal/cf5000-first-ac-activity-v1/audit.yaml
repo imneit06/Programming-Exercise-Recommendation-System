@@ -1,0 +1,12 @@
+schema_version: '0.1'
+run_id: p09-cf5000-first-ac-activity-v1
+output_root: output/cf5000/temporal/validation/analyses
+label_config:
+  path: configs/preparation/cf5000/temporal-v2/validation-acmsguru.yaml
+  sha256: 9bed3ba129184ee372adee2a4eb9a93983245f834ce07dc23946b8d4dfbc6808
+cohort:
+  path: data/frozen/cf5000-historical-v1/cohort.json
+  sha256: 8ebbc5ffb008f049d9f58845953e4fa785ebebf343a9fef27e601281e1223e3b
+published_preparation:
+  path: output/preparation/cf5000/cf5000-historical-v2-validation-acmsguru/manifest.json
+  sha256: c9d6ad48694c36adb379653a460debba8af3cd5996c0ba53e9d23b060c60ecfb
