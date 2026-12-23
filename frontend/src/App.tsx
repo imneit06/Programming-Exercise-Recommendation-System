@@ -146,7 +146,11 @@ export default function App() {
   return (
     <div className="page">
       <header className="topbar">
-        <h1>Hệ khuyến nghị bài tập Codeforces</h1>
+        <div>
+          <p className="topbar__eyebrow">Đồ án Hệ khuyến nghị · demo offline</p>
+          <h1>Hệ khuyến nghị bài tập Codeforces</h1>
+          <p className="topbar__sub">Gợi ý tối đa 10 bài chưa Accepted, cân bằng khả năng giải được và mức thử thách phù hợp.</p>
+        </div>
         <p className="topbar__meta">
           {import.meta.env.MODE === 'mock' && <span className="badge badge--mock">Dữ liệu giả (mock)</span>}
           <span>Bundle <code>{info.bundle_id}</code></span>

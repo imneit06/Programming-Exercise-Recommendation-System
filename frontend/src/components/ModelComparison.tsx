@@ -7,6 +7,7 @@ import { BAND_LABEL, flagLabel } from '../labels';
 import type { ModelId, ModelInfo, RecommendationResponse } from '../types';
 import { useModelComparison, type ComparisonBase } from '../useModelComparison';
 import { AlertIcon, ExternalLinkIcon, InfoIcon } from './Icons';
+import { Term } from './Term';
 
 interface Props {
   /** The request behind the Khuyến nghị tab minus its model: same user, split, filters and K for every list. */
@@ -67,6 +68,12 @@ export function ModelComparison({ base, models, active, subjectLabel, contextLab
 
       <p className="visually-hidden" aria-live="polite">{pending > 0 ? 'Đang tải danh sách các model.' : ''}</p>
       {pending > 0 && <p className="hint">Đang tải {loaded.length}/{ordered.length} model…</p>}
+      {pending > 0 && lists.length < MIN_MODELS && (
+        <div aria-hidden="true" className="cmp">
+          <div className="skeleton-stats">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton skeleton--stat" />)}</div>
+          <div className="skeleton skeleton--block" />
+        </div>
+      )}
       {failed.length > 0 && (
         <div className="notice notice--error" role="alert">
           <AlertIcon />
@@ -101,6 +108,22 @@ function Comparison({ loaded, lists, label, k }: {
   const difficulty = useMemo(() => lists.map((l) => summarizeDifficulty(l, axis)), [lists, axis]);
   const maxBucket = Math.max(1, ...difficulty.flatMap((d) => d.buckets));
 
+  // Overview first: counts only, never scores. With two models there is a single pair, so it is shown once.
+  const byShared = [...pairs].sort((a, b) => b.shared - a.shared);
+  const pairText = (p: (typeof pairs)[number]) => `${label(p.a)} ∩ ${label(p.b)}`;
+  const headline: { label: string; value: string; note?: string }[] = [
+    { label: `Có ở cả ${lists.length} model`, value: `${summary.inAll}/${k}`, note: 'bài trùng ở mọi danh sách' },
+    { label: 'Bài khác nhau', value: String(summary.union), note: 'trong tất cả danh sách gộp lại' },
+  ];
+  if (byShared.length > 1) {
+    headline.push(
+      { label: 'Giống nhau nhất', value: `${byShared[0].shared}/${byShared[0].possible}`, note: pairText(byShared[0]) },
+      { label: 'Khác nhau nhất', value: `${byShared[byShared.length - 1].shared}/${byShared[byShared.length - 1].possible}`, note: pairText(byShared[byShared.length - 1]) },
+    );
+  } else if (byShared.length === 1) {
+    headline.push({ label: 'Bài trùng giữa hai model', value: `${byShared[0].shared}/${byShared[0].possible}`, note: pairText(byShared[0]) });
+  }
+
   const candidateCounts = new Set(loaded.map((l) => l.data.candidates_after_filter));
   const fallbacks = loaded.filter((l) => l.data.items.some((i) => i.score_source.startsWith('user_fallback')));
 
@@ -124,52 +147,20 @@ function Comparison({ loaded, lists, label, k }: {
       <div className="notice notice--muted">
         <InfoIcon />
         <p>
-          Chỉ so sánh <strong>thứ hạng</strong> và độ khó. Điểm của mỗi model nằm trên thang khác nhau (Hybrid 0–1 sau chuẩn hóa,
+          Chỉ so sánh <Term id="rank"><strong>thứ hạng</strong></Term> và độ khó. Điểm của mỗi model nằm trên thang khác nhau (Hybrid 0–1 sau chuẩn hóa,
           ALS/BPR là điểm thô) nên không đặt cạnh nhau và không có cột điểm ở đây.
         </p>
       </div>
 
-      <section className="cmp-section" aria-labelledby="cmp-rank">
-        <h3 id="cmp-rank">Thứ hạng từng bài</h3>
-        <div className="cmp-scroll">
-          <table className="cmp-table">
-            <caption className="visually-hidden">Vị trí của mỗi bài trong Top-{k} của từng model</caption>
-            <thead>
-              <tr>
-                <th scope="col">Bài</th>
-                {lists.map((l) => <th key={l.model} scope="col" className="cmp-table__rank"><ModelName id={l.model} label={label(l.model)} /></th>)}
-                <th scope="col" className="cmp-table__rank">Số model</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.problem.problem_id} className={row.count === lists.length ? 'is-shared' : undefined}>
-                  <th scope="row">
-                    <span className="problem__id">{row.problem.problem_id}</span> {row.problem.name}
-                    <span className="cmp-table__sub">
-                      {row.problem.rating === null ? 'Chưa có rating' : `Rating ${row.problem.rating}`}
-                      {' '}
-                      <a className="icon-link" href={row.problem.url} target="_blank" rel="noopener noreferrer"
-                        aria-label={`Mở bài ${row.problem.problem_id} trên Codeforces (cần Internet)`}><ExternalLinkIcon /></a>
-                    </span>
-                  </th>
-                  {lists.map((l) => {
-                    const rank = row.ranks[l.model];
-                    return (
-                      <td key={l.model} className="cmp-table__rank">
-                        {rank === undefined
-                          ? <><span aria-hidden="true">—</span><span className="visually-hidden">không có trong top</span></>
-                          : <span className="cmp-rank" style={{ borderColor: MODEL_COLOR[l.model] }}><span className="visually-hidden">hạng </span>{rank}</span>}
-                      </td>
-                    );
-                  })}
-                  <td className="cmp-table__rank">{row.count}/{lists.length}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <dl className="stats cmp-stats">
+        {headline.map((s) => (
+          <div key={s.label} className="stat">
+            <dt className="stat__label">{s.label}</dt>
+            <dd className="stat__value">{s.value}</dd>
+            {s.note && <dd className="stat__note">{s.note}</dd>}
+          </div>
+        ))}
+      </dl>
 
       <section className="cmp-section" aria-labelledby="cmp-overlap">
         <h3 id="cmp-overlap">Bài trùng nhau</h3>
@@ -226,8 +217,50 @@ function Comparison({ loaded, lists, label, k }: {
           </table>
         </div>
         <p className="chart__note">
-          Vùng thử thách lấy từ backend, tính theo năng lực ước lượng của user ở từng tag. Độ khó và năng lực chỉ là proxy.
+          <Term id="band">Vùng thử thách</Term> lấy từ backend, tính theo năng lực ước lượng của user ở từng tag. Độ khó và năng lực chỉ là proxy.
         </p>
+      </section>
+
+      <section className="cmp-section" aria-labelledby="cmp-rank">
+        <h3 id="cmp-rank">Chi tiết thứ hạng từng bài</h3>
+        <div className="cmp-scroll">
+          <table className="cmp-table">
+            <caption className="visually-hidden">Vị trí của mỗi bài trong Top-{k} của từng model</caption>
+            <thead>
+              <tr>
+                <th scope="col">Bài</th>
+                {lists.map((l) => <th key={l.model} scope="col" className="cmp-table__rank"><ModelName id={l.model} label={label(l.model)} /></th>)}
+                <th scope="col" className="cmp-table__rank">Số model</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.problem.problem_id} className={row.count === lists.length ? 'is-shared' : undefined}>
+                  <th scope="row">
+                    <span className="problem__id">{row.problem.problem_id}</span> {row.problem.name}
+                    <span className="cmp-table__sub">
+                      {row.problem.rating === null ? 'Chưa có rating' : `Rating ${row.problem.rating}`}
+                      {' '}
+                      <a className="icon-link" href={row.problem.url} target="_blank" rel="noopener noreferrer"
+                        aria-label={`Mở bài ${row.problem.problem_id} trên Codeforces (cần Internet)`}><ExternalLinkIcon /></a>
+                    </span>
+                  </th>
+                  {lists.map((l) => {
+                    const rank = row.ranks[l.model];
+                    return (
+                      <td key={l.model} className="cmp-table__rank">
+                        {rank === undefined
+                          ? <><span aria-hidden="true">—</span><span className="visually-hidden">không có trong top</span></>
+                          : <span className="cmp-rank" style={{ borderColor: MODEL_COLOR[l.model] }}><span className="visually-hidden">hạng </span>{rank}</span>}
+                      </td>
+                    );
+                  })}
+                  <td className="cmp-table__rank">{row.count}/{lists.length}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </>
   );

@@ -31,6 +31,7 @@ export function ControlPanel(props: Props) {
   const activeFilters = props.tags.length + (ratingActive ? 1 : 0);
   return (
     <aside className="controls" aria-label="Lựa chọn">
+      <h2 className="controls__title">Lựa chọn</h2>
       <div className="field">
         <label htmlFor="model">Model</label>
         <select id="model" value={modelId} onChange={(e) => props.onModel(e.target.value as ModelId)} aria-describedby="model-help">

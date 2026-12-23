@@ -1,4 +1,4 @@
-import { flagLabel, formatDate, formatSigned, MODE_LABEL } from '../labels';
+import { flagLabel, formatDate, formatSigned } from '../labels';
 import type { ModelInfo, RecommendationRequest, RecommendationResponse } from '../types';
 import type { RecommendationState } from '../useRecommendations';
 import { AlertIcon, InfoIcon } from './Icons';
@@ -6,6 +6,7 @@ import { ModelComparison } from './ModelComparison';
 import { ProblemItem } from './ProblemItem';
 import { ProfileCharts, ProfileStats } from './ProfilePanel';
 import { ResultTabs } from './ResultTabs';
+import { Term } from './Term';
 
 interface Props {
   state: RecommendationState;
@@ -24,9 +25,11 @@ export function ResultsPanel({ state, modelLabel, models, contextLabel, subjectL
     return (
       <section className="results" aria-labelledby="results-title">
         <h2 id="results-title" className="results__title">Kết quả</h2>
-        <div className="notice notice--muted">
+        <div className="empty">
           <InfoIcon />
-          <p>Chọn một user mẫu hoặc nhập handle rồi bấm <strong>Gợi ý</strong> để xem tối đa 10 bài.</p>
+          <h3 className="empty__title">Chưa có user nào được chọn</h3>
+          <p>Chọn một user mẫu ở thanh bên, hoặc nhập handle rồi bấm <strong>Gợi ý</strong>, để xem tối đa 10 bài khuyến nghị.</p>
+          <p className="empty__hint">Handle chỉ được tra trong dữ liệu offline của bundle, không gọi Codeforces.</p>
         </div>
       </section>
     );
@@ -87,16 +90,11 @@ function ResultBody({ data, request, modelLabel, models, contextLabel, subjectLa
   const recommendations = (
     <>
       {personal && <Proficiency data={data} />}
-      {data.fallback_flags.length > 0 && (
-        <div className="notice notice--warning">
-          <AlertIcon />
-          <ul>{data.fallback_flags.map((flag) => <li key={flag}>{flagLabel(flag)}</li>)}</ul>
-        </div>
-      )}
       {data.items.length === 0 ? (
-        <div className="notice notice--muted">
+        <div className="empty">
           <InfoIcon />
-          <p>Không còn bài nào thỏa bộ lọc ({data.candidates_after_filter} ứng viên). Thử bỏ bớt tags hoặc nới khoảng rating.</p>
+          <h3 className="empty__title">Không còn bài nào thỏa bộ lọc</h3>
+          <p>Còn {data.candidates_after_filter} ứng viên sau lọc. Thử bỏ bớt tags hoặc nới khoảng rating ở mục Bộ lọc nâng cao.</p>
         </div>
       ) : (
         <>
@@ -104,7 +102,7 @@ function ResultBody({ data, request, modelLabel, models, contextLabel, subjectLa
             <p className="hint">Chỉ có {data.items.length} bài thỏa bộ lọc.</p>
           )}
           <ol className="problem-list">
-            {data.items.map((item, index) => <ProblemItem key={item.problem_id} rank={index + 1} problem={item} />)}
+            {data.items.map((item, index) => <ProblemItem key={item.problem_id} rank={index + 1} problem={item} fallback={data.result_mode !== 'personalized'} />)}
           </ol>
         </>
       )}
@@ -112,19 +110,8 @@ function ResultBody({ data, request, modelLabel, models, contextLabel, subjectLa
   );
   return (
     <>
-      <div className="summary">
-        <span className={`badge badge--${data.result_mode}`}>{MODE_LABEL[data.result_mode]}</span>
-        <span>Kết quả cho: <strong>{subjectLabel}</strong></span>
-        <span>Model: <strong>{personal ? modelLabel(data.model) : 'Popularity'}</strong></span>
-        <span>Dữ liệu tính đến {formatDate(data.data_as_of)}</span>
-      </div>
+      <ModeBanner data={data} modelLabel={modelLabel} subjectLabel={subjectLabel} />
       {personal && data.profile && <ProfileStats profile={data.profile} subjectLabel={subjectLabel} contextId={data.context} />}
-      {!personal && (
-        <div className="notice notice--muted">
-          <InfoIcon />
-          <p>Danh sách chung xếp theo độ phổ biến và bộ lọc đã chọn. Không cá nhân hóa và chưa lọc bài đã Accepted của handle này.</p>
-        </div>
-      )}
       {personal && data.profile
         ? (
           <ResultTabs key={subjectLabel} recommendations={recommendations} profile={<ProfileCharts profile={data.profile} />}
@@ -146,7 +133,7 @@ function Proficiency({ data }: { data: RecommendationResponse }) {
   }
   return (
     <p className="proficiency">
-      Năng lực ước lượng (proxy): <strong>{value}</strong> · Vùng thử thách: chênh rating{' '}
+      <Term id="proficiency">Năng lực ước lượng (proxy)</Term>: <strong>{value}</strong> · <Term id="band">Vùng thử thách</Term>: chênh rating{' '}
       <strong>{formatSigned(band.low)}</strong> đến <strong>{formatSigned(band.high)}</strong> so với kỹ năng ở các tag của từng bài.
     </p>
   );
@@ -154,8 +141,49 @@ function Proficiency({ data }: { data: RecommendationResponse }) {
 
 function Skeleton() {
   return (
-    <ol className="problem-list" aria-hidden="true">
-      {Array.from({ length: 5 }, (_, i) => <li key={i} className="problem problem--skeleton" />)}
-    </ol>
+    <div aria-hidden="true">
+      <div className="skeleton skeleton--banner" />
+      <div className="skeleton-stats">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton skeleton--stat" />)}</div>
+      <ol className="problem-list">
+        {Array.from({ length: 5 }, (_, i) => <li key={i} className="problem problem--skeleton skeleton" />)}
+      </ol>
+    </div>
+  );
+}
+
+/** Says at a glance whether this list is personalized, a cold-start fallback, or the generic list. */
+function ModeBanner({ data, modelLabel, subjectLabel }: { data: RecommendationResponse; modelLabel: (id: string) => string; subjectLabel: string }) {
+  const mode = data.result_mode;
+  const model = modelLabel(data.model);
+  const content = {
+    personalized: {
+      title: 'Cá nhân hóa',
+      text: `Xếp hạng bằng model ${model} từ lịch sử của user tại mốc dữ liệu.`,
+    },
+    fallback: {
+      title: <>Dự phòng <Term id="coldstart">cold-start</Term></>,
+      text: `Không dùng được ${model} cho user này, nên danh sách lấy từ phương án dự phòng, không phải đầu ra của ${model}.`,
+    },
+    generic_fallback: {
+      title: 'Danh sách chung',
+      text: 'Xếp theo độ phổ biến và bộ lọc đã chọn. Không cá nhân hóa và chưa lọc bài đã Accepted của handle này.',
+    },
+    unavailable_offline: { title: '', text: '' },
+  }[mode];
+  return (
+    <div className={`mode mode--${mode}`}>
+      <div className="mode__head">
+        <span className="mode__title">{content.title}</span>
+        <span className="mode__text">{content.text}</span>
+      </div>
+      <p className="mode__meta">
+        <span>Kết quả cho: <strong>{subjectLabel}</strong></span>
+        <span>Model: <strong>{mode === 'generic_fallback' ? 'Popularity' : model}</strong></span>
+        <span>Dữ liệu tính đến {formatDate(data.data_as_of)}</span>
+      </p>
+      {data.fallback_flags.length > 0 && (
+        <ul className="mode__flags">{data.fallback_flags.map((flag) => <li key={flag}>{flagLabel(flag)}</li>)}</ul>
+      )}
+    </div>
   );
 }
