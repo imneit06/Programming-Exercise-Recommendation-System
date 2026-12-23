@@ -11,7 +11,7 @@ Clone repo để lấy code và tài liệu. Nhận riêng các tệp Parquet v�
 | 1.000 | `data/processed/cf1000/normalized-v1/` | `data/frozen/cf1000-historical-v1/cohort.json` |
 | 5.000 | `data/processed/cf5000/normalized-v1/` | `data/frozen/cf5000-historical-v1/cohort.json` |
 
-Chỉ cần ba bảng `submission_observations.parquet`, `submission_versions.parquet` và `problem_versions.parquet` của mỗi bộ, cùng mảng `user_ids` trong `cohort.json`. Đọc trực tiếp Parquet bằng DuckDB và đưa dữ liệu đã tổng hợp vào notebook để vẽ. [Schema các bảng](../../src/pers/data/datasets.py) · [Quy ước chạy dữ liệu thật](../../.claude/rules/heavy-commands.md)
+Chỉ cần ba bảng `submission_observations.parquet`, `submission_versions.parquet` và `problem_versions.parquet` của mỗi bộ (thêm `contest_versions.parquet` của bộ 5.000 cho mốc t0), cùng mảng `user_ids` trong `cohort.json`. Đọc trực tiếp Parquet bằng DuckDB và đưa dữ liệu đã tổng hợp vào notebook để vẽ. [Schema các bảng](../../src/pers/data/datasets.py) · [Quy ước chạy dữ liệu thật](../../.claude/rules/heavy-commands.md)
 
 ## 2. Chuẩn bị dữ liệu để đếm
 
@@ -40,7 +40,7 @@ Làm một bảng có hai cột kết quả `cf1000` và `cf5000`, kèm cột đ
 
 ## 4. Biểu đồ cần vẽ
 
-Vẽ đủ **10 mục cho mỗi bộ**. Dùng chung cách chia bin, đơn vị, màu và thang trục cho các biểu đồ đối chiếu. Khi có giá trị cực đoan, ghi rõ nếu dùng trục log hoặc giới hạn vùng hiển thị. Mỗi hình kèm **2–3 câu nhận xét** nêu mẫu hình quan sát được, số liệu minh họa và điểm giống hoặc khác giữa hai bộ nếu có.
+Vẽ đủ **15 mục cho mỗi bộ**. Dùng chung cách chia bin, đơn vị, màu và thang trục cho các biểu đồ đối chiếu. Khi có giá trị cực đoan, ghi rõ nếu dùng trục log hoặc giới hạn vùng hiển thị. Mỗi hình kèm **2–3 câu nhận xét** nêu mẫu hình quan sát được, số liệu minh họa và điểm giống hoặc khác giữa hai bộ nếu có.
 
 | STT | Biểu đồ | Chi tiết |
 | --- | --- | --- |
@@ -54,10 +54,15 @@ Vẽ đủ **10 mục cho mỗi bộ**. Dùng chung cách chia bin, đơn vị, 
 | 08 | Line chart Contest và Practice theo tháng | Hai đường cùng trục thời gian UTC, đếm submission sau khử trùng. Ghi chú các tháng chỉ quan sát được một phần. |
 | 09 | Spy plot User–Problem | Vẽ hai panel Attempted và AC từ ma trận sparse. Nếu cần lấy mẫu để hiển thị, ghi quy tắc lấy mẫu. Tính mật độ từ ma trận đầy đủ. |
 | 10 | Scatter plot Problem Rating và Acceptance Rate | Mỗi điểm là một bài có rating. Acceptance rate của bài bằng `số user đã AC / số user đã thử`. Ghi số bài đủ điều kiện và cho biết nếu dùng ngưỡng số user đã thử. |
+| 11 | Line chart Monthly Active Users | User có submission trong tháng, tách Contest, Practice và mọi loại. |
+| 12 | User Retention | Tỷ lệ cohort hoạt động trong `[t0+k, t0+k+1 tháng)`, k = 1, 3, 6, 12, 18; t0 là giờ bắt đầu contest 2000 (contest dùng để lấy mẫu). |
+| 13 | Histogram Activity Lifespan | Khoảng cách submission đầu–cuối quan sát được, chỉ user có submission. |
+| 14 | Line chart Submissions per Active User | Cặp user–submission chia cho user hoạt động trong tháng. |
+| 15 | Line chart Monthly First AC Practice | `OK` đầu tiên của cặp user–bài trên mọi loại submission là `PRACTICE`; chưa lọc candidates. |
 
 ## 5. Bàn giao kết quả
 
 - Mở [notebook EDA](eda.ipynb), chọn kernel `.venv` có các thư viện ghi ở đầu notebook, rồi chọn **Restart Kernel → Run All**.
-- Bản biểu đồ cập nhật ghi bảng so sánh tại `output/eda-v2/summary.csv` và 20 PNG **300 DPI** tại `output/eda-v2/figures/cf1000/` và `output/eda-v2/figures/cf5000/`. Hình 01, 02 và 06 dùng tỷ lệ phần trăm và nhóm đuôi riêng. Hình 10 thêm đường trung vị theo rating. Kiểm tra chữ và chú giải còn đọc rõ khi chèn vào báo cáo.
+- Bản biểu đồ cập nhật ghi bảng so sánh tại `output/eda-v3/summary.csv` và 30 PNG **300 DPI** tại `output/eda-v3/figures/cf1000/` và `output/eda-v3/figures/cf5000/` (bản 10 hình cũ giữ ở `output/eda-v2/`). Hình 01, 02 và 06 dùng tỷ lệ phần trăm và nhóm đuôi riêng. Hình 10 thêm đường trung vị theo rating. Kiểm tra chữ và chú giải còn đọc rõ khi chèn vào báo cáo.
 - Đặt nhận xét dưới từng hình trong notebook hoặc tổng hợp trong một file Markdown. Bàn giao bảng, PNG và nhận xét cùng link source code để nhóm đưa vào chương 3.
 - Trước khi bàn giao, kiểm tra cohort đủ **1.000** và **5.000** user. Dùng **685.948** và **3.368.187** submission ID duy nhất trong hồ sơ nguồn làm mốc đối chiếu. Nếu số liệu lệch do lọc hoặc chọn phiên bản, ghi rõ lý do và số bản ghi bị ảnh hưởng. [Hồ sơ bộ 1.000](../../docs/superpowers/plans/phases/phase03-dataset-and-protocol.md#external1000) · [Hồ sơ bộ 5.000](../../configs/preparation/cf5000/expansion-v1/README.md)

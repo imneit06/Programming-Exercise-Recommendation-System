@@ -1,0 +1,53 @@
+﻿metric,definition,cf1000,cf5000
+attempted_pairs,Cặp user–bài đã thử,319283,1572666
+ac_pairs,Cặp có ít nhất một OK,294041,1446778
+not_ac_pairs,Attempted chưa thấy OK,25242,125888
+ac_pairs_missing_time,Cặp AC có ít nhất một submission thiếu timestamp,0,0
+pairs_missing_time,Cặp Attempted có ít nhất một submission thiếu timestamp,0,0
+users,Số user_ids trong cohort,1000,5000
+problems,Bài phân biệt trong submission có problem_id,16108,23432
+catalog_problems,Số bài trong catalog chung,11520,11520
+submissions,Submission ID duy nhất,685948,3368187
+user_submission_pairs,"Cặp user–submission đã xác minh, thuộc cohort",685977,3372831
+mean_submissions_per_user,Cặp user–submission / toàn bộ user,685.977,674.5662
+mean_attempted_per_user,Cặp Attempted / toàn bộ user,319.283,314.5332
+mean_ac_per_user,Cặp AC / toàn bộ user,294.041,289.3556
+users_zero_submissions,User có 0 submission đã xác minh,0,0
+users_zero_ac,User có 0 cặp AC,7,44
+mean_attempts_to_first_ac,"Trung bình số lần nộp đến OK đầu, gồm lần OK",1.9763706421893545,1.9779682853900185
+first_ac_eligible_pairs,Mẫu số trung bình số lần nộp đến AC đầu,294041,1446778
+accepted_submission_ratio,Submission OK / toàn bộ submission duy nhất,0.4631560992961566,0.46152544380700955
+contest_ratio,CONTESTANT / toàn bộ submission,0.26034626531457195,0.2629408640315992
+practice_ratio,PRACTICE / toàn bộ submission,0.6544242420708275,0.6544399108481803
+other_activity_ratio,"Các loại còn lại, gồm UNKNOWN / toàn bộ submission",0.08522949261460055,0.08261922512022046
+distinct_tags,Tag phân biệt trong các bài đã tương tác,38,38
+outside_catalog,Bài tương tác ngoài catalog chung,7099,12948
+catalog_missing_rating,Bài có trong catalog nhưng rating NULL,144,218
+missing_rating,"Bài thiếu rating, gồm ngoài catalog",7243,13166
+missing_rating_ratio,Bài thiếu rating / toàn bộ bài tương tác,0.4496523466600447,0.5618811881188119
+catalog_null_tags,Bài có trong catalog nhưng tags NULL,0,0
+catalog_empty_tags,Bài trong catalog có tags=[],53,102
+missing_tags,"Bài tags NULL hoặc rỗng, gồm ngoài catalog",7152,13050
+missing_tags_ratio,Bài thiếu/rỗng tags / toàn bộ bài tương tác,0.44400297988577103,0.556930693069307
+matrix_columns,"Số bài trong hợp hai bộ, cùng thứ tự cột",23432,23432
+attempted_density,Cặp Attempted / (users × cột),0.013625938886992147,0.013423233185387504
+ac_density,Cặp AC / (users × cột),0.012548694093547285,0.012348736770228746
+event_min_utc,Thời gian nộp sớm nhất (UTC),2011-09-05 07:52:09+00:00,2010-03-15 15:21:44+00:00
+event_max_utc,Thời gian nộp muộn nhất (UTC),2026-11-05 03:45:35+00:00,2026-11-15 04:09:22+00:00
+observed_min_utc,Observation sớm nhất (UTC),2026-11-04 16:11:36.866598+00:00,2026-11-04 16:11:36.866598+00:00
+observed_max_utc,Observation muộn nhất (UTC),2026-11-05 04:18:01.732363+00:00,2026-11-15 06:13:08.715311+00:00
+observations,Tổng observation trước khử trùng,1483383,7275888
+unmatched_observations,Observation không nối được phiên bản,0,0
+unverified_observations,Observation attribution_verified không phải TRUE,0,0
+unverified_user_submission_pairs,Cặp user–submission có observation chưa xác minh; có thể có observation khác đã xác minh,0,0
+outside_cohort_observations,Observation đã nối có user ngoài cohort,0,0
+latest_verdict_conflicts,Submission có verdict xung đột ở thời điểm mới nhất,0,0
+unique_submissions,Submission ID sau khử trùng,685948,3368187
+team_submissions,Submission is_team=TRUE,23915,101799
+unknown_team_status,Submission is_team=NULL,0,0
+missing_participant_type,Submission thiếu loại hoạt động,0,0
+missing_verdict,Submission thiếu verdict,0,0
+missing_problem_id,Submission thiếu problem_id,205,818
+missing_event_time,"Submission thiếu event_time, loại khỏi biểu đồ tháng",0,0
+attempted_sparsity,1 − mật độ Attempted,0.9863740611130078,0.9865767668146125
+ac_sparsity,1 − mật độ AC,0.9874513059064527,0.9876512632297713
