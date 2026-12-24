@@ -14,7 +14,7 @@ Lần đầu, launcher tự chuẩn bị phần còn thiếu. Nếu chưa có m�
 
 ## Trạng thái hiện tại
 
-Cập nhật **23/12/2026**. Thực nghiệm chính đã hoàn tất: G3 đã khóa và **Temporal Test đã chạy** trên cả hai bộ; demo đã có. Việc còn lại là P13 (báo cáo, slide, hướng dẫn chạy) và review G4.
+Cập nhật **24/12/2026**. Thực nghiệm chính đã hoàn tất: G3 đã khóa và **Temporal Test đã chạy** trên cả hai bộ; demo đã có. Việc còn lại là P13 (báo cáo, slide, hướng dẫn chạy) và review G4.
 
 | Phạm vi | Đã hoàn tất | Còn lại / giới hạn |
 | --- | --- | --- |
