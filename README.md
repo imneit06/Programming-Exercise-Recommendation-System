@@ -35,7 +35,7 @@ Temporal Test, Top 10 (**hậu kiểm**, không thay kết quả chính):
 
 | Phương pháp | NDCG@10, bộ 1.000 (328 user có nhãn) | Challenge-Band Ratio, bộ 1.000 | NDCG@10, bộ 5.000 (1.698 user có nhãn) |
 | --- | ---: | ---: | ---: |
-| Time-aware BPR + Difficulty | 0,0688 | 55,3% | chưa chạy |
+| Time-aware BPR + Difficulty | 0,0688 | 55,3% | 0,0766 |
 | Time-aware BPR | 0,0634 | 33,2% | 0,0764 |
 | CF + Difficulty | 0,0631 | 52,6% | 0,0620 |
 | BPR-MF | 0,0586 | 28,6% | 0,0606 |
@@ -43,8 +43,8 @@ Temporal Test, Top 10 (**hậu kiểm**, không thay kết quả chính):
 
 - **Time-aware BPR, bộ 5.000:** NDCG@10 hơn BPR-MF 0,0158 (CI 95% [0,0113; 0,0203]). Riêng user không nằm trong bộ 1.000 cũng hơn rõ. Trên bộ 1.000, chênh lệch so với BPR-MF chưa rõ (CI chứa 0).
 - **Bản kết hợp, bộ 1.000:** so với Time-aware BPR, NDCG@10 tăng 0,0054 (CI [0,0009; 0,0100]) và Challenge-Band Ratio cao hơn rõ; đạt tiêu chí trên cả Validation và Test. So với CF + Difficulty và Hybrid trên Test, chênh lệch NDCG@10 chưa đủ kết luận.
-- **Giới hạn:** bản kết hợp được chọn sau khi đã thấy số Test của hai thành phần (hậu kiểm lần hai). Challenge-Band Ratio tăng là điều dự đoán được, vì điểm độ khó dùng cùng dải với metric. Bộ 5.000 bao gồm user của bộ 1.000 nên hai cột không độc lập. Bản kết hợp chưa được kiểm chứng trên bộ 5.000.
-
+- **Bản kết hợp, bộ 5.000:** đạt tiêu chí trên cả Validation và Test, Challenge-Band Ratio tăng từ 27,7% lên 47,2% trên Test. NDCG@10 so với Time-aware BPR tăng 4,2% trên Validation nhưng trên Test gần như bằng nhau (chênh 0,0003; CI [−0,0016; 0,0020]). Vì vậy kết luận chắc chắn là thêm Difficulty làm độ khó phù hợp hơn mà không giảm ranking đáng kể, không phải làm ranking tốt hơn.
+- **Giới hạn:** bản kết hợp được chọn sau khi đã thấy số Test của hai thành phần (hậu kiểm lần hai). Challenge-Band Ratio tăng là điều dự đoán được, vì điểm độ khó dùng cùng dải với metric. Bộ 5.000 bao gồm user của bộ 1.000 nên hai cột không độc lập.
 Recipes nằm trong `configs/experiments/<bộ>/temporal/<bộ>-time-bpr-v1/`.
 
 ## Dữ liệu và cách đánh giá
