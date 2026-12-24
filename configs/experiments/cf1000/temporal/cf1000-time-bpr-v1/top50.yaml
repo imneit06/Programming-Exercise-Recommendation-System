@@ -1,0 +1,15 @@
+# Top 10/20/50 cho h=180, thêm sau khi có kết quả GO; thăm dò, không đổi tiêu chí, không mở Test.
+schema_version: '0.1'
+run_id: p09-cf1000-time-bpr-decay-top50-v1
+output_root: output/cf1000/temporal/validation/analyses
+published:
+  path: output/cf1000/temporal/validation/runs/cf1000-historical-v2-six-methods-v1/manifest.json
+  sha256: 46d5963e2b0af4bcb15452993d108d980653dae2aeab49bfe0879ac9f09887c2
+earlier_cohort: null
+stage: treatment
+half_lives: [180]
+gate: output/cf1000/temporal/validation/analyses/p09-cf1000-time-bpr-control-v1/manifest.json
+min_ratio: 0.95
+bootstrap_samples: 2000
+seed: 0
+extended: true

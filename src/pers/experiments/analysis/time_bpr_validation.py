@@ -6,8 +6,12 @@ manifest; published Popularity, BPR, ItemKNN and Hybrid numbers are read from it
 stage control: the new trainer without decay; Gate 1 passes when its mean NDCG@10 reaches min_ratio of the
 published BPR. stage treatment: refused unless that gate passed; trains every declared half life and ranks Recent
 Popularity once per half life. All rankings are finished before the evaluator loads Validation labels.
+
+The optional key `extended: true` ranks to 50 once, keeps the first 10 for everything above and adds Top 10/20/50
+tables (with band ratio and difficulty gap). Exploratory; the Gate and GO criteria stay on the top 10.
 """
 import argparse
+from dataclasses import replace
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -22,17 +26,20 @@ from pers.core.paths import config_root, record_path, resolve_output, resolve_pa
 from pers.core.provenance import _digest, _environment, _reference, source_files, source_root
 from pers.data.datasets import _exact_keys, _json
 from pers.evaluation.metrics import K, evaluate
+from pers.evaluation.top20 import evaluate_top20, evaluate_top50
 from pers.experiments.execution import execute_validation
 from pers.models.content import train_content
 from pers.models.time_bpr import first_accept_entries, train_recent_popularity, train_time_bpr
 from pers.profiles import build_profiles
 from pers.recommendation.candidates import build_candidate_sets
-from pers.recommendation.service import recommend_many
+from pers.recommendation.service import rank_offline, recommend_many
 
 METRICS = ('ndcg', 'recall', 'hit')
 PUBLISHED = ('popularity', 'bpr', 'itemknn', 'hybrid')
 COHORT_CONTEST = '2000/'  # the sampling contest of the cohorts
 DECISIVE_ARM = 'decay_180'
+EXTENDED_METRICS = ('macro_precision', 'macro_recall', 'macro_ndcg', 'macro_hit_rate', 'macro_mrr', 'macro_band_ratio',
+                    'gap_mean')
 
 
 def _verified(manifest_path, manifest, name):
@@ -155,6 +162,16 @@ def _gate(group, top, published_rankings, min_ratio):
             [_overlap(published[a], published[b]) for a, b in pairs])) if pairs else 0.0)
 
 
+def _extended_means(by_run):
+    """{family: {K: {metric: mean over that family's seeds}}} from {run name: {K: report}}."""
+    stacked = {}
+    for run, levels in by_run.items():
+        stacked.setdefault(run.split('/')[0], []).append(levels)
+    return {family: {k: {m: float(np.mean([levels[k][m] for levels in runs]))
+                         if all(levels[k][m] is not None for levels in runs) else None for m in EXTENDED_METRICS}
+                     for k in runs[0]} for family, runs in stacked.items()}
+
+
 def _report(summary):
     lines = [f"# Time-aware BPR, Temporal Validation: {summary['stage']}", '',
              f"Cùng protocol và seeds với `{summary['published_run_id']}`. Không mở Test. Số của mỗi user là trung "
@@ -185,6 +202,14 @@ def _report(summary):
     lines += ['', f"Tỷ lệ nhãn là bài cold (không có tương tác train): {summary['cold_positive_share']:.3f}.", '',
               '| Run | Tỷ lệ top-10 thuộc contest 2000 (contest lấy cohort) |', '| --- | ---: |']
     lines += [f'| {run} | {share:.4f} |' for run, share in summary['cohort_contest_share'].items()]
+    if summary['extended']:
+        lines += ['', '## Top 10, 20, 50 (thăm dò, mọi user có nhãn)', '',
+                  '| Phương pháp | K | Precision | Recall | NDCG | HitRate | MRR | Band ratio | Mean gap |',
+                  '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
+        for family, levels in summary['extended'].items():
+            for k, values in levels.items():
+                cells = ['—' if values[m] is None else f'{values[m]:.5f}' for m in EXTENDED_METRICS]
+                lines.append(f'| {family} | {k} | ' + ' | '.join(cells) + ' |')
     return '\n'.join(lines)
 
 
@@ -192,6 +217,9 @@ def run_study(config_path) -> Path:
     """Run one stage; return the new run folder."""
     path = Path(config_path).resolve()
     data = yaml.safe_load(path.read_text(encoding='utf-8'))
+    extended = data.pop('extended', False) if isinstance(data, dict) else False
+    if type(extended) is not bool:
+        raise ValueError('extended must be boolean')
     _exact_keys(data, ('schema_version', 'run_id', 'output_root', 'published', 'earlier_cohort', 'stage',
                        'half_lives', 'gate', 'min_ratio', 'bootstrap_samples', 'seed'), 'time-aware BPR config')
     if data['schema_version'] != '0.1' or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', str(data['run_id'])):
@@ -231,7 +259,7 @@ def run_study(config_path) -> Path:
     published_rankings = _verified(published_path, published, 'rankings.json')
     environment = _environment(source_root())
     seeds, started = published['seeds'], datetime.now(timezone.utc).isoformat()
-    state = {'trained': {}}
+    state = {'trained': {}, 'extended': {}}
 
     def train_and_score(features):
         as_of = features.as_of
@@ -252,6 +280,9 @@ def run_study(config_path) -> Path:
                      age={u: float(newest[user_index[u]]) if u in user_index else None for u in features.user_ids})
 
         def rank(run, bundle):
+            if extended:
+                state['extended'][run] = rank_offline(bundle, as_of, candidate_sets, k=50)
+                return [(run, replace(ranked, items=ranked.items[:K])) for ranked in state['extended'][run]]
             requests = [RecommendationRequest(user, K, {}, bundle.model_id) for user in features.user_ids]
             return [(run, result.ranked) for result in recommend_many(requests, bundle, as_of, candidate_sets)]
 
@@ -278,12 +309,19 @@ def run_study(config_path) -> Path:
         grouped = {}
         for run, ranked in rankings:
             grouped.setdefault(run, []).append(ranked)
-        rows, top = {}, {}
+        rows, top, state['levels'] = {}, {}, {}
         for run, ranked in grouped.items():
             report = evaluate(ranked, labels.labels, state['profiles'], configs['profiles_config'])
             top[run] = {r.user_id: [item.problem_id for item in r.items] for r in ranked}
             rows[run] = [_row(u.user_id, u.ndcg, u.recall, u.hit, positives[u.user_id], warm, top[run][u.user_id])
                          for u in report.users if u.positives]
+            if extended:
+                levels = {'10': {m: getattr(report, m) for m in EXTENDED_METRICS}}
+                for k, score in (('20', evaluate_top20), ('50', evaluate_top50)):
+                    result = score(state['extended'][run], labels.labels, state['profiles'],
+                                   configs['profiles_config'])
+                    levels[k] = {m: result[m] for m in EXTENDED_METRICS}
+                state['levels'][run] = levels
         expected = {user: len(found) for user, found in positives.items() if found}
         reference = {}
         for name, published_run in published_rows.items():
@@ -312,7 +350,8 @@ def run_study(config_path) -> Path:
         go=_go(groups, earlier) if DECISIVE_ARM in means else None, cold_positive_share=state['cold_share'],
         cohort_contest_share={run: float(np.mean([sum(p.startswith(COHORT_CONTEST) for p in items) / K
                                                   for items in by_user.values()])) for run, by_user in top.items()},
-        trained=state['trained'], test_labels_loaded=False)
+        trained=state['trained'], test_labels_loaded=False,
+        extended=_extended_means(state['levels']) if extended else None)
     verify()
     output.mkdir(parents=True)
     users = {u: dict(history=state['history'][u], days_since_last_first_ac=state['age'][u]) for u in labelled}

@@ -25,13 +25,13 @@ def published(multi_validation_run, tmp_path, project_root):
     return run_validation(path)
 
 
-def recipe(tmp_path, published, stage, *, gate=None, min_ratio=0.0, name=None):
+def recipe(tmp_path, published, stage, *, gate=None, min_ratio=0.0, name=None, **extra):
     path = tmp_path / f'{name or stage}.yaml'
     path.write_text(yaml.safe_dump(dict(
         schema_version='0.1', run_id=name or stage, output_root=str(tmp_path / 'study'),
         published=dict(path=str(published), sha256=_digest(published)), earlier_cohort=None, stage=stage,
         half_lives=[] if stage == 'control' else [180, 365], gate=None if gate is None else str(gate),
-        min_ratio=min_ratio, bootstrap_samples=50, seed=0)))
+        min_ratio=min_ratio, bootstrap_samples=50, seed=0, **extra)))
     return path
 
 
@@ -79,3 +79,20 @@ def test_treatment_refuses_to_run_without_a_passed_gate(published, tmp_path, mon
         study.run_study(recipe(tmp_path, published, 'treatment', gate=control / 'manifest.json'))
     with pytest.raises(ValueError, match='gate'):
         study.run_study(recipe(tmp_path, published, 'treatment', name='ungated'))
+
+
+def test_extended_ranking_reports_top_50_and_keeps_the_same_top_10(published, tmp_path):
+    from pers.experiments.analysis import time_bpr_validation as study
+
+    control = study.run_study(recipe(tmp_path, published, 'control'))
+    gate = control / 'manifest.json'
+    plain = study.run_study(recipe(tmp_path, published, 'treatment', gate=gate))
+    extended = study.run_study(recipe(tmp_path, published, 'treatment', gate=gate, name='top50', extended=True))
+    assert json.loads((extended / 'rankings.json').read_text()) == json.loads((plain / 'rankings.json').read_text())
+    summary = json.loads((extended / 'summary.json').read_text())
+    assert set(summary['extended']) == {'decay_180', 'decay_365', 'recent_180', 'recent_365'}
+    assert set(summary['extended']['decay_180']) == {'10', '20', '50'}
+    assert summary['extended']['decay_180']['10']['macro_ndcg'] == pytest.approx(
+        summary['groups']['all']['ndcg']['decay_180'])
+    assert 'Top 10, 20, 50' in (extended / 'report.md').read_text(encoding='utf-8')
+    assert json.loads((plain / 'summary.json').read_text())['extended'] is None
