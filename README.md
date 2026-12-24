@@ -25,7 +25,27 @@ Cập nhật **23/12/2026**. Thực nghiệm chính đã hoàn tất: G3 đã kh
 | EDA | [Notebook EDA](notebook/eda/README.md) hai bộ, 15 hình mỗi bộ | [Nhận xét](output/eda-v3/comments.md) đưa vào báo cáo |
 | Bàn giao (P13) | Đang làm | Báo cáo, slide, hướng dẫn chạy, review G4 |
 
-Hai dataset có freeze/config riêng; phê duyệt bộ 5.000 không ghi đè bộ 1.000. Tiến độ, quyết định và bằng chứng chi tiết nằm trong [PLAN](docs/PLAN.md) và các file Phase. Vì Test đã mở, mọi phân tích thêm sau đó chỉ dùng Validation và mang tính thăm dò.
+Hai dataset có freeze/config riêng; phê duyệt bộ 5.000 không ghi đè bộ 1.000. Tiến độ, quyết định và bằng chứng chi tiết nằm trong [PLAN](docs/PLAN.md) và các file Phase. Vì Test đã mở, mọi phân tích thêm sau đó mang tính thăm dò; phần chạy lại trên Test được ghi rõ là **hậu kiểm**.
+
+## Nghiên cứu bổ sung: Time-aware BPR
+
+Thực hiện sau khi Test đã mở. Time-aware BPR lấy mẫu train với trọng số `2^(−tuổi/180 ngày)` cho mỗi lần AC, nên hoạt động gần đây được học nhiều hơn. Bản kết hợp cộng thêm điểm độ khó với trọng số của CF + Difficulty đã công bố (0,889 và 0,111). Candidates, nhãn và seeds giữ nguyên; tiêu chí được chốt trước mỗi lượt.
+
+Temporal Test, Top 10 (**hậu kiểm**, không thay kết quả chính):
+
+| Phương pháp | NDCG@10, bộ 1.000 (328 user có nhãn) | Challenge-Band Ratio, bộ 1.000 | NDCG@10, bộ 5.000 (1.698 user có nhãn) |
+| --- | ---: | ---: | ---: |
+| Time-aware BPR + Difficulty | 0,0688 | 55,3% | chưa chạy |
+| Time-aware BPR | 0,0634 | 33,2% | 0,0764 |
+| CF + Difficulty | 0,0631 | 52,6% | 0,0620 |
+| BPR-MF | 0,0586 | 28,6% | 0,0606 |
+| Hybrid | 0,0609 | 52,3% | 0,0595 |
+
+- **Time-aware BPR, bộ 5.000:** NDCG@10 hơn BPR-MF 0,0158 (CI 95% [0,0113; 0,0203]). Riêng user không nằm trong bộ 1.000 cũng hơn rõ. Trên bộ 1.000, chênh lệch so với BPR-MF chưa rõ (CI chứa 0).
+- **Bản kết hợp, bộ 1.000:** so với Time-aware BPR, NDCG@10 tăng 0,0054 (CI [0,0009; 0,0100]) và Challenge-Band Ratio cao hơn rõ; đạt tiêu chí trên cả Validation và Test. So với CF + Difficulty và Hybrid trên Test, chênh lệch NDCG@10 chưa đủ kết luận.
+- **Giới hạn:** bản kết hợp được chọn sau khi đã thấy số Test của hai thành phần (hậu kiểm lần hai). Challenge-Band Ratio tăng là điều dự đoán được, vì điểm độ khó dùng cùng dải với metric. Bộ 5.000 bao gồm user của bộ 1.000 nên hai cột không độc lập. Bản kết hợp chưa được kiểm chứng trên bộ 5.000.
+
+Recipes nằm trong `configs/experiments/<bộ>/temporal/<bộ>-time-bpr-v1/`.
 
 ## Dữ liệu và cách đánh giá
 
