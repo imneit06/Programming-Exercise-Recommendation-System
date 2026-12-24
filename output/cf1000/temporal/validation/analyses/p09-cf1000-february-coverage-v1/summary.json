@@ -1,0 +1,20 @@
+{
+  "users": 1000,
+  "catalog_problems": 9939,
+  "global_candidates": 9693,
+  "candidate_coverage_within_snapshot": 0.9752490190159976,
+  "candidate_pairs": 9509086,
+  "min_candidates_per_user": 7142,
+  "users_with_labels": 419,
+  "labels": 13449,
+  "users_with_labels_before_identity_replay": 391,
+  "labels_before_identity_replay": 11481,
+  "first_practice_outside_catalog_pairs": 8728,
+  "cutoff": "2025-02-01T00:00:00+00:00",
+  "window_end": "2025-07-01T00:00:00+00:00",
+  "snapshot_timestamp": "20241116133254",
+  "snapshot_gap_days": 76.43548611111112,
+  "resolved_observations": 434,
+  "test_labels_loaded": false,
+  "research_gate": "PENDING"
+}

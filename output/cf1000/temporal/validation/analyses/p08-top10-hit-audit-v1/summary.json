@@ -1,0 +1,556 @@
+{
+  "run_id": "p08-top10-hit-audit-v1",
+  "stage": "validation",
+  "test_labels_loaded": false,
+  "cutoff": "2025-05-01T00:00:00Z",
+  "window_end": "2025-07-01T00:00:00Z",
+  "definitions": {
+    "user_hit_fraction": "Users with >=1 hit in their stored top 10 / 255 users with labels; descriptive only.",
+    "hit_pairs": "Distinct user-problem matches between top 10 and published positive labels.",
+    "concentration": "Users sorted by observed hit count within each model; post-hoc descriptive, no cohort selection.",
+    "first_hit_rank": "First hit within top 10, conditional on at least one hit; beyond top 10 is unknown."
+  },
+  "positive_label_distribution": {
+    "users": 255,
+    "total": 4239,
+    "median": 8,
+    "max": 139,
+    "top_5_user_labels": 590,
+    "top_5_user_share": 0.13918376975701816
+  },
+  "models": {
+    "popularity": {
+      "users": 1000,
+      "ranking_users": 255,
+      "users_without_labels": 745,
+      "users_with_hit": 26,
+      "users_without_hit": 229,
+      "fraction_users_with_hit": 0.10196078431372549,
+      "total_positive_pairs": 4239,
+      "hit_pairs": 50,
+      "macro_recall": 0.011321664154914458,
+      "macro_ndcg": 0.022591046997092086,
+      "first_hit_rank_counts": {
+        "1": 7,
+        "2": 5,
+        "3": 5,
+        "4": 2,
+        "7": 1,
+        "8": 1,
+        "9": 4,
+        "10": 1
+      },
+      "hit_rank_counts": {
+        "1": 7,
+        "2": 7,
+        "3": 7,
+        "4": 4,
+        "5": 1,
+        "6": 3,
+        "7": 4,
+        "8": 5,
+        "9": 7,
+        "10": 5
+      },
+      "hit_count_distribution": {
+        "0": 229,
+        "1": 15,
+        "2": 6,
+        "3": 3,
+        "4": 1,
+        "10": 1
+      },
+      "median_first_hit_rank_among_hit_users": 3.0,
+      "positive_pairs_of_users_with_hit": 1009,
+      "users_with_hit_by_prefix": {
+        "1": 7,
+        "3": 17,
+        "5": 19,
+        "10": 26
+      },
+      "hits_from_top_1_user": 10,
+      "hit_share_top_1_user": 0.2,
+      "hits_from_top_5_users": 23,
+      "hit_share_top_5_users": 0.46,
+      "hits_from_top_10_users": 33,
+      "hit_share_top_10_users": 0.66,
+      "hits_from_top_decile_users": 50,
+      "hit_share_top_decile_users": 1.0,
+      "top_decile_user_count": 26,
+      "by_label_count_descriptive_only": [
+        {
+          "labels": "1-1",
+          "users": 43,
+          "users_with_hit": 1,
+          "hit_pairs": 1,
+          "macro_recall": 0.023255813953488372
+        },
+        {
+          "labels": "2-5",
+          "users": 57,
+          "users_with_hit": 1,
+          "hit_pairs": 1,
+          "macro_recall": 0.0043859649122807015
+        },
+        {
+          "labels": "6-10",
+          "users": 43,
+          "users_with_hit": 1,
+          "hit_pairs": 3,
+          "macro_recall": 0.00872093023255814
+        },
+        {
+          "labels": "11-20",
+          "users": 45,
+          "users_with_hit": 7,
+          "hit_pairs": 9,
+          "macro_recall": 0.01275068431931177
+        },
+        {
+          "labels": "21-50",
+          "users": 47,
+          "users_with_hit": 10,
+          "hit_pairs": 15,
+          "macro_recall": 0.00983353087439342
+        },
+        {
+          "labels": "51+",
+          "users": 20,
+          "users_with_hit": 6,
+          "hit_pairs": 21,
+          "macro_recall": 0.011303380701883302
+        }
+      ]
+    },
+    "content": {
+      "users": 1000,
+      "ranking_users": 255,
+      "users_without_labels": 745,
+      "users_with_hit": 11,
+      "users_without_hit": 244,
+      "fraction_users_with_hit": 0.043137254901960784,
+      "total_positive_pairs": 4239,
+      "hit_pairs": 12,
+      "macro_recall": 0.0031971535470498432,
+      "macro_ndcg": 0.0052457904976035055,
+      "first_hit_rank_counts": {
+        "2": 3,
+        "3": 2,
+        "4": 1,
+        "6": 1,
+        "7": 1,
+        "8": 2,
+        "10": 1
+      },
+      "hit_rank_counts": {
+        "2": 3,
+        "3": 2,
+        "4": 2,
+        "6": 1,
+        "7": 1,
+        "8": 2,
+        "10": 1
+      },
+      "hit_count_distribution": {
+        "0": 244,
+        "1": 10,
+        "2": 1
+      },
+      "median_first_hit_rank_among_hit_users": 4,
+      "positive_pairs_of_users_with_hit": 488,
+      "users_with_hit_by_prefix": {
+        "1": 0,
+        "3": 5,
+        "5": 6,
+        "10": 11
+      },
+      "hits_from_top_1_user": 2,
+      "hit_share_top_1_user": 0.16666666666666666,
+      "hits_from_top_5_users": 6,
+      "hit_share_top_5_users": 0.5,
+      "hits_from_top_10_users": 11,
+      "hit_share_top_10_users": 0.9166666666666666,
+      "hits_from_top_decile_users": 12,
+      "hit_share_top_decile_users": 1.0,
+      "top_decile_user_count": 26,
+      "by_label_count_descriptive_only": [
+        {
+          "labels": "1-1",
+          "users": 43,
+          "users_with_hit": 0,
+          "hit_pairs": 0,
+          "macro_recall": 0.0
+        },
+        {
+          "labels": "2-5",
+          "users": 57,
+          "users_with_hit": 2,
+          "hit_pairs": 2,
+          "macro_recall": 0.01023391812865497
+        },
+        {
+          "labels": "6-10",
+          "users": 43,
+          "users_with_hit": 0,
+          "hit_pairs": 0,
+          "macro_recall": 0.0
+        },
+        {
+          "labels": "11-20",
+          "users": 45,
+          "users_with_hit": 1,
+          "hit_pairs": 1,
+          "macro_recall": 0.00130718954248366
+        },
+        {
+          "labels": "21-50",
+          "users": 47,
+          "users_with_hit": 3,
+          "hit_pairs": 3,
+          "macro_recall": 0.0017501715854495539
+        },
+        {
+          "labels": "51+",
+          "users": 20,
+          "users_with_hit": 5,
+          "hit_pairs": 6,
+          "macro_recall": 0.00454296136182415
+        }
+      ]
+    },
+    "bpr/seed-0": {
+      "users": 1000,
+      "ranking_users": 255,
+      "users_without_labels": 745,
+      "users_with_hit": 60,
+      "users_without_hit": 195,
+      "fraction_users_with_hit": 0.23529411764705882,
+      "total_positive_pairs": 4239,
+      "hit_pairs": 135,
+      "macro_recall": 0.03674284311797128,
+      "macro_ndcg": 0.05787914005418079,
+      "first_hit_rank_counts": {
+        "1": 11,
+        "2": 14,
+        "3": 5,
+        "4": 5,
+        "5": 10,
+        "6": 3,
+        "7": 4,
+        "8": 4,
+        "9": 2,
+        "10": 2
+      },
+      "hit_rank_counts": {
+        "1": 11,
+        "2": 15,
+        "3": 12,
+        "4": 12,
+        "5": 19,
+        "6": 13,
+        "7": 12,
+        "8": 16,
+        "9": 12,
+        "10": 13
+      },
+      "hit_count_distribution": {
+        "0": 195,
+        "1": 30,
+        "2": 10,
+        "3": 9,
+        "4": 5,
+        "5": 2,
+        "6": 2,
+        "7": 1,
+        "9": 1
+      },
+      "median_first_hit_rank_among_hit_users": 3.5,
+      "positive_pairs_of_users_with_hit": 1995,
+      "users_with_hit_by_prefix": {
+        "1": 11,
+        "3": 30,
+        "5": 45,
+        "10": 60
+      },
+      "hits_from_top_1_user": 9,
+      "hit_share_top_1_user": 0.06666666666666667,
+      "hits_from_top_5_users": 33,
+      "hit_share_top_5_users": 0.24444444444444444,
+      "hits_from_top_10_users": 54,
+      "hit_share_top_10_users": 0.4,
+      "hits_from_top_decile_users": 97,
+      "hit_share_top_decile_users": 0.7185185185185186,
+      "top_decile_user_count": 26,
+      "by_label_count_descriptive_only": [
+        {
+          "labels": "1-1",
+          "users": 43,
+          "users_with_hit": 2,
+          "hit_pairs": 2,
+          "macro_recall": 0.046511627906976744
+        },
+        {
+          "labels": "2-5",
+          "users": 57,
+          "users_with_hit": 4,
+          "hit_pairs": 5,
+          "macro_recall": 0.029239766081871343
+        },
+        {
+          "labels": "6-10",
+          "users": 43,
+          "users_with_hit": 7,
+          "hit_pairs": 15,
+          "macro_recall": 0.04699150978220745
+        },
+        {
+          "labels": "11-20",
+          "users": 45,
+          "users_with_hit": 13,
+          "hit_pairs": 24,
+          "macro_recall": 0.035192186936252985
+        },
+        {
+          "labels": "21-50",
+          "users": 47,
+          "users_with_hit": 19,
+          "hit_pairs": 44,
+          "macro_recall": 0.030616075713875587
+        },
+        {
+          "labels": "51+",
+          "users": 20,
+          "users_with_hit": 15,
+          "hit_pairs": 45,
+          "macro_recall": 0.03297597185487765
+        }
+      ]
+    },
+    "bpr/seed-1": {
+      "users": 1000,
+      "ranking_users": 255,
+      "users_without_labels": 745,
+      "users_with_hit": 53,
+      "users_without_hit": 202,
+      "fraction_users_with_hit": 0.20784313725490197,
+      "total_positive_pairs": 4239,
+      "hit_pairs": 123,
+      "macro_recall": 0.03724517360503926,
+      "macro_ndcg": 0.054821061856196326,
+      "first_hit_rank_counts": {
+        "1": 11,
+        "2": 7,
+        "3": 6,
+        "4": 10,
+        "5": 2,
+        "6": 4,
+        "7": 3,
+        "8": 3,
+        "9": 2,
+        "10": 5
+      },
+      "hit_rank_counts": {
+        "1": 11,
+        "2": 13,
+        "3": 13,
+        "4": 14,
+        "5": 9,
+        "6": 14,
+        "7": 12,
+        "8": 12,
+        "9": 9,
+        "10": 16
+      },
+      "hit_count_distribution": {
+        "0": 202,
+        "1": 25,
+        "2": 10,
+        "3": 8,
+        "4": 5,
+        "5": 2,
+        "6": 1,
+        "9": 2
+      },
+      "median_first_hit_rank_among_hit_users": 4,
+      "positive_pairs_of_users_with_hit": 1601,
+      "users_with_hit_by_prefix": {
+        "1": 11,
+        "3": 24,
+        "5": 36,
+        "10": 53
+      },
+      "hits_from_top_1_user": 9,
+      "hit_share_top_1_user": 0.07317073170731707,
+      "hits_from_top_5_users": 34,
+      "hit_share_top_5_users": 0.2764227642276423,
+      "hits_from_top_10_users": 54,
+      "hit_share_top_10_users": 0.43902439024390244,
+      "hits_from_top_decile_users": 94,
+      "hit_share_top_decile_users": 0.7642276422764228,
+      "top_decile_user_count": 26,
+      "by_label_count_descriptive_only": [
+        {
+          "labels": "1-1",
+          "users": 43,
+          "users_with_hit": 2,
+          "hit_pairs": 2,
+          "macro_recall": 0.046511627906976744
+        },
+        {
+          "labels": "2-5",
+          "users": 57,
+          "users_with_hit": 4,
+          "hit_pairs": 6,
+          "macro_recall": 0.03508771929824561
+        },
+        {
+          "labels": "6-10",
+          "users": 43,
+          "users_with_hit": 5,
+          "hit_pairs": 14,
+          "macro_recall": 0.04625322997416021
+        },
+        {
+          "labels": "11-20",
+          "users": 45,
+          "users_with_hit": 15,
+          "hit_pairs": 28,
+          "macro_recall": 0.04087084646424172
+        },
+        {
+          "labels": "21-50",
+          "users": 47,
+          "users_with_hit": 16,
+          "hit_pairs": 37,
+          "macro_recall": 0.024176121742878618
+        },
+        {
+          "labels": "51+",
+          "users": 20,
+          "users_with_hit": 11,
+          "hit_pairs": 36,
+          "macro_recall": 0.026658228379497505
+        }
+      ]
+    },
+    "bpr/seed-2": {
+      "users": 1000,
+      "ranking_users": 255,
+      "users_without_labels": 745,
+      "users_with_hit": 54,
+      "users_without_hit": 201,
+      "fraction_users_with_hit": 0.21176470588235294,
+      "total_positive_pairs": 4239,
+      "hit_pairs": 121,
+      "macro_recall": 0.0344477296432094,
+      "macro_ndcg": 0.0566176765006655,
+      "first_hit_rank_counts": {
+        "1": 14,
+        "2": 6,
+        "3": 10,
+        "4": 6,
+        "5": 3,
+        "6": 6,
+        "7": 2,
+        "8": 2,
+        "9": 4,
+        "10": 1
+      },
+      "hit_rank_counts": {
+        "1": 14,
+        "2": 9,
+        "3": 15,
+        "4": 13,
+        "5": 8,
+        "6": 16,
+        "7": 12,
+        "8": 11,
+        "9": 14,
+        "10": 9
+      },
+      "hit_count_distribution": {
+        "0": 201,
+        "1": 25,
+        "2": 14,
+        "3": 5,
+        "4": 4,
+        "5": 3,
+        "6": 1,
+        "7": 1,
+        "9": 1
+      },
+      "median_first_hit_rank_among_hit_users": 3.0,
+      "positive_pairs_of_users_with_hit": 1794,
+      "users_with_hit_by_prefix": {
+        "1": 14,
+        "3": 30,
+        "5": 39,
+        "10": 54
+      },
+      "hits_from_top_1_user": 9,
+      "hit_share_top_1_user": 0.0743801652892562,
+      "hits_from_top_5_users": 32,
+      "hit_share_top_5_users": 0.2644628099173554,
+      "hits_from_top_10_users": 53,
+      "hit_share_top_10_users": 0.4380165289256198,
+      "hits_from_top_decile_users": 90,
+      "hit_share_top_decile_users": 0.743801652892562,
+      "top_decile_user_count": 26,
+      "by_label_count_descriptive_only": [
+        {
+          "labels": "1-1",
+          "users": 43,
+          "users_with_hit": 2,
+          "hit_pairs": 2,
+          "macro_recall": 0.046511627906976744
+        },
+        {
+          "labels": "2-5",
+          "users": 57,
+          "users_with_hit": 3,
+          "hit_pairs": 5,
+          "macro_recall": 0.02982456140350877
+        },
+        {
+          "labels": "6-10",
+          "users": 43,
+          "users_with_hit": 6,
+          "hit_pairs": 13,
+          "macro_recall": 0.04111295681063123
+        },
+        {
+          "labels": "11-20",
+          "users": 45,
+          "users_with_hit": 12,
+          "hit_pairs": 25,
+          "macro_recall": 0.03424376888257177
+        },
+        {
+          "labels": "21-50",
+          "users": 47,
+          "users_with_hit": 18,
+          "hit_pairs": 39,
+          "macro_recall": 0.025550877688009666
+        },
+        {
+          "labels": "51+",
+          "users": 20,
+          "users_with_hit": 13,
+          "hit_pairs": 37,
+          "macro_recall": 0.028722653255453635
+        }
+      ]
+    }
+  },
+  "bpr_seed_consistency": {
+    "users_by_number_of_bpr_seeds_with_hit": {
+      "0": 174,
+      "1": 27,
+      "2": 22,
+      "3": 32
+    },
+    "users_with_hit_in_any_bpr_seed": 81,
+    "users_with_hit_in_all_bpr_seeds": 32,
+    "note": "Seed union is a stability diagnostic, not a combined recommendation list or a model performance estimate."
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "users": 5000,
+  "expected_users": 5000,
+  "sources": 9,
+  "blockers": [],
+  "table_counts": {
+    "user_aliases": 25474,
+    "submission_versions": 7275888,
+    "submission_observations": 7275888,
+    "problem_versions": 165272,
+    "contest_versions": 19519,
+    "rating_changes": 170403
+  },
+  "exact_duplicates_removed": {
+    "user_aliases": 0,
+    "submission_versions": 0,
+    "submission_observations": 0,
+    "problem_versions": 215684,
+    "contest_versions": 0,
+    "rating_changes": 0
+  },
+  "unique_submission_ids": 3368187,
+  "cross_source_shared_submission_ids": 4487,
+  "verdict_changed_submission_ids": 0,
+  "missing_problem_observations": 1844,
+  "unknown_problem_users_before_reference": 126,
+  "unverified_attribution_observations": 0,
+  "source_users_without_observations": 0,
+  "reference_cutoff": "2025-05-01T00:00:00Z",
+  "test_labels_loaded": false
+}

@@ -1,0 +1,54 @@
+{
+  "run_id": "p08-unlabelled-validation-audit-v1",
+  "cutoff": "2025-05-01T00:00:00+00:00",
+  "window_end": "2025-07-01T00:00:00+00:00",
+  "stage": "validation",
+  "test_labels_loaded": false,
+  "users": 1000,
+  "users_with_labels": 255,
+  "users_without_labels": 745,
+  "positive_pairs": 4239,
+  "disjoint_groups": {
+    "practice_ac_but_no_valid_label": 131,
+    "no_submissions": 531,
+    "no_practice_submissions": 68,
+    "practice_but_ac_only_other_types": 4,
+    "practice_but_no_ac_any_type": 11
+  },
+  "unlabelled_users_with_any_submissions": 214,
+  "unlabelled_users_with_any_ac": 201,
+  "unlabelled_users_with_practice_ac": 131,
+  "unlabelled_users_without_pre_cutoff_history": 0,
+  "unlabelled_users_with_unverified_attribution": 0,
+  "unlabelled_users_with_unknown_activity_type": 0,
+  "unlabelled_users_with_missing_problem_history": 35,
+  "practice_ac_users_with_missing_problem_history": 26,
+  "unlabelled_users_with_missing_event_time_history": 0,
+  "unlabelled_users_with_unverified_attribution_history": 0,
+  "excluded_practice_ac_pairs": 1586,
+  "practice_ac_exclusion_pairs": {
+    "metadata_unverified_at_cutoff": 475,
+    "not_candidate_at_cutoff": 52,
+    "incomplete_or_ambiguous_history": 1059
+  },
+  "practice_ac_exclusion_users": {
+    "metadata_unverified_at_cutoff": 100,
+    "not_candidate_at_cutoff": 20,
+    "incomplete_or_ambiguous_history": 26
+  },
+  "candidate_exclusion_pairs": {
+    "outside_pinned_catalog": 475,
+    "missing_rating": 41,
+    "already_accepted_before_cutoff": 11
+  },
+  "excluded_practice_ac_pairs_already_ac_before_cutoff": 41,
+  "elapsed_seconds": 6.676,
+  "limitations": [
+    "No submissions means no observed submission event in the Validation window, not no login, reading, or other activity.",
+    "Published label exclusions are authoritative and use precedence; exclusion reasons can overlap at user level.",
+    "Activity includes all participant types and teams; flags are reported, not used to redefine ground truth.",
+    "Verdict and participant type inherit the reviewed observation-time approximations.",
+    "No Test labels are read or built. SQL predicates restrict submission events to before 2025-07-01.",
+    "Source normalized files also physically contain later events; they are filtered at query time."
+  ]
+}

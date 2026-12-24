@@ -1,0 +1,376 @@
+{
+  "validation": {
+    "popularity": {
+      "macro_precision": {
+        "mean": 0.0952430196483971,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.07662562936081532,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.13518301657608756,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.3609100310237849,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.23458085060980616,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.08629117959617429,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "gap_mean": {
+        "mean": -251.99046878126552,
+        "std": null,
+        "applicable_runs": 1
+      }
+    },
+    "content": {
+      "macro_precision": {
+        "mean": 0.008790072388831437,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.0017044394639283765,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.0073575422831872635,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.07445708376421924,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.015502864365325584,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.993730074388948,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "gap_mean": {
+        "mean": 183.4579194199742,
+        "std": null,
+        "applicable_runs": 1
+      }
+    },
+    "bpr": {
+      "macro_precision": {
+        "mean": 0.06608066184074457,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.07311277308331986,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.09258384707975077,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.35263702171664946,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.15992145565568525,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.25951115834218913,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "gap_mean": {
+        "mean": -106.88075779788055,
+        "std": null,
+        "applicable_runs": 1
+      }
+    },
+    "itemknn": {
+      "macro_precision": {
+        "mean": 0.06101344364012409,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.07316479900800692,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.0870773925725468,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.29472595656670114,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.1324567882996011,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.23230605738575985,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "gap_mean": {
+        "mean": -133.52586511448234,
+        "std": null,
+        "applicable_runs": 1
+      }
+    },
+    "als": {
+      "macro_precision": {
+        "mean": 0.06897621509824199,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.08784615273880754,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.10383036274607015,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.40020682523267836,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.16895774855961,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.27024442082890543,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "gap_mean": {
+        "mean": -119.53103738099097,
+        "std": null,
+        "applicable_runs": 1
+      }
+    }
+  },
+  "test": {
+    "popularity": {
+      "macro_precision": {
+        "mean": 0.10315682281059065,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.08927129265579622,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.14886658100566325,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.3421588594704684,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.23670028771861765,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.12992623814541623,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "gap_mean": {
+        "mean": -224.79983325155877,
+        "std": null,
+        "applicable_runs": 1
+      }
+    },
+    "content": {
+      "macro_precision": {
+        "mean": 0.0054989816700611,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.0018546875791265783,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.005408582102151017,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.04989816700610998,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.013428215821291178,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.9929399367755531,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "gap_mean": {
+        "mean": 187.30215595950452,
+        "std": null,
+        "applicable_runs": 1
+      }
+    },
+    "bpr": {
+      "macro_precision": {
+        "mean": 0.047046843177189414,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.06138698908543347,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.07085071164536093,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.27494908350305497,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.11224137652345391,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.28208640674394103,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "gap_mean": {
+        "mean": -87.42271179200297,
+        "std": null,
+        "applicable_runs": 1
+      }
+    },
+    "itemknn": {
+      "macro_precision": {
+        "mean": 0.04755600814663952,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.05941913977907381,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.07034513768238268,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.23319755600814665,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.10692343128697508,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.2291886195995785,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "gap_mean": {
+        "mean": -128.46952072844095,
+        "std": null,
+        "applicable_runs": 1
+      }
+    },
+    "als": {
+      "macro_precision": {
+        "mean": 0.04877800407331976,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.06831253942584568,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.0751869577006108,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.3268839103869654,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.12044741861442472,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.2737618545837724,
+        "std": null,
+        "applicable_runs": 1
+      },
+      "gap_mean": {
+        "mean": -114.41155355284108,
+        "std": null,
+        "applicable_runs": 1
+      }
+    }
+  }
+}

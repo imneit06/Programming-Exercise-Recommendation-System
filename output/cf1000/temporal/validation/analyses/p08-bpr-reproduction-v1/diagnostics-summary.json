@@ -1,0 +1,230 @@
+{
+  "candidate_pairs": 9888807,
+  "users": 1000,
+  "seeds": [
+    {
+      "seed": 0,
+      "top10_mismatch_users": [],
+      "per_user_metric_mismatch_users": [],
+      "metrics_match": true,
+      "metric_differences": {
+        "macro_recall": 0.0,
+        "macro_ndcg": 0.0
+      },
+      "report": {
+        "k": 10,
+        "challenge_band_low": 0,
+        "challenge_band_high": 200,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.03674284311797128,
+        "macro_ndcg": 0.05787914005418076,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.253732912723449,
+        "gap_mean": -37.007946817728794,
+        "gap_quantiles": {
+          "0.1": -268.1603223251357,
+          "0.25": -161.64830315010266,
+          "0.5": -47.34192211537032,
+          "0.75": 62.87321726870539,
+          "0.9": 224.0507776925651
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2772,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "factors": {
+        "user_factors": {
+          "shape": [
+            990,
+            65
+          ],
+          "dtype": "float32",
+          "finite": true,
+          "minimum": -1.8152518272399902,
+          "maximum": 1.6864982843399048,
+          "norm_median": 2.935228661680001,
+          "norm_max": 4.43306300223654,
+          "zero_vectors": 0
+        },
+        "item_factors": {
+          "shape": [
+            9091,
+            65
+          ],
+          "dtype": "float32",
+          "finite": true,
+          "minimum": -1.2161657810211182,
+          "maximum": 3.3760063648223877,
+          "norm_median": 0.8773403111745126,
+          "norm_max": 3.572501906143897,
+          "zero_vectors": 0
+        }
+      },
+      "positive_pairs": 4239,
+      "rank_bins": {
+        "top10": 135,
+        "ranks11_100": 590,
+        "ranks101_1000": 1650,
+        "beyond1000": 1864
+      },
+      "pooled_label_rank_median": 720,
+      "ranking_users": 255
+    },
+    {
+      "seed": 1,
+      "top10_mismatch_users": [],
+      "per_user_metric_mismatch_users": [],
+      "metrics_match": true,
+      "metric_differences": {
+        "macro_recall": 0.0,
+        "macro_ndcg": 0.0
+      },
+      "report": {
+        "k": 10,
+        "challenge_band_low": 0,
+        "challenge_band_high": 200,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.03724517360503926,
+        "macro_ndcg": 0.05482106185619632,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.2640378548895899,
+        "gap_mean": -35.22558673744245,
+        "gap_quantiles": {
+          "0.1": -267.2401927824462,
+          "0.25": -157.77827006517472,
+          "0.5": -42.24137931034477,
+          "0.75": 66.84773774097982,
+          "0.9": 223.6556539282839
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2863,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "factors": {
+        "user_factors": {
+          "shape": [
+            990,
+            65
+          ],
+          "dtype": "float32",
+          "finite": true,
+          "minimum": -1.7152981758117676,
+          "maximum": 1.83381986618042,
+          "norm_median": 2.9269030944801413,
+          "norm_max": 4.43632949623287,
+          "zero_vectors": 0
+        },
+        "item_factors": {
+          "shape": [
+            9091,
+            65
+          ],
+          "dtype": "float32",
+          "finite": true,
+          "minimum": -1.3471260070800781,
+          "maximum": 3.358292818069458,
+          "norm_median": 0.8781859259458997,
+          "norm_max": 3.5280719711712005,
+          "zero_vectors": 0
+        }
+      },
+      "positive_pairs": 4239,
+      "rank_bins": {
+        "top10": 123,
+        "ranks11_100": 630,
+        "ranks101_1000": 1627,
+        "beyond1000": 1859
+      },
+      "pooled_label_rank_median": 705,
+      "ranking_users": 255
+    },
+    {
+      "seed": 2,
+      "top10_mismatch_users": [],
+      "per_user_metric_mismatch_users": [],
+      "metrics_match": true,
+      "metric_differences": {
+        "macro_recall": 0.0,
+        "macro_ndcg": 0.0
+      },
+      "report": {
+        "k": 10,
+        "challenge_band_low": 0,
+        "challenge_band_high": 200,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.03444772964320941,
+        "macro_ndcg": 0.05661767650066549,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.25573080967402734,
+        "gap_mean": -32.88493958163282,
+        "gap_quantiles": {
+          "0.1": -271.5651822997836,
+          "0.25": -162.26171376909122,
+          "0.5": -44.24103817700484,
+          "0.75": 70.88838059386617,
+          "0.9": 240.43039515361514
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2856,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "factors": {
+        "user_factors": {
+          "shape": [
+            990,
+            65
+          ],
+          "dtype": "float32",
+          "finite": true,
+          "minimum": -1.6411383152008057,
+          "maximum": 1.6560728549957275,
+          "norm_median": 2.929639423169074,
+          "norm_max": 4.408347386948469,
+          "zero_vectors": 0
+        },
+        "item_factors": {
+          "shape": [
+            9091,
+            65
+          ],
+          "dtype": "float32",
+          "finite": true,
+          "minimum": -1.2572031021118164,
+          "maximum": 3.211240291595459,
+          "norm_median": 0.8779233763706564,
+          "norm_max": 3.505790007101637,
+          "zero_vectors": 0
+        }
+      },
+      "positive_pairs": 4239,
+      "rank_bins": {
+        "top10": 121,
+        "ranks11_100": 628,
+        "ranks101_1000": 1648,
+        "beyond1000": 1842
+      },
+      "pooled_label_rank_median": 686,
+      "ranking_users": 255
+    }
+  ],
+  "rank_definition": "1-based full candidate order; score descending, None last, ID ascending ties; bins count user-problem labels",
+  "convergence": "Not established: same fixed epoch count, no epoch sweep or convergence criterion"
+}

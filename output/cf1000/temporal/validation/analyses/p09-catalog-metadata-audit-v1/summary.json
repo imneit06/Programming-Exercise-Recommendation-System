@@ -1,0 +1,58 @@
+{
+  "run_id": "p09-catalog-metadata-audit-v1",
+  "users": 1000,
+  "baseline_label_parity": true,
+  "cutoff": "2025-05-01T00:00:00+00:00",
+  "window_end": "2025-07-01T00:00:00+00:00",
+  "observed_through": "2026-11-05T04:19:08.921915+00:00",
+  "metadata_selection": {
+    "current_api_rows": 11488,
+    "missing_problem_id": 0,
+    "after_observation_boundary": 0,
+    "problems": 11488,
+    "earliest_selected_observation": "2026-11-04T16:11:31.892792+00:00",
+    "latest_selected_observation": "2026-11-04T16:11:31.892792+00:00"
+  },
+  "metadata": {
+    "historical_problems": 10393,
+    "collection_problems": 11488,
+    "common": 10374,
+    "historical_only": 19,
+    "current_only": 1114,
+    "current_only_with_rating": 1079,
+    "rating_changed": 29,
+    "tags_changed": 15,
+    "rating_gained": 29,
+    "rating_lost": 0,
+    "outside_historical_with_contest_ended_before_cutoff": 16,
+    "historical_global_candidates": 10105,
+    "collection_metadata_global_candidates_with_approved_availability": 10115
+  },
+  "validation": {
+    "historical": {
+      "positive_pairs": 4239,
+      "users_with_labels": 255,
+      "users_without_labels": 745,
+      "candidate_pairs": 9888807
+    },
+    "metadata_at_collection": {
+      "positive_pairs": 4471,
+      "users_with_labels": 273,
+      "users_without_labels": 727,
+      "candidate_pairs": 9897738
+    },
+    "added_positive_pairs": 232,
+    "removed_positive_pairs": 0,
+    "added_candidate_pairs": 27931,
+    "removed_candidate_pairs": 19000,
+    "users_gaining_labels": 88,
+    "users_losing_labels": 0,
+    "newly_labelled_users": 18,
+    "users_losing_all_labels": 0
+  },
+  "availability_policy": "historical catalog membership AND original contest-ended-before-cutoff evidence",
+  "current_only_items_admitted": false,
+  "test_labels_loaded": false,
+  "new_training_runs": 0,
+  "new_scoring_runs": 0
+}

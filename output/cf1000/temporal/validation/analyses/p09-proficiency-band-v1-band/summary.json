@@ -1,0 +1,813 @@
+{
+  "estimator_id": "q09-all-n5",
+  "estimator": {
+    "estimator_version": "quantile-p09-q09-all-n5",
+    "quantile": 0.9,
+    "window": "all",
+    "min_evidence": 5,
+    "quantile_method": "linear",
+    "skill_smoothing_strength": 5,
+    "tag_min_evidence": 2.0
+  },
+  "estimator_review_reference": "docs/phases/PHASE-05.md#proficiency-estimator-candidate",
+  "curve": [
+    {
+      "gap_low": -2000,
+      "gap_high_exclusive": -1900,
+      "candidates": 5,
+      "positives": 0,
+      "users": 1,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": -1900,
+      "gap_high_exclusive": -1800,
+      "candidates": 6,
+      "positives": 0,
+      "users": 1,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": -1800,
+      "gap_high_exclusive": -1700,
+      "candidates": 5,
+      "positives": 0,
+      "users": 1,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": -1700,
+      "gap_high_exclusive": -1600,
+      "candidates": 601,
+      "positives": 0,
+      "users": 2,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": -1600,
+      "gap_high_exclusive": -1500,
+      "candidates": 522,
+      "positives": 0,
+      "users": 6,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": -1500,
+      "gap_high_exclusive": -1400,
+      "candidates": 691,
+      "positives": 0,
+      "users": 7,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": -1400,
+      "gap_high_exclusive": -1300,
+      "candidates": 1817,
+      "positives": 0,
+      "users": 15,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": -1300,
+      "gap_high_exclusive": -1200,
+      "candidates": 1432,
+      "positives": 0,
+      "users": 22,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": -1200,
+      "gap_high_exclusive": -1100,
+      "candidates": 1977,
+      "positives": 0,
+      "users": 33,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": -1100,
+      "gap_high_exclusive": -1000,
+      "candidates": 3556,
+      "positives": 1,
+      "users": 54,
+      "pooled_rate": 0.00028121484814398203,
+      "user_macro_rate": 0.00030358227079538557
+    },
+    {
+      "gap_low": -1000,
+      "gap_high_exclusive": -900,
+      "candidates": 7104,
+      "positives": 1,
+      "users": 89,
+      "pooled_rate": 0.00014076576576576576,
+      "user_macro_rate": 0.0001841959845275373
+    },
+    {
+      "gap_low": -900,
+      "gap_high_exclusive": -800,
+      "candidates": 10444,
+      "positives": 2,
+      "users": 126,
+      "pooled_rate": 0.00019149751053236308,
+      "user_macro_rate": 0.00011337868480725623
+    },
+    {
+      "gap_low": -800,
+      "gap_high_exclusive": -700,
+      "candidates": 17342,
+      "positives": 3,
+      "users": 199,
+      "pooled_rate": 0.00017299042786299157,
+      "user_macro_rate": 5.988988177633181e-05
+    },
+    {
+      "gap_low": -700,
+      "gap_high_exclusive": -600,
+      "candidates": 28850,
+      "positives": 11,
+      "users": 284,
+      "pooled_rate": 0.0003812824956672444,
+      "user_macro_rate": 0.00018799234153386916
+    },
+    {
+      "gap_low": -600,
+      "gap_high_exclusive": -500,
+      "candidates": 58971,
+      "positives": 33,
+      "users": 398,
+      "pooled_rate": 0.0005595970900951316,
+      "user_macro_rate": 0.0015201701196138207
+    },
+    {
+      "gap_low": -500,
+      "gap_high_exclusive": -400,
+      "candidates": 108341,
+      "positives": 63,
+      "users": 483,
+      "pooled_rate": 0.0005814973094211794,
+      "user_macro_rate": 0.0007519477058717597
+    },
+    {
+      "gap_low": -400,
+      "gap_high_exclusive": -300,
+      "candidates": 203580,
+      "positives": 133,
+      "users": 614,
+      "pooled_rate": 0.0006533058257196188,
+      "user_macro_rate": 0.0011674684937997026
+    },
+    {
+      "gap_low": -300,
+      "gap_high_exclusive": -200,
+      "candidates": 324686,
+      "positives": 218,
+      "users": 748,
+      "pooled_rate": 0.0006714179237786662,
+      "user_macro_rate": 0.0008601724165942552
+    },
+    {
+      "gap_low": -200,
+      "gap_high_exclusive": -100,
+      "candidates": 419353,
+      "positives": 415,
+      "users": 851,
+      "pooled_rate": 0.0009896197237172501,
+      "user_macro_rate": 0.0009519371581946732
+    },
+    {
+      "gap_low": -100,
+      "gap_high_exclusive": 0,
+      "candidates": 426195,
+      "positives": 516,
+      "users": 939,
+      "pooled_rate": 0.001210713405835357,
+      "user_macro_rate": 0.0013705048525476256
+    },
+    {
+      "gap_low": 0,
+      "gap_high_exclusive": 100,
+      "candidates": 412965,
+      "positives": 594,
+      "users": 951,
+      "pooled_rate": 0.0014383785550833605,
+      "user_macro_rate": 0.0014717731927780739
+    },
+    {
+      "gap_low": 100,
+      "gap_high_exclusive": 200,
+      "candidates": 420905,
+      "positives": 545,
+      "users": 951,
+      "pooled_rate": 0.0012948289994179209,
+      "user_macro_rate": 0.0013089954987331616
+    },
+    {
+      "gap_low": 200,
+      "gap_high_exclusive": 300,
+      "candidates": 438215,
+      "positives": 531,
+      "users": 951,
+      "pooled_rate": 0.001211733966203804,
+      "user_macro_rate": 0.0012021298299218497
+    },
+    {
+      "gap_low": 300,
+      "gap_high_exclusive": 400,
+      "candidates": 451832,
+      "positives": 433,
+      "users": 951,
+      "pooled_rate": 0.0009583207917987217,
+      "user_macro_rate": 0.0009382262131046247
+    },
+    {
+      "gap_low": 400,
+      "gap_high_exclusive": 500,
+      "candidates": 463616,
+      "positives": 291,
+      "users": 951,
+      "pooled_rate": 0.0006276746272777472,
+      "user_macro_rate": 0.000585506292882448
+    },
+    {
+      "gap_low": 500,
+      "gap_high_exclusive": 600,
+      "candidates": 473039,
+      "positives": 199,
+      "users": 951,
+      "pooled_rate": 0.0004206841296383596,
+      "user_macro_rate": 0.00041024074095989037
+    },
+    {
+      "gap_low": 600,
+      "gap_high_exclusive": 700,
+      "candidates": 472660,
+      "positives": 113,
+      "users": 951,
+      "pooled_rate": 0.0002390724833918673,
+      "user_macro_rate": 0.00024941974206422004
+    },
+    {
+      "gap_low": 700,
+      "gap_high_exclusive": 800,
+      "candidates": 464067,
+      "positives": 53,
+      "users": 951,
+      "pooled_rate": 0.0001142076467406646,
+      "user_macro_rate": 0.00011699462790198809
+    },
+    {
+      "gap_low": 800,
+      "gap_high_exclusive": 900,
+      "candidates": 447008,
+      "positives": 35,
+      "users": 951,
+      "pooled_rate": 7.829837497315484e-05,
+      "user_macro_rate": 8.3617610806831e-05
+    },
+    {
+      "gap_low": 900,
+      "gap_high_exclusive": 1000,
+      "candidates": 424939,
+      "positives": 26,
+      "users": 951,
+      "pooled_rate": 6.118525247153121e-05,
+      "user_macro_rate": 6.146644422193164e-05
+    },
+    {
+      "gap_low": 1000,
+      "gap_high_exclusive": 1100,
+      "candidates": 404890,
+      "positives": 9,
+      "users": 951,
+      "pooled_rate": 2.2228259527279016e-05,
+      "user_macro_rate": 2.2897420627970908e-05
+    },
+    {
+      "gap_low": 1100,
+      "gap_high_exclusive": 1200,
+      "candidates": 382244,
+      "positives": 5,
+      "users": 951,
+      "pooled_rate": 1.3080650055985183e-05,
+      "user_macro_rate": 1.494509777608851e-05
+    },
+    {
+      "gap_low": 1200,
+      "gap_high_exclusive": 1300,
+      "candidates": 356157,
+      "positives": 5,
+      "users": 951,
+      "pooled_rate": 1.4038752572601408e-05,
+      "user_macro_rate": 1.8646995858744603e-05
+    },
+    {
+      "gap_low": 1300,
+      "gap_high_exclusive": 1400,
+      "candidates": 328394,
+      "positives": 2,
+      "users": 950,
+      "pooled_rate": 6.090245254176386e-06,
+      "user_macro_rate": 7.454150378578487e-06
+    },
+    {
+      "gap_low": 1400,
+      "gap_high_exclusive": 1500,
+      "candidates": 297931,
+      "positives": 0,
+      "users": 949,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 1500,
+      "gap_high_exclusive": 1600,
+      "candidates": 262968,
+      "positives": 0,
+      "users": 949,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 1600,
+      "gap_high_exclusive": 1700,
+      "candidates": 232276,
+      "positives": 0,
+      "users": 949,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 1700,
+      "gap_high_exclusive": 1800,
+      "candidates": 200513,
+      "positives": 0,
+      "users": 948,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 1800,
+      "gap_high_exclusive": 1900,
+      "candidates": 174220,
+      "positives": 0,
+      "users": 946,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 1900,
+      "gap_high_exclusive": 2000,
+      "candidates": 151075,
+      "positives": 0,
+      "users": 945,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 2000,
+      "gap_high_exclusive": 2100,
+      "candidates": 129728,
+      "positives": 0,
+      "users": 937,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 2100,
+      "gap_high_exclusive": 2200,
+      "candidates": 111156,
+      "positives": 0,
+      "users": 927,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 2200,
+      "gap_high_exclusive": 2300,
+      "candidates": 89697,
+      "positives": 0,
+      "users": 910,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 2300,
+      "gap_high_exclusive": 2400,
+      "candidates": 72472,
+      "positives": 0,
+      "users": 871,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 2400,
+      "gap_high_exclusive": 2500,
+      "candidates": 56051,
+      "positives": 0,
+      "users": 760,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 2500,
+      "gap_high_exclusive": 2600,
+      "candidates": 34854,
+      "positives": 0,
+      "users": 548,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 2600,
+      "gap_high_exclusive": 2700,
+      "candidates": 15982,
+      "positives": 0,
+      "users": 247,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    },
+    {
+      "gap_low": 2700,
+      "gap_high_exclusive": 2800,
+      "candidates": 8427,
+      "positives": 0,
+      "users": 51,
+      "pooled_rate": 0.0,
+      "user_macro_rate": 0.0
+    }
+  ],
+  "band_proposal": {
+    "status": "review_required",
+    "band": [
+      0,
+      400
+    ],
+    "peak_gap_low": 0,
+    "peak_rate": 0.0014717731927780739,
+    "peak_fraction": 0.5,
+    "peak_users": 951,
+    "peak_candidates": 412965,
+    "boundary_note": "Curve bins are [low, high); evaluator bands include both endpoints. Exact coverage is recomputed."
+  },
+  "ranking_analysis": [
+    {
+      "band": "proposed",
+      "seed": 0,
+      "report": {
+        "k": 10,
+        "challenge_band_low": 0,
+        "challenge_band_high": 400,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.04102481656485342,
+        "macro_ndcg": 0.05741963694674702,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.2937960042060988,
+        "gap_mean": -78.68229728601717,
+        "gap_quantiles": {
+          "0.1": -324.3310495254063,
+          "0.25": -204.8187086116532,
+          "0.5": -85.84241800350259,
+          "0.75": 31.922826851372974,
+          "0.9": 197.81100394902015
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2782,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "recommended_positive_items": 119,
+      "positive_items_with_gap": 119,
+      "positive_gap_above_zero_ratio": 0.3697478991596639
+    },
+    {
+      "band": "proposed",
+      "seed": 1,
+      "report": {
+        "k": 10,
+        "challenge_band_low": 0,
+        "challenge_band_high": 400,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.03404133759320676,
+        "macro_ndcg": 0.05939628015532409,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.29411146161934804,
+        "gap_mean": -79.18198584313794,
+        "gap_quantiles": {
+          "0.1": -328.2332424036779,
+          "0.25": -205.66498328376866,
+          "0.5": -86.42640843898721,
+          "0.75": 33.8407964720831,
+          "0.9": 195.45512075210132
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2809,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "recommended_positive_items": 128,
+      "positive_items_with_gap": 128,
+      "positive_gap_above_zero_ratio": 0.3671875
+    },
+    {
+      "band": "proposed",
+      "seed": 2,
+      "report": {
+        "k": 10,
+        "challenge_band_low": 0,
+        "challenge_band_high": 400,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.034242034223044504,
+        "macro_ndcg": 0.058720162587271404,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.2796004206098844,
+        "gap_mean": -85.66360850464486,
+        "gap_quantiles": {
+          "0.1": -332.90703512793834,
+          "0.25": -207.93032977542623,
+          "0.5": -94.15246010629721,
+          "0.75": 21.149197505931568,
+          "0.9": 183.54452156901178
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2779,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "recommended_positive_items": 130,
+      "positive_items_with_gap": 130,
+      "positive_gap_above_zero_ratio": 0.33076923076923076
+    },
+    {
+      "band": "minus100",
+      "seed": 0,
+      "report": {
+        "k": 10,
+        "challenge_band_low": -100,
+        "challenge_band_high": 300,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.04102481656485342,
+        "macro_ndcg": 0.05741963694674702,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.4888538380651945,
+        "gap_mean": -78.68229728601717,
+        "gap_quantiles": {
+          "0.1": -324.3310495254063,
+          "0.25": -204.8187086116532,
+          "0.5": -85.84241800350259,
+          "0.75": 31.922826851372974,
+          "0.9": 197.81100394902015
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2782,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "recommended_positive_items": 119,
+      "positive_items_with_gap": 119,
+      "positive_gap_above_zero_ratio": 0.3697478991596639
+    },
+    {
+      "band": "minus100",
+      "seed": 1,
+      "report": {
+        "k": 10,
+        "challenge_band_low": -100,
+        "challenge_band_high": 300,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.03404133759320676,
+        "macro_ndcg": 0.05939628015532409,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.4890641430073607,
+        "gap_mean": -79.18198584313794,
+        "gap_quantiles": {
+          "0.1": -328.2332424036779,
+          "0.25": -205.66498328376866,
+          "0.5": -86.42640843898721,
+          "0.75": 33.8407964720831,
+          "0.9": 195.45512075210132
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2809,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "recommended_positive_items": 128,
+      "positive_items_with_gap": 128,
+      "positive_gap_above_zero_ratio": 0.3671875
+    },
+    {
+      "band": "minus100",
+      "seed": 2,
+      "report": {
+        "k": 10,
+        "challenge_band_low": -100,
+        "challenge_band_high": 300,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.034242034223044504,
+        "macro_ndcg": 0.058720162587271404,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.4738170347003155,
+        "gap_mean": -85.66360850464486,
+        "gap_quantiles": {
+          "0.1": -332.90703512793834,
+          "0.25": -207.93032977542623,
+          "0.5": -94.15246010629721,
+          "0.75": 21.149197505931568,
+          "0.9": 183.54452156901178
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2779,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "recommended_positive_items": 130,
+      "positive_items_with_gap": 130,
+      "positive_gap_above_zero_ratio": 0.33076923076923076
+    },
+    {
+      "band": "plus100",
+      "seed": 0,
+      "report": {
+        "k": 10,
+        "challenge_band_low": 100,
+        "challenge_band_high": 500,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.04102481656485342,
+        "macro_ndcg": 0.05741963694674702,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.1712933753943218,
+        "gap_mean": -78.68229728601717,
+        "gap_quantiles": {
+          "0.1": -324.3310495254063,
+          "0.25": -204.8187086116532,
+          "0.5": -85.84241800350259,
+          "0.75": 31.922826851372974,
+          "0.9": 197.81100394902015
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2782,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "recommended_positive_items": 119,
+      "positive_items_with_gap": 119,
+      "positive_gap_above_zero_ratio": 0.3697478991596639
+    },
+    {
+      "band": "plus100",
+      "seed": 1,
+      "report": {
+        "k": 10,
+        "challenge_band_low": 100,
+        "challenge_band_high": 500,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.03404133759320676,
+        "macro_ndcg": 0.05939628015532409,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.1697160883280757,
+        "gap_mean": -79.18198584313794,
+        "gap_quantiles": {
+          "0.1": -328.2332424036779,
+          "0.25": -205.66498328376866,
+          "0.5": -86.42640843898721,
+          "0.75": 33.8407964720831,
+          "0.9": 195.45512075210132
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2809,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "recommended_positive_items": 128,
+      "positive_items_with_gap": 128,
+      "positive_gap_above_zero_ratio": 0.3671875
+    },
+    {
+      "band": "plus100",
+      "seed": 2,
+      "report": {
+        "k": 10,
+        "challenge_band_low": 100,
+        "challenge_band_high": 500,
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "macro_recall": 0.034242034223044504,
+        "macro_ndcg": 0.058720162587271404,
+        "band_ratio_users": 951,
+        "users_with_na_ratio": 49,
+        "macro_band_ratio": 0.1576235541535226,
+        "gap_mean": -85.66360850464486,
+        "gap_quantiles": {
+          "0.1": -332.90703512793834,
+          "0.25": -207.93032977542623,
+          "0.5": -94.15246010629721,
+          "0.75": 21.149197505931568,
+          "0.9": 183.54452156901178
+        },
+        "total_items": 10000,
+        "valid_items": 9510,
+        "missing_items": 490,
+        "uncertain_items": 2779,
+        "short_lists": 0,
+        "total_positives": 4239
+      },
+      "recommended_positive_items": 130,
+      "positive_items_with_gap": 130,
+      "positive_gap_above_zero_ratio": 0.33076923076923076
+    }
+  ],
+  "label_coverage": {
+    "users": 1000,
+    "ranking_users": 255,
+    "users_without_labels": 745,
+    "positive_pairs": 4239,
+    "positive_pairs_with_gap": 4237,
+    "positive_pairs_missing_gap": 2,
+    "candidates": 9888807,
+    "candidates_with_gap": 9393759
+  },
+  "denominator": "All original valid candidates per user; equal-user bin mean includes users with no labels. Users without a valid candidate in that bin are not in its macro denominator.",
+  "coverage": {
+    "proposed": {
+      "band": [
+        0,
+        400
+      ],
+      "users_no_valid_candidates": 49,
+      "users_zero_in_band": 49,
+      "users_fewer_than_10_in_band": 49
+    },
+    "minus100": {
+      "band": [
+        -100,
+        300
+      ],
+      "users_no_valid_candidates": 49,
+      "users_zero_in_band": 49,
+      "users_fewer_than_10_in_band": 49
+    },
+    "plus100": {
+      "band": [
+        100,
+        500
+      ],
+      "users_no_valid_candidates": 49,
+      "users_zero_in_band": 49,
+      "users_fewer_than_10_in_band": 49
+    }
+  },
+  "limitations": [
+    "Observed first-Practice-AC relevance frequency is not a calibrated solve probability.",
+    "Support/users can vary by bin; sparse peaks require review, no automatic G3 approval.",
+    "Frozen CF lists are reused, not rescored or retrained; changing reference band leaves ranking fixed."
+  ]
+}

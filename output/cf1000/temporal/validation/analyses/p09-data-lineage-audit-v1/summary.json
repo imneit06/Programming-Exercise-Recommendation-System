@@ -1,0 +1,65 @@
+{
+  "run_id": "p09-cf1000-data-lineage-audit-v1",
+  "status": "checks_passed_on_sample",
+  "stage": "validation",
+  "test_labels_loaded": false,
+  "cutoff": "2025-05-01T00:00:00+00:00",
+  "window_end": "2025-07-01T00:00:00+00:00",
+  "sample_users": 15,
+  "sample_strata": {
+    "hit": 3,
+    "no_hit": 3,
+    "missing_identity": 3,
+    "metadata_excluded": 3,
+    "no_submissions": 3
+  },
+  "checks": 498,
+  "failed_checks": 0,
+  "train_recency": {
+    "unique_train_ac_pairs": 211644,
+    "users_with_train_ac": 990,
+    "train_items": 9091,
+    "users_without_train_ac": 10,
+    "first_ac_year_counts": {
+      "2011": 120,
+      "2012": 72,
+      "2013": 97,
+      "2014": 73,
+      "2015": 25,
+      "2016": 14,
+      "2017": 122,
+      "2018": 528,
+      "2019": 911,
+      "2020": 2052,
+      "2021": 4049,
+      "2022": 12643,
+      "2023": 37952,
+      "2024": 123739,
+      "2025": 29247
+    },
+    "pairs_latest_ac_within_days": {
+      "30": 6519,
+      "90": 21652,
+      "180": 46345,
+      "365": 127266,
+      "730": 182760
+    },
+    "users_latest_ac_within_days": {
+      "30": 403,
+      "90": 590,
+      "180": 738,
+      "365": 987,
+      "730": 989
+    },
+    "training_flag_mismatches": 0,
+    "future_train_events": 0
+  },
+  "elapsed_seconds": 27.818,
+  "limitations": [
+    "Purposive diagnostic sample selected from existing Validation outcomes; not representative or a new evaluation cohort.",
+    "Agreement on sampled users does not prove all 1000 histories correct.",
+    "Current-verdict/participant/calendar proxy assumptions are inherited; historical truth is not established.",
+    "Train recency is descriptive; no recency filter, retraining, tuning or causal conclusion.",
+    "No future labels used for training/candidates; normalized files contain later events but audit filters before Validation end."
+  ]
+}

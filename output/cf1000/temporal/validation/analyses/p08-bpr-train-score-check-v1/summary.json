@@ -1,0 +1,42 @@
+{
+  "check_id": "p08-bpr-train-score-check-v1",
+  "date": "2026-11-14",
+  "scope": "Synthetic fixtures and source review only; no real-data training or Test labels",
+  "finding": "No train-to-score defect reproduced in checked paths",
+  "new_tests_passed": 8,
+  "regression": {
+    "command": ".venv/Scripts/python.exe -B -m pytest -p no:cacheprovider -q tests/integration/test_bpr_train_score_audit.py tests/integration/test_models_experiments.py tests/integration/test_candidates_labels.py tests/evaluation/test_profiles_evaluation.py",
+    "passed": 236,
+    "duration_seconds": 143.64,
+    "exit_code": 0
+  },
+  "synthetic_train_seeds": [
+    0,
+    1,
+    2
+  ],
+  "code_revision": "ae3fb3c8558e316bd3b22a262513bf875bd9fd85",
+  "production_or_config_changes": false,
+  "source_sha256": {
+    "src/pers/models/bpr.py": "1ef8cc8f9c79373c883c9964d1b2accd5aaaf54e7630d984f4e3517c767f52ee",
+    "src/pers/recommendation/service.py": "9baea148b46171b3e3f716cfb76f0c994ae3ebb5481365e8b3062551407778f2",
+    "src/pers/recommendation/candidates.py": "f14ad4135d33ed220a067e170487075a7bf8ef22fe4a6a1394815e613331a1fe",
+    "src/pers/experiments.py": "c6c6b1814bb95d6eac8d69dd7ce866bffdf62819151f32de9af824418ecaf433",
+    "tests/integration/test_bpr_train_score_audit.py": "685f9c4921930d0a7c1a10269a7c06eda40f7c3fff43d37fe225dd11a51c8527",
+    "tests/integration/test_models_experiments.py": "4238cfd9b9889bfdd89b6951a8bca92474172acc9038c5ac6bfd836a27f6d716",
+    "tests/integration/test_candidates_labels.py": "077408fc4f43c3667d53ec21d189c7e05e1a22d3274f1cf4859c072092bc004a",
+    "tests/evaluation/test_profiles_evaluation.py": "05cc85bfd799ec4493b377e530a25e7d03b7d327daecda13b7b3a04dc34a861d"
+  },
+  "dependencies": {
+    "implicit": "0.7.2",
+    "numpy": "2.2.6",
+    "scipy": "1.15.3",
+    "duckdb": "1.5.6",
+    "pytest": "9.1.1"
+  },
+  "report_sha256": "9e235c98b386095e53f6ad94e34ad71d18092243e2266175dbdc24c97aa72fbe",
+  "limitations": [
+    "Historical P08 factors and full scores were not saved",
+    "Synthetic checks do not establish historical convergence or data quality"
+  ]
+}

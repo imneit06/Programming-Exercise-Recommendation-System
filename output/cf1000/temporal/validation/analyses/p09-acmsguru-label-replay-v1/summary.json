@@ -1,0 +1,63 @@
+{
+  "frozen_label_parity": true,
+  "funnel_parity": true,
+  "users": 1000,
+  "cutoff": "2025-05-01T00:00:00+00:00",
+  "window_end": "2025-07-01T00:00:00+00:00",
+  "observed_through": "2026-11-05T04:19:08.921915+00:00",
+  "missing_identity": {
+    "observations": 434,
+    "users": 35,
+    "unique_submissions": 193,
+    "unique_versions": 434,
+    "categories_by_observation": {
+      "named_problemset_without_contest_id": 434
+    }
+  },
+  "outside_catalog": {
+    "pairs": 2340,
+    "unique_problems": 399,
+    "ambiguous_history_pairs": 248,
+    "categories": {
+      "contest_ended_before_cutoff_only": {
+        "problems": 8,
+        "pairs": 8,
+        "ambiguous_history_pairs": 2
+      },
+      "contest_starts_at_or_after_cutoff": {
+        "problems": 86,
+        "pairs": 1974,
+        "ambiguous_history_pairs": 162
+      },
+      "insufficient_time_evidence": {
+        "problems": 126,
+        "pairs": 138,
+        "ambiguous_history_pairs": 41
+      },
+      "pre_cutoff_presence_evidence": {
+        "problems": 179,
+        "pairs": 220,
+        "ambiguous_history_pairs": 43
+      }
+    }
+  },
+  "test_labels_loaded": false,
+  "automatic_repair_applied": false,
+  "labels_or_candidates_changed": false,
+  "acmsguru_validation_replay": {
+    "resolved_observations": 434,
+    "unresolved_observations": 0,
+    "resolved_submissions": 193,
+    "ambiguous_first_practice_pairs": 1026,
+    "baseline_labels": 4239,
+    "replayed_labels": 5007,
+    "added_labels": 768,
+    "baseline_users": 255,
+    "replayed_users": 277,
+    "newly_labelled_users": 22,
+    "remaining_rejections": {
+      "metadata_unverified_at_cutoff": 248,
+      "not_candidate_at_cutoff": 10
+    }
+  }
+}

@@ -1,0 +1,1231 @@
+{
+  "reference_band": [
+    0,
+    200
+  ],
+  "reference_estimator": {
+    "estimator_version": "quantile-p08-baselines-v1",
+    "quantile": 0.8,
+    "window": "all",
+    "min_evidence": 5,
+    "quantile_method": "linear",
+    "skill_smoothing_strength": 5,
+    "tag_min_evidence": 2.0
+  },
+  "rating_reference": {
+    "future_or_cutoff_rows": 0,
+    "missing_or_invalid_rows": 0,
+    "users": 1000,
+    "with_rating": 1000,
+    "missing_users": 0,
+    "ambiguous_latest_users": [],
+    "table_sha256": "2f30d2cc4726d13e3429355aba578e6a8c460a9590b0bd377ef60efe18e4b078",
+    "cutoff": "2025-05-01T00:00:00+00:00",
+    "basis": "latest event_time strictly before cutoff; retrospective observation; analysis only",
+    "historical_availability_verified": false,
+    "future_rows_not_loaded": true
+  },
+  "common_reference_users": 868,
+  "estimators": [
+    {
+      "id": "q05-all-n5",
+      "estimator": {
+        "estimator_version": "quantile-p09-q05-all-n5",
+        "quantile": 0.5,
+        "window": "all",
+        "min_evidence": 5,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 951,
+      "global_known_to_unknown": 0,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 0,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 951,
+        "min": 800.0,
+        "median": 900.0,
+        "p90": 1200.0,
+        "max": 2100.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 105.5,
+        "p90": 529.3000000000001,
+        "max": 2539.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 9393759,
+        "missing": 495048,
+        "below": 1108646,
+        "inside": 775656,
+        "above": 7509457
+      },
+      "users_with_valid_candidates": 951,
+      "users_no_valid_candidates": 49,
+      "users_zero_in_band": 49,
+      "users_fewer_than_10_in_band": 49,
+      "uncertain_candidate_items": 5403787,
+      "global_delta_vs_p08": {
+        "count": 951,
+        "min": -800.0,
+        "median": -200.0,
+        "p90": 0.0,
+        "max": 0.0
+      },
+      "band_membership_changed": 608898,
+      "loo_removals": 2853,
+      "loo_became_unknown": 9,
+      "loo_absolute_delta": {
+        "count": 2844,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 0.0,
+        "max": 250.0
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.6289097850600203,
+        "mean_signed_difference": -216.84101382488478,
+        "mae": 265.7281105990783
+      },
+      "own_correlation": {
+        "users": 951,
+        "spearman": 0.6404586936533795,
+        "mean_signed_difference": -195.36382754994742,
+        "mae": 255.2334384858044
+      }
+    },
+    {
+      "id": "q05-all-n10",
+      "estimator": {
+        "estimator_version": "quantile-p09-q05-all-n10",
+        "quantile": 0.5,
+        "window": "all",
+        "min_evidence": 10,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 911,
+      "global_known_to_unknown": 40,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 403900,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 911,
+        "min": 800.0,
+        "median": 900.0,
+        "p90": 1200.0,
+        "max": 2100.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 105.5,
+        "p90": 529.3000000000001,
+        "max": 2539.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 8989859,
+        "missing": 898948,
+        "below": 1097448,
+        "inside": 716599,
+        "above": 7175812
+      },
+      "users_with_valid_candidates": 911,
+      "users_no_valid_candidates": 89,
+      "users_zero_in_band": 89,
+      "users_fewer_than_10_in_band": 89,
+      "uncertain_candidate_items": 5005844,
+      "global_delta_vs_p08": {
+        "count": 911,
+        "min": -800.0,
+        "median": -200.0,
+        "p90": 0.0,
+        "max": 0.0
+      },
+      "band_membership_changed": 583768,
+      "loo_removals": 2733,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2703,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 0.0,
+        "max": 100.0
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.6289097850600203,
+        "mean_signed_difference": -216.84101382488478,
+        "mae": 265.7281105990783
+      },
+      "own_correlation": {
+        "users": 911,
+        "spearman": 0.6391326208853992,
+        "mean_signed_difference": -206.90889132821076,
+        "mae": 261.0384193194292
+      }
+    },
+    {
+      "id": "q05-12_months-n5",
+      "estimator": {
+        "estimator_version": "quantile-p09-q05-12_months-n5",
+        "quantile": 0.5,
+        "window": "12_months",
+        "min_evidence": 5,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 929,
+      "global_known_to_unknown": 22,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 221786,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 929,
+        "min": 800.0,
+        "median": 900.0,
+        "p90": 1260.0000000000023,
+        "max": 2100.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 63.0,
+        "p90": 305.1,
+        "max": 1750.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 9171973,
+        "missing": 716834,
+        "below": 1154581,
+        "inside": 781728,
+        "above": 7235664
+      },
+      "users_with_valid_candidates": 929,
+      "users_no_valid_candidates": 71,
+      "users_zero_in_band": 71,
+      "users_fewer_than_10_in_band": 71,
+      "uncertain_candidate_items": 5745414,
+      "global_delta_vs_p08": {
+        "count": 929,
+        "min": -800.0,
+        "median": -200.0,
+        "p90": 0.0,
+        "max": 200.0
+      },
+      "band_membership_changed": 601245,
+      "loo_removals": 2787,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2757,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 50.0,
+        "max": 250.0
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.6558516605667875,
+        "mean_signed_difference": -177.26728110599078,
+        "mae": 241.1820276497696
+      },
+      "own_correlation": {
+        "users": 929,
+        "spearman": 0.6664352443125521,
+        "mean_signed_difference": -163.42734122712594,
+        "mae": 235.02906350914964
+      }
+    },
+    {
+      "id": "q05-12_months-n10",
+      "estimator": {
+        "estimator_version": "quantile-p09-q05-12_months-n10",
+        "quantile": 0.5,
+        "window": "12_months",
+        "min_evidence": 10,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 868,
+      "global_known_to_unknown": 83,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 836814,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 868,
+        "min": 800.0,
+        "median": 900.0,
+        "p90": 1300.0,
+        "max": 2100.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 63.0,
+        "p90": 305.1,
+        "max": 1750.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 8556945,
+        "missing": 1331862,
+        "below": 1137576,
+        "inside": 694342,
+        "above": 6725027
+      },
+      "users_with_valid_candidates": 868,
+      "users_no_valid_candidates": 132,
+      "users_zero_in_band": 132,
+      "users_fewer_than_10_in_band": 132,
+      "uncertain_candidate_items": 5140787,
+      "global_delta_vs_p08": {
+        "count": 868,
+        "min": -800.0,
+        "median": -200.0,
+        "p90": 0.0,
+        "max": 200.0
+      },
+      "band_membership_changed": 558214,
+      "loo_removals": 2604,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2574,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 50.0,
+        "max": 250.0
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.6558516605667875,
+        "mean_signed_difference": -177.26728110599078,
+        "mae": 241.1820276497696
+      },
+      "own_correlation": {
+        "users": 868,
+        "spearman": 0.6558516605667875,
+        "mean_signed_difference": -177.26728110599078,
+        "mae": 241.1820276497696
+      }
+    },
+    {
+      "id": "q07-all-n5",
+      "estimator": {
+        "estimator_version": "quantile-p09-q07-all-n5",
+        "quantile": 0.7,
+        "window": "all",
+        "min_evidence": 5,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 951,
+      "global_known_to_unknown": 0,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 0,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 951,
+        "min": 800.0,
+        "median": 1039.999999999999,
+        "p90": 1400.0,
+        "max": 2300.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 105.5,
+        "p90": 529.3000000000001,
+        "max": 2539.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 9393759,
+        "missing": 495048,
+        "below": 1287219,
+        "inside": 808499,
+        "above": 7298041
+      },
+      "users_with_valid_candidates": 951,
+      "users_no_valid_candidates": 49,
+      "users_zero_in_band": 49,
+      "users_fewer_than_10_in_band": 49,
+      "uncertain_candidate_items": 5403787,
+      "global_delta_vs_p08": {
+        "count": 951,
+        "min": -460.0000000000002,
+        "median": -100.0,
+        "p90": 0.0,
+        "max": 0.0
+      },
+      "band_membership_changed": 281859,
+      "loo_removals": 2853,
+      "loo_became_unknown": 9,
+      "loo_absolute_delta": {
+        "count": 2844,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 20.000000000000227,
+        "max": 350.0000000000002
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.699158580173312,
+        "mean_signed_difference": -65.4124423963134,
+        "mae": 179.99769585253455
+      },
+      "own_correlation": {
+        "users": 951,
+        "spearman": 0.7175743280302738,
+        "mean_signed_difference": -52.86119873817037,
+        "mae": 177.9484752891693
+      }
+    },
+    {
+      "id": "q07-all-n10",
+      "estimator": {
+        "estimator_version": "quantile-p09-q07-all-n10",
+        "quantile": 0.7,
+        "window": "all",
+        "min_evidence": 10,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 911,
+      "global_known_to_unknown": 40,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 403900,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 911,
+        "min": 800.0,
+        "median": 1100.0,
+        "p90": 1400.0,
+        "max": 2300.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 105.5,
+        "p90": 529.3000000000001,
+        "max": 2539.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 8989859,
+        "missing": 898948,
+        "below": 1261760,
+        "inside": 755827,
+        "above": 6972272
+      },
+      "users_with_valid_candidates": 911,
+      "users_no_valid_candidates": 89,
+      "users_zero_in_band": 89,
+      "users_fewer_than_10_in_band": 89,
+      "uncertain_candidate_items": 5005844,
+      "global_delta_vs_p08": {
+        "count": 911,
+        "min": -460.0000000000002,
+        "median": -100.0,
+        "p90": 0.0,
+        "max": 0.0
+      },
+      "band_membership_changed": 269870,
+      "loo_removals": 2733,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2703,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 19.999999999999886,
+        "max": 140.0
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.699158580173312,
+        "mean_signed_difference": -65.4124423963134,
+        "mae": 179.99769585253455
+      },
+      "own_correlation": {
+        "users": 911,
+        "spearman": 0.714300605682442,
+        "mean_signed_difference": -60.52030735455546,
+        "mae": 178.62568605927552
+      }
+    },
+    {
+      "id": "q07-12_months-n5",
+      "estimator": {
+        "estimator_version": "quantile-p09-q07-12_months-n5",
+        "quantile": 0.7,
+        "window": "12_months",
+        "min_evidence": 5,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 929,
+      "global_known_to_unknown": 22,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 221786,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 929,
+        "min": 800.0,
+        "median": 1100.0,
+        "p90": 1500.0,
+        "max": 2300.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 63.0,
+        "p90": 305.1,
+        "max": 1750.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 9171973,
+        "missing": 716834,
+        "below": 1389346,
+        "inside": 810970,
+        "above": 6971657
+      },
+      "users_with_valid_candidates": 929,
+      "users_no_valid_candidates": 71,
+      "users_zero_in_band": 71,
+      "users_fewer_than_10_in_band": 71,
+      "uncertain_candidate_items": 5745414,
+      "global_delta_vs_p08": {
+        "count": 929,
+        "min": -500.0,
+        "median": -60.000000000000114,
+        "p90": 0.0,
+        "max": 500.0
+      },
+      "band_membership_changed": 395317,
+      "loo_removals": 2787,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2757,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 30.0,
+        "max": 350.0000000000002
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.7124062142115596,
+        "mean_signed_difference": -26.910138248847968,
+        "mae": 169.6152073732719
+      },
+      "own_correlation": {
+        "users": 929,
+        "spearman": 0.7239892860207137,
+        "mean_signed_difference": -18.72335844994622,
+        "mae": 169.6210979547901
+      }
+    },
+    {
+      "id": "q07-12_months-n10",
+      "estimator": {
+        "estimator_version": "quantile-p09-q07-12_months-n10",
+        "quantile": 0.7,
+        "window": "12_months",
+        "min_evidence": 10,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 868,
+      "global_known_to_unknown": 83,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 836814,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 868,
+        "min": 800.0,
+        "median": 1100.0,
+        "p90": 1500.0,
+        "max": 2300.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 63.0,
+        "p90": 305.1,
+        "max": 1750.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 8556945,
+        "missing": 1331862,
+        "below": 1349131,
+        "inside": 734291,
+        "above": 6473523
+      },
+      "users_with_valid_candidates": 868,
+      "users_no_valid_candidates": 132,
+      "users_zero_in_band": 132,
+      "users_fewer_than_10_in_band": 132,
+      "uncertain_candidate_items": 5140787,
+      "global_delta_vs_p08": {
+        "count": 868,
+        "min": -500.0,
+        "median": -60.00000000000091,
+        "p90": 0.0,
+        "max": 500.0
+      },
+      "band_membership_changed": 365825,
+      "loo_removals": 2604,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2574,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 30.0,
+        "max": 140.0
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.7124062142115596,
+        "mean_signed_difference": -26.910138248847968,
+        "mae": 169.6152073732719
+      },
+      "own_correlation": {
+        "users": 868,
+        "spearman": 0.7124062142115596,
+        "mean_signed_difference": -26.910138248847968,
+        "mae": 169.6152073732719
+      }
+    },
+    {
+      "id": "q08-all-n5",
+      "estimator": {
+        "estimator_version": "quantile-p09-q08-all-n5",
+        "quantile": 0.8,
+        "window": "all",
+        "min_evidence": 5,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 951,
+      "global_known_to_unknown": 0,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 0,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 951,
+        "min": 800.0,
+        "median": 1100.0,
+        "p90": 1600.0,
+        "max": 2580.000000000001
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 105.5,
+        "p90": 529.3000000000001,
+        "max": 2539.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 9393759,
+        "missing": 495048,
+        "below": 1416048,
+        "inside": 834584,
+        "above": 7143127
+      },
+      "users_with_valid_candidates": 951,
+      "users_no_valid_candidates": 49,
+      "users_zero_in_band": 49,
+      "users_fewer_than_10_in_band": 49,
+      "uncertain_candidate_items": 5403787,
+      "global_delta_vs_p08": {
+        "count": 951,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 0.0,
+        "max": 0.0
+      },
+      "band_membership_changed": 0,
+      "loo_removals": 2853,
+      "loo_became_unknown": 9,
+      "loo_absolute_delta": {
+        "count": 2844,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 20.000000000000227,
+        "max": 219.99999999999955
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.7191310172488856,
+        "mean_signed_difference": 31.384792626728174,
+        "mae": 163.75115207373273
+      },
+      "own_correlation": {
+        "users": 951,
+        "spearman": 0.739437743460665,
+        "mean_signed_difference": 38.93690851735022,
+        "mae": 164.1945320715037
+      }
+    },
+    {
+      "id": "q08-all-n10",
+      "estimator": {
+        "estimator_version": "quantile-p09-q08-all-n10",
+        "quantile": 0.8,
+        "window": "all",
+        "min_evidence": 10,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 911,
+      "global_known_to_unknown": 40,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 403900,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 911,
+        "min": 800.0,
+        "median": 1120.0000000000002,
+        "p90": 1600.0,
+        "max": 2580.000000000001
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 105.5,
+        "p90": 529.3000000000001,
+        "max": 2539.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 8989859,
+        "missing": 898948,
+        "below": 1382787,
+        "inside": 785527,
+        "above": 6821545
+      },
+      "users_with_valid_candidates": 911,
+      "users_no_valid_candidates": 89,
+      "users_zero_in_band": 89,
+      "users_fewer_than_10_in_band": 89,
+      "uncertain_candidate_items": 5005844,
+      "global_delta_vs_p08": {
+        "count": 911,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 0.0,
+        "max": 0.0
+      },
+      "band_membership_changed": 0,
+      "loo_removals": 2733,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2703,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 20.000000000000227,
+        "max": 180.00000000000045
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.7191310172488856,
+        "mean_signed_difference": 31.384792626728174,
+        "mae": 163.75115207373273
+      },
+      "own_correlation": {
+        "users": 911,
+        "spearman": 0.7338392833197889,
+        "mean_signed_difference": 33.81558726673991,
+        "mae": 163.38090010976947
+      }
+    },
+    {
+      "id": "q08-12_months-n5",
+      "estimator": {
+        "estimator_version": "quantile-p09-q08-12_months-n5",
+        "quantile": 0.8,
+        "window": "12_months",
+        "min_evidence": 5,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 929,
+      "global_known_to_unknown": 22,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 221786,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 929,
+        "min": 800.0,
+        "median": 1180.0,
+        "p90": 1600.0,
+        "max": 2580.000000000001
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 63.0,
+        "p90": 305.1,
+        "max": 1750.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 9171973,
+        "missing": 716834,
+        "below": 1545558,
+        "inside": 834473,
+        "above": 6791942
+      },
+      "users_with_valid_candidates": 929,
+      "users_no_valid_candidates": 71,
+      "users_zero_in_band": 71,
+      "users_fewer_than_10_in_band": 71,
+      "uncertain_candidate_items": 5745414,
+      "global_delta_vs_p08": {
+        "count": 929,
+        "min": -400.0,
+        "median": 0.0,
+        "p90": 100.0,
+        "max": 700.0
+      },
+      "band_membership_changed": 347070,
+      "loo_removals": 2787,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2757,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 20.000000000000227,
+        "max": 240.0
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.7216980204242573,
+        "mean_signed_difference": 63.18202764976964,
+        "mae": 167.75806451612902
+      },
+      "own_correlation": {
+        "users": 929,
+        "spearman": 0.7339805472230656,
+        "mean_signed_difference": 67.9504843918192,
+        "mae": 168.78579117330463
+      }
+    },
+    {
+      "id": "q08-12_months-n10",
+      "estimator": {
+        "estimator_version": "quantile-p09-q08-12_months-n10",
+        "quantile": 0.8,
+        "window": "12_months",
+        "min_evidence": 10,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 868,
+      "global_known_to_unknown": 83,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 836814,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 868,
+        "min": 800.0,
+        "median": 1200.0,
+        "p90": 1600.0,
+        "max": 2580.000000000001
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 63.0,
+        "p90": 305.1,
+        "max": 1750.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 8556945,
+        "missing": 1331862,
+        "below": 1490941,
+        "inside": 763601,
+        "above": 6302403
+      },
+      "users_with_valid_candidates": 868,
+      "users_no_valid_candidates": 132,
+      "users_zero_in_band": 132,
+      "users_fewer_than_10_in_band": 132,
+      "uncertain_candidate_items": 5140787,
+      "global_delta_vs_p08": {
+        "count": 868,
+        "min": -400.0,
+        "median": 0.0,
+        "p90": 100.0,
+        "max": 700.0
+      },
+      "band_membership_changed": 328601,
+      "loo_removals": 2604,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2574,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 20.000000000000227,
+        "max": 180.00000000000045
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.7216980204242573,
+        "mean_signed_difference": 63.18202764976964,
+        "mae": 167.75806451612902
+      },
+      "own_correlation": {
+        "users": 868,
+        "spearman": 0.7216980204242573,
+        "mean_signed_difference": 63.18202764976964,
+        "mae": 167.75806451612902
+      }
+    },
+    {
+      "id": "q09-all-n5",
+      "estimator": {
+        "estimator_version": "quantile-p09-q09-all-n5",
+        "quantile": 0.9,
+        "window": "all",
+        "min_evidence": 5,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 951,
+      "global_known_to_unknown": 0,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 0,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 951,
+        "min": 800.0,
+        "median": 1240.0000000000002,
+        "p90": 1700.0,
+        "max": 2800.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 105.5,
+        "p90": 529.3000000000001,
+        "max": 2539.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 9393759,
+        "missing": 495048,
+        "below": 1615478,
+        "inside": 870475,
+        "above": 6907806
+      },
+      "users_with_valid_candidates": 951,
+      "users_no_valid_candidates": 49,
+      "users_zero_in_band": 49,
+      "users_fewer_than_10_in_band": 49,
+      "uncertain_candidate_items": 5403787,
+      "global_delta_vs_p08": {
+        "count": 951,
+        "min": 0.0,
+        "median": 100.0,
+        "p90": 200.0,
+        "max": 439.9999999999991
+      },
+      "band_membership_changed": 425941,
+      "loo_removals": 2853,
+      "loo_became_unknown": 9,
+      "loo_absolute_delta": {
+        "count": 2844,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 20.0,
+        "max": 320.0000000000002
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.7292736017125134,
+        "mean_signed_difference": 159.17281105990784,
+        "mae": 203.00691244239633
+      },
+      "own_correlation": {
+        "users": 951,
+        "spearman": 0.7497252866554103,
+        "mean_signed_difference": 161.56572029442697,
+        "mae": 202.7665615141956
+      }
+    },
+    {
+      "id": "q09-all-n10",
+      "estimator": {
+        "estimator_version": "quantile-p09-q09-all-n10",
+        "quantile": 0.9,
+        "window": "all",
+        "min_evidence": 10,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 911,
+      "global_known_to_unknown": 40,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 403900,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 911,
+        "min": 800.0,
+        "median": 1300.0,
+        "p90": 1700.0,
+        "max": 2800.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 105.5,
+        "p90": 529.3000000000001,
+        "max": 2539.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 8989859,
+        "missing": 898948,
+        "below": 1566721,
+        "inside": 827800,
+        "above": 6595338
+      },
+      "users_with_valid_candidates": 911,
+      "users_no_valid_candidates": 89,
+      "users_zero_in_band": 89,
+      "users_fewer_than_10_in_band": 89,
+      "uncertain_candidate_items": 5005844,
+      "global_delta_vs_p08": {
+        "count": 911,
+        "min": 0.0,
+        "median": 100.0,
+        "p90": 200.0,
+        "max": 439.9999999999991
+      },
+      "band_membership_changed": 402181,
+      "loo_removals": 2733,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2703,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 10.000000000002274,
+        "max": 270.0000000000001
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.7292736017125134,
+        "mean_signed_difference": 159.17281105990784,
+        "mae": 203.00691244239633
+      },
+      "own_correlation": {
+        "users": 911,
+        "spearman": 0.7431610222414543,
+        "mean_signed_difference": 158.99670691547752,
+        "mae": 201.69045005488474
+      }
+    },
+    {
+      "id": "q09-12_months-n5",
+      "estimator": {
+        "estimator_version": "quantile-p09-q09-12_months-n5",
+        "quantile": 0.9,
+        "window": "12_months",
+        "min_evidence": 5,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 929,
+      "global_known_to_unknown": 22,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 221786,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 929,
+        "min": 800.0,
+        "median": 1300.0,
+        "p90": 1800.0,
+        "max": 2800.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 63.0,
+        "p90": 305.1,
+        "max": 1750.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 9171973,
+        "missing": 716834,
+        "below": 1787099,
+        "inside": 863076,
+        "above": 6521798
+      },
+      "users_with_valid_candidates": 929,
+      "users_no_valid_candidates": 71,
+      "users_zero_in_band": 71,
+      "users_fewer_than_10_in_band": 71,
+      "uncertain_candidate_items": 5745414,
+      "global_delta_vs_p08": {
+        "count": 929,
+        "min": -300.0,
+        "median": 100.0,
+        "p90": 300.0,
+        "max": 800.0
+      },
+      "band_membership_changed": 739097,
+      "loo_removals": 2787,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2757,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 39.99999999999977,
+        "max": 550.0
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.7336541557112253,
+        "mean_signed_difference": 184.49539170506918,
+        "mae": 217.83179723502303
+      },
+      "own_correlation": {
+        "users": 929,
+        "spearman": 0.7440547327796067,
+        "mean_signed_difference": 185.9483315392896,
+        "mae": 218.508073196986
+      }
+    },
+    {
+      "id": "q09-12_months-n10",
+      "estimator": {
+        "estimator_version": "quantile-p09-q09-12_months-n10",
+        "quantile": 0.9,
+        "window": "12_months",
+        "min_evidence": 10,
+        "quantile_method": "linear",
+        "skill_smoothing_strength": 5,
+        "tag_min_evidence": 2.0
+      },
+      "users": 1000,
+      "global_users": 868,
+      "global_known_to_unknown": 83,
+      "global_unknown_to_known": 0,
+      "candidate_known_to_unknown": 836814,
+      "candidate_unknown_to_known": 0,
+      "global_distribution": {
+        "count": 868,
+        "min": 800.0,
+        "median": 1300.0,
+        "p90": 1800.0,
+        "max": 2800.0
+      },
+      "accepted_rated_distribution": {
+        "count": 1000,
+        "min": 0.0,
+        "median": 63.0,
+        "p90": 305.1,
+        "max": 1750.0
+      },
+      "candidate_counts": {
+        "candidates": 9888807,
+        "valid": 8556945,
+        "missing": 1331862,
+        "below": 1707910,
+        "inside": 801946,
+        "above": 6047089
+      },
+      "users_with_valid_candidates": 868,
+      "users_no_valid_candidates": 132,
+      "users_zero_in_band": 132,
+      "users_fewer_than_10_in_band": 132,
+      "uncertain_candidate_items": 5140787,
+      "global_delta_vs_p08": {
+        "count": 868,
+        "min": -300.0,
+        "median": 119.9999999999992,
+        "p90": 300.0,
+        "max": 800.0
+      },
+      "band_membership_changed": 695686,
+      "loo_removals": 2604,
+      "loo_became_unknown": 30,
+      "loo_absolute_delta": {
+        "count": 2574,
+        "min": 0.0,
+        "median": 0.0,
+        "p90": 30.0,
+        "max": 360.0000000000009
+      },
+      "common_correlation": {
+        "users": 868,
+        "spearman": 0.7336541557112253,
+        "mean_signed_difference": 184.49539170506918,
+        "mae": 217.83179723502303
+      },
+      "own_correlation": {
+        "users": 868,
+        "spearman": 0.7336541557112253,
+        "mean_signed_difference": 184.49539170506918,
+        "mae": 217.83179723502303
+      }
+    }
+  ],
+  "selection": {
+    "status": "review_required",
+    "best_common_spearman": 0.7336541557112253,
+    "shortlist": [
+      "q09-12_months-n10",
+      "q09-12_months-n5",
+      "q09-all-n10",
+      "q09-all-n5"
+    ],
+    "selected_estimator": null
+  },
+  "limitations": [
+    "Retrospective rating event reference; historical availability not verified.",
+    "Correlation and stability do not establish proficiency accuracy.",
+    "Smoothing/tag evidence fixed to reference values; no time-point sensitivity run."
+  ]
+}

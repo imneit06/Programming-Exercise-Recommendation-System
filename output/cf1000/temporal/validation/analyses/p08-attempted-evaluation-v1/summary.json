@@ -1,0 +1,387 @@
+{
+  "run_id": "p08-attempted-evaluation-v1",
+  "stage": "validation",
+  "supplementary": true,
+  "models_fitted": false,
+  "test_labels_loaded": false,
+  "coverage": {
+    "users": 1000,
+    "solved_users": 255,
+    "attempted_users": 267,
+    "attempted_only_users": 12,
+    "common_users": 255,
+    "solved_pairs": 4239,
+    "attempted_pairs": 4531,
+    "extra_attempted_pairs": 292,
+    "retried_pairs": 165,
+    "users_with_retried_pairs": 90,
+    "attempted_pairs_with_skipped": 3,
+    "unknown_history_users": 35,
+    "sensitivity_users": 267,
+    "sensitivity_pairs": 4528,
+    "eligible_submission_verdict_counts": {
+      "WRONG_ANSWER": 3405,
+      "OK": 4477,
+      "TIME_LIMIT_EXCEEDED": 621,
+      "MEMORY_LIMIT_EXCEEDED": 97,
+      "IDLENESS_LIMIT_EXCEEDED": 4,
+      "RUNTIME_ERROR": 257,
+      "COMPILATION_ERROR": 169,
+      "PARTIAL": 1
+    }
+  },
+  "models": {
+    "popularity": {
+      "solved_original": {
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "total_positives": 4239,
+        "hit_pairs": 50,
+        "users_with_hit": 26,
+        "fraction_users_with_hit": 0.10196078431372549,
+        "macro_recall": 0.011321664154914458,
+        "macro_ndcg": 0.022591046997092086
+      },
+      "attempted_all_labelled_users": {
+        "users_evaluated": 1000,
+        "ranking_users": 267,
+        "users_without_labels": 733,
+        "total_positives": 4531,
+        "hit_pairs": 51,
+        "users_with_hit": 27,
+        "fraction_users_with_hit": 0.10112359550561797,
+        "macro_recall": 0.010552090844443167,
+        "macro_ndcg": 0.021930731642801623
+      },
+      "common_users": {
+        "solved": {
+          "users_evaluated": 255,
+          "ranking_users": 255,
+          "users_without_labels": 0,
+          "total_positives": 4239,
+          "hit_pairs": 50,
+          "users_with_hit": 26,
+          "fraction_users_with_hit": 0.10196078431372549,
+          "macro_recall": 0.011321664154914458,
+          "macro_ndcg": 0.022591046997092086
+        },
+        "attempted": {
+          "users_evaluated": 255,
+          "ranking_users": 255,
+          "users_without_labels": 0,
+          "total_positives": 4518,
+          "hit_pairs": 51,
+          "users_with_hit": 27,
+          "fraction_users_with_hit": 0.10588235294117647,
+          "macro_recall": 0.011048659825358138,
+          "macro_ndcg": 0.02296276607305111
+        }
+      },
+      "attempted_only_users": {
+        "users_evaluated": 12,
+        "ranking_users": 12,
+        "users_without_labels": 0,
+        "total_positives": 13,
+        "hit_pairs": 0,
+        "users_with_hit": 0,
+        "fraction_users_with_hit": 0.0,
+        "macro_recall": 0.0,
+        "macro_ndcg": 0.0
+      },
+      "attempted_label_sensitivity_fixed_rankings": {
+        "users_evaluated": 1000,
+        "ranking_users": 267,
+        "users_without_labels": 733,
+        "total_positives": 4528,
+        "hit_pairs": 51,
+        "users_with_hit": 27,
+        "fraction_users_with_hit": 0.10112359550561797,
+        "macro_recall": 0.011488420432458147,
+        "macro_ndcg": 0.02219393467368891
+      }
+    },
+    "content": {
+      "solved_original": {
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "total_positives": 4239,
+        "hit_pairs": 12,
+        "users_with_hit": 11,
+        "fraction_users_with_hit": 0.043137254901960784,
+        "macro_recall": 0.0031971535470498432,
+        "macro_ndcg": 0.0052457904976035055
+      },
+      "attempted_all_labelled_users": {
+        "users_evaluated": 1000,
+        "ranking_users": 267,
+        "users_without_labels": 733,
+        "total_positives": 4531,
+        "hit_pairs": 12,
+        "users_with_hit": 11,
+        "fraction_users_with_hit": 0.04119850187265917,
+        "macro_recall": 0.0026935176477881615,
+        "macro_ndcg": 0.0049246057857879446
+      },
+      "common_users": {
+        "solved": {
+          "users_evaluated": 255,
+          "ranking_users": 255,
+          "users_without_labels": 0,
+          "total_positives": 4239,
+          "hit_pairs": 12,
+          "users_with_hit": 11,
+          "fraction_users_with_hit": 0.043137254901960784,
+          "macro_recall": 0.0031971535470498432,
+          "macro_ndcg": 0.0052457904976035055
+        },
+        "attempted": {
+          "users_evaluated": 255,
+          "ranking_users": 255,
+          "users_without_labels": 0,
+          "total_positives": 4518,
+          "hit_pairs": 12,
+          "users_with_hit": 11,
+          "fraction_users_with_hit": 0.043137254901960784,
+          "macro_recall": 0.002820271419448781,
+          "macro_ndcg": 0.005156351940413259
+        }
+      },
+      "attempted_only_users": {
+        "users_evaluated": 12,
+        "ranking_users": 12,
+        "users_without_labels": 0,
+        "total_positives": 13,
+        "hit_pairs": 0,
+        "users_with_hit": 0,
+        "fraction_users_with_hit": 0.0,
+        "macro_recall": 0.0,
+        "macro_ndcg": 0.0
+      },
+      "attempted_label_sensitivity_fixed_rankings": {
+        "users_evaluated": 1000,
+        "ranking_users": 267,
+        "users_without_labels": 733,
+        "total_positives": 4528,
+        "hit_pairs": 12,
+        "users_with_hit": 11,
+        "fraction_users_with_hit": 0.04119850187265917,
+        "macro_recall": 0.0026939198512194395,
+        "macro_ndcg": 0.0049246057857879446
+      }
+    },
+    "bpr/seed-0": {
+      "solved_original": {
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "total_positives": 4239,
+        "hit_pairs": 135,
+        "users_with_hit": 60,
+        "fraction_users_with_hit": 0.23529411764705882,
+        "macro_recall": 0.03674284311797128,
+        "macro_ndcg": 0.05787914005418079
+      },
+      "attempted_all_labelled_users": {
+        "users_evaluated": 1000,
+        "ranking_users": 267,
+        "users_without_labels": 733,
+        "total_positives": 4531,
+        "hit_pairs": 137,
+        "users_with_hit": 61,
+        "fraction_users_with_hit": 0.22846441947565543,
+        "macro_recall": 0.03386396649029669,
+        "macro_ndcg": 0.055692458915169905
+      },
+      "common_users": {
+        "solved": {
+          "users_evaluated": 255,
+          "ranking_users": 255,
+          "users_without_labels": 0,
+          "total_positives": 4239,
+          "hit_pairs": 135,
+          "users_with_hit": 60,
+          "fraction_users_with_hit": 0.23529411764705882,
+          "macro_recall": 0.03674284311797128,
+          "macro_ndcg": 0.05787914005418079
+        },
+        "attempted": {
+          "users_evaluated": 255,
+          "ranking_users": 255,
+          "users_without_labels": 0,
+          "total_positives": 4518,
+          "hit_pairs": 137,
+          "users_with_hit": 61,
+          "fraction_users_with_hit": 0.23921568627450981,
+          "macro_recall": 0.03545756491336947,
+          "macro_ndcg": 0.05831328051117791
+        }
+      },
+      "attempted_only_users": {
+        "users_evaluated": 12,
+        "ranking_users": 12,
+        "users_without_labels": 0,
+        "total_positives": 13,
+        "hit_pairs": 0,
+        "users_with_hit": 0,
+        "fraction_users_with_hit": 0.0,
+        "macro_recall": 0.0,
+        "macro_ndcg": 0.0
+      },
+      "attempted_label_sensitivity_fixed_rankings": {
+        "users_evaluated": 1000,
+        "ranking_users": 267,
+        "users_without_labels": 733,
+        "total_positives": 4528,
+        "hit_pairs": 136,
+        "users_with_hit": 60,
+        "fraction_users_with_hit": 0.2247191011235955,
+        "macro_recall": 0.03292884351257554,
+        "macro_ndcg": 0.05506276776808708
+      }
+    },
+    "bpr/seed-1": {
+      "solved_original": {
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "total_positives": 4239,
+        "hit_pairs": 123,
+        "users_with_hit": 53,
+        "fraction_users_with_hit": 0.20784313725490197,
+        "macro_recall": 0.03724517360503926,
+        "macro_ndcg": 0.054821061856196326
+      },
+      "attempted_all_labelled_users": {
+        "users_evaluated": 1000,
+        "ranking_users": 267,
+        "users_without_labels": 733,
+        "total_positives": 4531,
+        "hit_pairs": 126,
+        "users_with_hit": 54,
+        "fraction_users_with_hit": 0.20224719101123595,
+        "macro_recall": 0.03438477618757414,
+        "macro_ndcg": 0.052774425832510546
+      },
+      "common_users": {
+        "solved": {
+          "users_evaluated": 255,
+          "ranking_users": 255,
+          "users_without_labels": 0,
+          "total_positives": 4239,
+          "hit_pairs": 123,
+          "users_with_hit": 53,
+          "fraction_users_with_hit": 0.20784313725490197,
+          "macro_recall": 0.03724517360503926,
+          "macro_ndcg": 0.054821061856196326
+        },
+        "attempted": {
+          "users_evaluated": 255,
+          "ranking_users": 255,
+          "users_without_labels": 0,
+          "total_positives": 4518,
+          "hit_pairs": 126,
+          "users_with_hit": 54,
+          "fraction_users_with_hit": 0.21176470588235294,
+          "macro_recall": 0.03600288330228351,
+          "macro_ndcg": 0.05525792822462869
+        }
+      },
+      "attempted_only_users": {
+        "users_evaluated": 12,
+        "ranking_users": 12,
+        "users_without_labels": 0,
+        "total_positives": 13,
+        "hit_pairs": 0,
+        "users_with_hit": 0,
+        "fraction_users_with_hit": 0.0,
+        "macro_recall": 0.0,
+        "macro_ndcg": 0.0
+      },
+      "attempted_label_sensitivity_fixed_rankings": {
+        "users_evaluated": 1000,
+        "ranking_users": 267,
+        "users_without_labels": 733,
+        "total_positives": 4528,
+        "hit_pairs": 126,
+        "users_with_hit": 54,
+        "fraction_users_with_hit": 0.20224719101123595,
+        "macro_recall": 0.03438477618757414,
+        "macro_ndcg": 0.052774425832510546
+      }
+    },
+    "bpr/seed-2": {
+      "solved_original": {
+        "users_evaluated": 1000,
+        "ranking_users": 255,
+        "users_without_labels": 745,
+        "total_positives": 4239,
+        "hit_pairs": 121,
+        "users_with_hit": 54,
+        "fraction_users_with_hit": 0.21176470588235294,
+        "macro_recall": 0.0344477296432094,
+        "macro_ndcg": 0.0566176765006655
+      },
+      "attempted_all_labelled_users": {
+        "users_evaluated": 1000,
+        "ranking_users": 267,
+        "users_without_labels": 733,
+        "total_positives": 4531,
+        "hit_pairs": 123,
+        "users_with_hit": 54,
+        "fraction_users_with_hit": 0.20224719101123595,
+        "macro_recall": 0.029878939261268618,
+        "macro_ndcg": 0.054163087002679966
+      },
+      "common_users": {
+        "solved": {
+          "users_evaluated": 255,
+          "ranking_users": 255,
+          "users_without_labels": 0,
+          "total_positives": 4239,
+          "hit_pairs": 121,
+          "users_with_hit": 54,
+          "fraction_users_with_hit": 0.21176470588235294,
+          "macro_recall": 0.0344477296432094,
+          "macro_ndcg": 0.0566176765006655
+        },
+        "attempted": {
+          "users_evaluated": 255,
+          "ranking_users": 255,
+          "users_without_labels": 0,
+          "total_positives": 4518,
+          "hit_pairs": 123,
+          "users_with_hit": 54,
+          "fraction_users_with_hit": 0.21176470588235294,
+          "macro_recall": 0.031285006991210666,
+          "macro_ndcg": 0.05671193815574726
+        }
+      },
+      "attempted_only_users": {
+        "users_evaluated": 12,
+        "ranking_users": 12,
+        "users_without_labels": 0,
+        "total_positives": 13,
+        "hit_pairs": 0,
+        "users_with_hit": 0,
+        "fraction_users_with_hit": 0.0,
+        "macro_recall": 0.0,
+        "macro_ndcg": 0.0
+      },
+      "attempted_label_sensitivity_fixed_rankings": {
+        "users_evaluated": 1000,
+        "ranking_users": 267,
+        "users_without_labels": 733,
+        "total_positives": 4528,
+        "hit_pairs": 123,
+        "users_with_hit": 54,
+        "fraction_users_with_hit": 0.20224719101123595,
+        "macro_recall": 0.02988014587156245,
+        "macro_ndcg": 0.054163087002679966
+      }
+    }
+  },
+  "elapsed_seconds": 90.827,
+  "interpretation": "Different relevance tasks and eligible-user denominators; common-user reports isolate user-set changes, but differing label sets still prevent interpreting score differences as model improvement. Challenge metrics unchanged because lists/profiles/band unchanged."
+}

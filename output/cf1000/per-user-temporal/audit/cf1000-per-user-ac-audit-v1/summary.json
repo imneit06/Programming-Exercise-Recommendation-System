@@ -1,0 +1,79 @@
+{
+  "status": "complete",
+  "audit_kind": "per-user-chronological-ac-pairs-v1",
+  "reference_dataset_id": "cf1000-random-ac-v1",
+  "snapshot_id": "p06-external1000-normalized-v1",
+  "catalog_cutoff": "2025-05-01T00:00:00+00:00",
+  "history_before": "2025-07-01T00:00:00+00:00",
+  "cohort_size": 1000,
+  "catalog_size": 10105,
+  "ratios": [
+    70,
+    15,
+    15
+  ],
+  "coverage": {
+    "pairs_by_split": {
+      "train": 146547,
+      "validation": 31569,
+      "test": 31244
+    },
+    "users_with_both_holdouts": 967,
+    "stages": {
+      "validation": {
+        "labels_in_candidates": 31569,
+        "warm_label_pairs": 31053,
+        "users_with_retained_catalog_ac": 991,
+        "users_with_boundary_tie": 0,
+        "auxiliary_ac_pairs_outside_observed_history": 4739,
+        "users_with_labels": 967,
+        "users_without_labels": 33,
+        "warm_catalog_items": 6014,
+        "candidate_counts": {
+          "min": 8188,
+          "median": 10024.5,
+          "max": 10105,
+          "total": 9951125
+        }
+      },
+      "test": {
+        "labels_in_candidates": 31244,
+        "warm_label_pairs": 30750,
+        "users_with_retained_catalog_ac": 991,
+        "users_with_boundary_tie": 0,
+        "auxiliary_ac_pairs_outside_observed_history": 2633,
+        "users_with_labels": 982,
+        "users_without_labels": 18,
+        "warm_catalog_items": 6412,
+        "candidate_counts": {
+          "min": 7743,
+          "median": 10008.0,
+          "max": 10105,
+          "total": 9917450
+        }
+      }
+    }
+  },
+  "environment": {
+    "python": "3.10.11",
+    "system": "Windows",
+    "dependencies": {
+      "numpy": "2.2.6",
+      "scipy": "1.15.3",
+      "duckdb": "1.5.6",
+      "implicit": "0.7.2"
+    },
+    "code_revision": "cc58c62341cf0c3b052bdaf17299084684385ca8",
+    "working_tree_dirty": true
+  },
+  "inputs": {
+    "configs/experiments/cf1000/per-user-temporal/cf1000-per-user-ac-audit-v1/audit.yaml": "207051ce11a386d56fe10ba57e3d542535f6f0cd37dbc77f6d50bc39651bcebe",
+    "data/benchmarks/random/cf1000-ac-pair-v1/assignments.json": "382b15335d470702dd34017c719ddc1597ddb185a3ea59cc216ae1dff609c424",
+    "data/benchmarks/random/cf1000-ac-pair-v1/catalog.json": "a058bb66b49786deda9f0106b0601a9ca132670e4a02e845f36e2a46b7b5e779",
+    "data/benchmarks/random/cf1000-ac-pair-v1/manifest.json": "be7053e2abc461124b6cdfc56e933e310f278b5acccfa91132265fb6e48e603f",
+    "data/benchmarks/random/cf1000-ac-pair-v1/users.json": "2b6c800dd5c700a6ce3d0a38c9a76821282a4fe021b74acb5809c72228fcbf8b",
+    "data/splits/cf1000/temporal/as-of-2025-07-01/events.parquet": "8ef4f255409ac0d6dc672bea005108bc0bd4a187fde899f5a90148879ca1f217",
+    "data/splits/cf1000/temporal/as-of-2025-07-01/manifest.json": "d1e9dfff83e7e8a6fa265923980d87948fdb83b8fb02b296a0e235766ac137fd",
+    "src/pers/experiments/analysis/per_user_ac_audit.py": "826528068f3676f90330d37349fdba9be3fcfdec22a4439889cf7caed1bc5bf0"
+  }
+}

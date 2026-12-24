@@ -76,7 +76,7 @@ Evaluator hiện hỗ trợ **Precision@10, Recall@10, NDCG@10, Hit Rate@10, MRR
 | Khóa cấu hình G3 và protocol | [Protocol](configs/protocols/README.md) |
 | EDA hai bộ dữ liệu | [Notebook và hướng dẫn](notebook/eda/README.md) |
 
-Các đường dẫn report/data trong README mô tả workspace nghiên cứu cục bộ. **Clone Git không kèm dataset, model hoặc run outputs** (trừ bảng và hình EDA); các README và recipes được theo dõi trong Git để hướng dẫn.
+Các đường dẫn report/data trong README mô tả workspace nghiên cứu cục bộ. **Clone Git không kèm dataset, model hoặc rankings của các run** (trong `output/` chỉ có file báo cáo, bảng số liệu tổng hợp và hình EDA); các README và recipes được theo dõi trong Git để hướng dẫn.
 
 ## Bắt đầu trên máy cục bộ
 

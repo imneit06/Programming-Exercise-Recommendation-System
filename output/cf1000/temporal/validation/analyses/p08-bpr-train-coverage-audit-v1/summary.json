@@ -1,0 +1,1237 @@
+{
+  "run_id": "p08-bpr-train-coverage-audit-v1",
+  "stage": "validation",
+  "test_labels_loaded": false,
+  "models_fitted": false,
+  "cutoff": "2025-05-01T00:00:00+00:00",
+  "context_id": "ef434367f80d6dfae8247a7123e7bc85801876249c2e36b7a228e4314a6cb3f8",
+  "train": {
+    "matrix_shape": [
+      990,
+      9091
+    ],
+    "binary_positive_pairs": 211644,
+    "density": 0.023515764842351575,
+    "users_with_train_mapping": 990,
+    "users_without_train_mapping": 10,
+    "items_with_train_mapping": 9091,
+    "user_mapping_sha256": "30d1125687be19343bb6590e1bfc52947cda6066dfa48a50926c6b8026a64e6d",
+    "item_mapping_sha256": "b4b2929bb56d823493e5c220f9c89391ca0e6609ad19f693a0316b9fc2c40012",
+    "ac_problems_per_user_all_cohort": {
+      "count": 1000,
+      "min": 0,
+      "p10": 11.0,
+      "median": 109.0,
+      "p90": 547.2,
+      "max": 2653,
+      "mean": 211.644
+    },
+    "ac_problems_per_user_labelled": {
+      "count": 255,
+      "min": 0,
+      "p10": 49.2,
+      "median": 221.0,
+      "p90": 683.0,
+      "max": 2486,
+      "mean": 341.44313725490196
+    },
+    "train_users_per_item": {
+      "count": 9091,
+      "min": 1,
+      "p10": 1.0,
+      "median": 4.0,
+      "p90": 68.0,
+      "max": 869,
+      "mean": 23.28060719392806
+    }
+  },
+  "models": {
+    "bpr/seed-0": {
+      "users": 1000,
+      "ranking_users": 255,
+      "labelled_users_without_train_mapping": 1,
+      "train_supported_labels": 4177,
+      "cold_labels": 62,
+      "cf_supported_labels": 4175,
+      "users_with_only_cold_labels": 1,
+      "users_with_mixed_warm_cold_labels": 25,
+      "train_user_and_all_label_items_supported_but_no_hit": 175,
+      "train_user_and_any_label_item_supported_but_no_hit": 193,
+      "hit_pairs": 135,
+      "cf_hit_pairs": 135,
+      "non_cf_hit_pairs": 0,
+      "missed_cf_supported_pairs": 4040,
+      "missed_train_supported_pairs": 4042,
+      "missed_cold_pairs": 62,
+      "hit_label_item_train_users": {
+        "count": 135,
+        "min": 9,
+        "p10": 50.8,
+        "median": 121.0,
+        "p90": 272.6,
+        "max": 869,
+        "mean": 156.0222222222222
+      },
+      "missed_label_item_train_users": {
+        "count": 4104,
+        "min": 0,
+        "p10": 5.0,
+        "median": 59.0,
+        "p90": 169.0,
+        "max": 807,
+        "mean": 76.38572124756335
+      },
+      "groups": {
+        "hit": {
+          "users": 60,
+          "train_ac_problems": {
+            "count": 60,
+            "min": 7,
+            "p10": 34.1,
+            "median": 217.5,
+            "p90": 642.7000000000002,
+            "max": 1802,
+            "mean": 332.9166666666667
+          },
+          "labels": {
+            "count": 60,
+            "min": 1,
+            "p10": 5.800000000000001,
+            "median": 24.0,
+            "p90": 68.2,
+            "max": 139,
+            "mean": 33.25
+          },
+          "train_supported_labels": 1979,
+          "cold_labels": 16,
+          "label_item_train_users": {
+            "count": 1995,
+            "min": 0,
+            "p10": 6.0,
+            "median": 70.0,
+            "p90": 185.0,
+            "max": 869,
+            "mean": 87.82305764411028
+          },
+          "top10_source_counts": {
+            "bpr": 600
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0
+        },
+        "no_hit": {
+          "users": 195,
+          "train_ac_problems": {
+            "count": 195,
+            "min": 0,
+            "p10": 51.400000000000006,
+            "median": 221.0,
+            "p90": 683.0,
+            "max": 2486,
+            "mean": 344.06666666666666
+          },
+          "labels": {
+            "count": 195,
+            "min": 1,
+            "p10": 1.0,
+            "median": 6.0,
+            "p90": 26.0,
+            "max": 134,
+            "mean": 11.507692307692308
+          },
+          "train_supported_labels": 2198,
+          "cold_labels": 46,
+          "label_item_train_users": {
+            "count": 2244,
+            "min": 0,
+            "p10": 5.0,
+            "median": 53.5,
+            "p90": 160.0,
+            "max": 807,
+            "mean": 71.00846702317291
+          },
+          "top10_source_counts": {
+            "bpr": 1940,
+            "user_fallback_content_topic_only": 10
+          },
+          "users_without_train_mapping": 1,
+          "users_with_non_cf_top10": 1
+        },
+        "no_labels": {
+          "users": 745,
+          "train_ac_problems": {
+            "count": 745,
+            "min": 0,
+            "p10": 8.0,
+            "median": 75.0,
+            "p90": 460.20000000000016,
+            "max": 2653,
+            "mean": 167.21610738255035
+          },
+          "labels": {
+            "count": 745,
+            "min": 0,
+            "p10": 0.0,
+            "median": 0.0,
+            "p90": 0.0,
+            "max": 0,
+            "mean": 0.0
+          },
+          "train_supported_labels": 0,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 0,
+            "min": null,
+            "p10": null,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "mean": null
+          },
+          "top10_source_counts": {
+            "bpr": 7360,
+            "user_fallback_content_topic_only": 80,
+            "user_fallback_content_no_evidence": 10
+          },
+          "users_without_train_mapping": 9,
+          "users_with_non_cf_top10": 9
+        }
+      },
+      "by_train_ac_count": [
+        {
+          "train_ac_range": "0",
+          "users": 1,
+          "train_ac_problems": {
+            "count": 1,
+            "min": 0,
+            "p10": 0.0,
+            "median": 0.0,
+            "p90": 0.0,
+            "max": 0,
+            "mean": 0.0
+          },
+          "labels": {
+            "count": 1,
+            "min": 2,
+            "p10": 2.0,
+            "median": 2.0,
+            "p90": 2.0,
+            "max": 2,
+            "mean": 2.0
+          },
+          "train_supported_labels": 2,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 2,
+            "min": 140,
+            "p10": 160.4,
+            "median": 242.0,
+            "p90": 323.6,
+            "max": 344,
+            "mean": 242.0
+          },
+          "top10_source_counts": {
+            "user_fallback_content_topic_only": 10
+          },
+          "users_without_train_mapping": 1,
+          "users_with_non_cf_top10": 1,
+          "users_with_hit": 0
+        },
+        {
+          "train_ac_range": "1-5",
+          "users": 1,
+          "train_ac_problems": {
+            "count": 1,
+            "min": 5,
+            "p10": 5.0,
+            "median": 5.0,
+            "p90": 5.0,
+            "max": 5,
+            "mean": 5.0
+          },
+          "labels": {
+            "count": 1,
+            "min": 1,
+            "p10": 1.0,
+            "median": 1.0,
+            "p90": 1.0,
+            "max": 1,
+            "mean": 1.0
+          },
+          "train_supported_labels": 1,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 1,
+            "min": 22,
+            "p10": 22.0,
+            "median": 22.0,
+            "p90": 22.0,
+            "max": 22,
+            "mean": 22.0
+          },
+          "top10_source_counts": {
+            "bpr": 10
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 0
+        },
+        {
+          "train_ac_range": "6-20",
+          "users": 7,
+          "train_ac_problems": {
+            "count": 7,
+            "min": 7,
+            "p10": 9.4,
+            "median": 12.0,
+            "p90": 18.4,
+            "max": 19,
+            "mean": 13.142857142857142
+          },
+          "labels": {
+            "count": 7,
+            "min": 2,
+            "p10": 3.2,
+            "median": 6.0,
+            "p90": 56.400000000000034,
+            "max": 111,
+            "mean": 22.428571428571427
+          },
+          "train_supported_labels": 157,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 157,
+            "min": 5,
+            "p10": 71.6,
+            "median": 155.0,
+            "p90": 275.80000000000007,
+            "max": 869,
+            "mean": 174.04458598726114
+          },
+          "top10_source_counts": {
+            "bpr": 70
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 4
+        },
+        {
+          "train_ac_range": "21-100",
+          "users": 50,
+          "train_ac_problems": {
+            "count": 50,
+            "min": 22,
+            "p10": 30.9,
+            "median": 66.5,
+            "p90": 94.0,
+            "max": 100,
+            "mean": 61.86
+          },
+          "labels": {
+            "count": 50,
+            "min": 1,
+            "p10": 1.0,
+            "median": 6.0,
+            "p90": 37.1,
+            "max": 54,
+            "mean": 12.12
+          },
+          "train_supported_labels": 602,
+          "cold_labels": 4,
+          "label_item_train_users": {
+            "count": 606,
+            "min": 0,
+            "p10": 44.0,
+            "median": 116.5,
+            "p90": 223.0,
+            "max": 807,
+            "mean": 130.12211221122112
+          },
+          "top10_source_counts": {
+            "bpr": 500
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 12
+        },
+        {
+          "train_ac_range": "101-500",
+          "users": 137,
+          "train_ac_problems": {
+            "count": 137,
+            "min": 101,
+            "p10": 114.6,
+            "median": 221.0,
+            "p90": 425.6,
+            "max": 498,
+            "mean": 249.7810218978102
+          },
+          "labels": {
+            "count": 137,
+            "min": 1,
+            "p10": 1.0,
+            "median": 8.0,
+            "p90": 38.400000000000034,
+            "max": 116,
+            "mean": 15.861313868613138
+          },
+          "train_supported_labels": 2155,
+          "cold_labels": 18,
+          "label_item_train_users": {
+            "count": 2173,
+            "min": 0,
+            "p10": 9.0,
+            "median": 63.0,
+            "p90": 160.0,
+            "max": 869,
+            "mean": 78.16843074091118
+          },
+          "top10_source_counts": {
+            "bpr": 1370
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 31
+        },
+        {
+          "train_ac_range": "501+",
+          "users": 59,
+          "train_ac_problems": {
+            "count": 59,
+            "min": 504,
+            "p10": 546.6,
+            "median": 660.0,
+            "p90": 1432.4,
+            "max": 2486,
+            "mean": 841.6610169491526
+          },
+          "labels": {
+            "count": 59,
+            "min": 1,
+            "p10": 1.0,
+            "median": 12.0,
+            "p90": 52.0,
+            "max": 139,
+            "mean": 22.033898305084747
+          },
+          "train_supported_labels": 1260,
+          "cold_labels": 40,
+          "label_item_train_users": {
+            "count": 1300,
+            "min": 0,
+            "p10": 2.0,
+            "median": 24.0,
+            "p90": 115.0,
+            "max": 440,
+            "mean": 44.61923076923077
+          },
+          "top10_source_counts": {
+            "bpr": 590
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 13
+        }
+      ],
+      "all_users_score_source_counts": {
+        "bpr": 9900,
+        "user_fallback_content_topic_only": 90,
+        "user_fallback_content_no_evidence": 10
+      }
+    },
+    "bpr/seed-1": {
+      "users": 1000,
+      "ranking_users": 255,
+      "labelled_users_without_train_mapping": 1,
+      "train_supported_labels": 4177,
+      "cold_labels": 62,
+      "cf_supported_labels": 4175,
+      "users_with_only_cold_labels": 1,
+      "users_with_mixed_warm_cold_labels": 25,
+      "train_user_and_all_label_items_supported_but_no_hit": 181,
+      "train_user_and_any_label_item_supported_but_no_hit": 200,
+      "hit_pairs": 123,
+      "cf_hit_pairs": 123,
+      "non_cf_hit_pairs": 0,
+      "missed_cf_supported_pairs": 4052,
+      "missed_train_supported_pairs": 4054,
+      "missed_cold_pairs": 62,
+      "hit_label_item_train_users": {
+        "count": 123,
+        "min": 8,
+        "p10": 57.0,
+        "median": 128.0,
+        "p90": 272.8,
+        "max": 869,
+        "mean": 159.16260162601625
+      },
+      "missed_label_item_train_users": {
+        "count": 4116,
+        "min": 0,
+        "p10": 5.0,
+        "median": 59.0,
+        "p90": 169.0,
+        "max": 807,
+        "mean": 76.52405247813411
+      },
+      "groups": {
+        "hit": {
+          "users": 53,
+          "train_ac_problems": {
+            "count": 53,
+            "min": 7,
+            "p10": 27.8,
+            "median": 187.0,
+            "p90": 600.8,
+            "max": 1773,
+            "mean": 305.20754716981133
+          },
+          "labels": {
+            "count": 53,
+            "min": 1,
+            "p10": 4.4,
+            "median": 25.0,
+            "p90": 57.20000000000002,
+            "max": 116,
+            "mean": 30.20754716981132
+          },
+          "train_supported_labels": 1587,
+          "cold_labels": 14,
+          "label_item_train_users": {
+            "count": 1601,
+            "min": 0,
+            "p10": 8.0,
+            "median": 74.0,
+            "p90": 185.0,
+            "max": 869,
+            "mean": 90.90131168019988
+          },
+          "top10_source_counts": {
+            "bpr": 530
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0
+        },
+        "no_hit": {
+          "users": 202,
+          "train_ac_problems": {
+            "count": 202,
+            "min": 0,
+            "p10": 52.1,
+            "median": 222.0,
+            "p90": 714.5,
+            "max": 2486,
+            "mean": 350.9504950495049
+          },
+          "labels": {
+            "count": 202,
+            "min": 1,
+            "p10": 1.0,
+            "median": 6.0,
+            "p90": 27.80000000000001,
+            "max": 139,
+            "mean": 13.05940594059406
+          },
+          "train_supported_labels": 2590,
+          "cold_labels": 48,
+          "label_item_train_users": {
+            "count": 2638,
+            "min": 0,
+            "p10": 4.0,
+            "median": 54.0,
+            "p90": 162.30000000000018,
+            "max": 807,
+            "mean": 71.6516300227445
+          },
+          "top10_source_counts": {
+            "bpr": 2010,
+            "user_fallback_content_topic_only": 10
+          },
+          "users_without_train_mapping": 1,
+          "users_with_non_cf_top10": 1
+        },
+        "no_labels": {
+          "users": 745,
+          "train_ac_problems": {
+            "count": 745,
+            "min": 0,
+            "p10": 8.0,
+            "median": 75.0,
+            "p90": 460.20000000000016,
+            "max": 2653,
+            "mean": 167.21610738255035
+          },
+          "labels": {
+            "count": 745,
+            "min": 0,
+            "p10": 0.0,
+            "median": 0.0,
+            "p90": 0.0,
+            "max": 0,
+            "mean": 0.0
+          },
+          "train_supported_labels": 0,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 0,
+            "min": null,
+            "p10": null,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "mean": null
+          },
+          "top10_source_counts": {
+            "bpr": 7360,
+            "user_fallback_content_topic_only": 80,
+            "user_fallback_content_no_evidence": 10
+          },
+          "users_without_train_mapping": 9,
+          "users_with_non_cf_top10": 9
+        }
+      },
+      "by_train_ac_count": [
+        {
+          "train_ac_range": "0",
+          "users": 1,
+          "train_ac_problems": {
+            "count": 1,
+            "min": 0,
+            "p10": 0.0,
+            "median": 0.0,
+            "p90": 0.0,
+            "max": 0,
+            "mean": 0.0
+          },
+          "labels": {
+            "count": 1,
+            "min": 2,
+            "p10": 2.0,
+            "median": 2.0,
+            "p90": 2.0,
+            "max": 2,
+            "mean": 2.0
+          },
+          "train_supported_labels": 2,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 2,
+            "min": 140,
+            "p10": 160.4,
+            "median": 242.0,
+            "p90": 323.6,
+            "max": 344,
+            "mean": 242.0
+          },
+          "top10_source_counts": {
+            "user_fallback_content_topic_only": 10
+          },
+          "users_without_train_mapping": 1,
+          "users_with_non_cf_top10": 1,
+          "users_with_hit": 0
+        },
+        {
+          "train_ac_range": "1-5",
+          "users": 1,
+          "train_ac_problems": {
+            "count": 1,
+            "min": 5,
+            "p10": 5.0,
+            "median": 5.0,
+            "p90": 5.0,
+            "max": 5,
+            "mean": 5.0
+          },
+          "labels": {
+            "count": 1,
+            "min": 1,
+            "p10": 1.0,
+            "median": 1.0,
+            "p90": 1.0,
+            "max": 1,
+            "mean": 1.0
+          },
+          "train_supported_labels": 1,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 1,
+            "min": 22,
+            "p10": 22.0,
+            "median": 22.0,
+            "p90": 22.0,
+            "max": 22,
+            "mean": 22.0
+          },
+          "top10_source_counts": {
+            "bpr": 10
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 0
+        },
+        {
+          "train_ac_range": "6-20",
+          "users": 7,
+          "train_ac_problems": {
+            "count": 7,
+            "min": 7,
+            "p10": 9.4,
+            "median": 12.0,
+            "p90": 18.4,
+            "max": 19,
+            "mean": 13.142857142857142
+          },
+          "labels": {
+            "count": 7,
+            "min": 2,
+            "p10": 3.2,
+            "median": 6.0,
+            "p90": 56.400000000000034,
+            "max": 111,
+            "mean": 22.428571428571427
+          },
+          "train_supported_labels": 157,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 157,
+            "min": 5,
+            "p10": 71.6,
+            "median": 155.0,
+            "p90": 275.80000000000007,
+            "max": 869,
+            "mean": 174.04458598726114
+          },
+          "top10_source_counts": {
+            "bpr": 70
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 4
+        },
+        {
+          "train_ac_range": "21-100",
+          "users": 50,
+          "train_ac_problems": {
+            "count": 50,
+            "min": 22,
+            "p10": 30.9,
+            "median": 66.5,
+            "p90": 94.0,
+            "max": 100,
+            "mean": 61.86
+          },
+          "labels": {
+            "count": 50,
+            "min": 1,
+            "p10": 1.0,
+            "median": 6.0,
+            "p90": 37.1,
+            "max": 54,
+            "mean": 12.12
+          },
+          "train_supported_labels": 602,
+          "cold_labels": 4,
+          "label_item_train_users": {
+            "count": 606,
+            "min": 0,
+            "p10": 44.0,
+            "median": 116.5,
+            "p90": 223.0,
+            "max": 807,
+            "mean": 130.12211221122112
+          },
+          "top10_source_counts": {
+            "bpr": 500
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 12
+        },
+        {
+          "train_ac_range": "101-500",
+          "users": 137,
+          "train_ac_problems": {
+            "count": 137,
+            "min": 101,
+            "p10": 114.6,
+            "median": 221.0,
+            "p90": 425.6,
+            "max": 498,
+            "mean": 249.7810218978102
+          },
+          "labels": {
+            "count": 137,
+            "min": 1,
+            "p10": 1.0,
+            "median": 8.0,
+            "p90": 38.400000000000034,
+            "max": 116,
+            "mean": 15.861313868613138
+          },
+          "train_supported_labels": 2155,
+          "cold_labels": 18,
+          "label_item_train_users": {
+            "count": 2173,
+            "min": 0,
+            "p10": 9.0,
+            "median": 63.0,
+            "p90": 160.0,
+            "max": 869,
+            "mean": 78.16843074091118
+          },
+          "top10_source_counts": {
+            "bpr": 1370
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 26
+        },
+        {
+          "train_ac_range": "501+",
+          "users": 59,
+          "train_ac_problems": {
+            "count": 59,
+            "min": 504,
+            "p10": 546.6,
+            "median": 660.0,
+            "p90": 1432.4,
+            "max": 2486,
+            "mean": 841.6610169491526
+          },
+          "labels": {
+            "count": 59,
+            "min": 1,
+            "p10": 1.0,
+            "median": 12.0,
+            "p90": 52.0,
+            "max": 139,
+            "mean": 22.033898305084747
+          },
+          "train_supported_labels": 1260,
+          "cold_labels": 40,
+          "label_item_train_users": {
+            "count": 1300,
+            "min": 0,
+            "p10": 2.0,
+            "median": 24.0,
+            "p90": 115.0,
+            "max": 440,
+            "mean": 44.61923076923077
+          },
+          "top10_source_counts": {
+            "bpr": 590
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 11
+        }
+      ],
+      "all_users_score_source_counts": {
+        "bpr": 9900,
+        "user_fallback_content_topic_only": 90,
+        "user_fallback_content_no_evidence": 10
+      }
+    },
+    "bpr/seed-2": {
+      "users": 1000,
+      "ranking_users": 255,
+      "labelled_users_without_train_mapping": 1,
+      "train_supported_labels": 4177,
+      "cold_labels": 62,
+      "cf_supported_labels": 4175,
+      "users_with_only_cold_labels": 1,
+      "users_with_mixed_warm_cold_labels": 25,
+      "train_user_and_all_label_items_supported_but_no_hit": 181,
+      "train_user_and_any_label_item_supported_but_no_hit": 199,
+      "hit_pairs": 121,
+      "cf_hit_pairs": 121,
+      "non_cf_hit_pairs": 0,
+      "missed_cf_supported_pairs": 4054,
+      "missed_train_supported_pairs": 4056,
+      "missed_cold_pairs": 62,
+      "hit_label_item_train_users": {
+        "count": 121,
+        "min": 8,
+        "p10": 47.0,
+        "median": 118.0,
+        "p90": 271.0,
+        "max": 869,
+        "mean": 145.43801652892563
+      },
+      "missed_label_item_train_users": {
+        "count": 4118,
+        "min": 0,
+        "p10": 5.0,
+        "median": 59.0,
+        "p90": 169.0,
+        "max": 869,
+        "mean": 76.96745993200582
+      },
+      "groups": {
+        "hit": {
+          "users": 54,
+          "train_ac_problems": {
+            "count": 54,
+            "min": 7,
+            "p10": 38.30000000000001,
+            "median": 189.0,
+            "p90": 601.4,
+            "max": 1773,
+            "mean": 294.68518518518516
+          },
+          "labels": {
+            "count": 54,
+            "min": 1,
+            "p10": 6.0,
+            "median": 28.0,
+            "p90": 65.90000000000002,
+            "max": 116,
+            "mean": 33.22222222222222
+          },
+          "train_supported_labels": 1780,
+          "cold_labels": 14,
+          "label_item_train_users": {
+            "count": 1794,
+            "min": 0,
+            "p10": 8.0,
+            "median": 73.0,
+            "p90": 180.0,
+            "max": 869,
+            "mean": 89.20011148272017
+          },
+          "top10_source_counts": {
+            "bpr": 540
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0
+        },
+        "no_hit": {
+          "users": 201,
+          "train_ac_problems": {
+            "count": 201,
+            "min": 0,
+            "p10": 51.0,
+            "median": 222.0,
+            "p90": 715.0,
+            "max": 2486,
+            "mean": 354.0049751243781
+          },
+          "labels": {
+            "count": 201,
+            "min": 1,
+            "p10": 1.0,
+            "median": 6.0,
+            "p90": 26.0,
+            "max": 139,
+            "mean": 12.164179104477611
+          },
+          "train_supported_labels": 2397,
+          "cold_labels": 48,
+          "label_item_train_users": {
+            "count": 2445,
+            "min": 0,
+            "p10": 4.0,
+            "median": 53.0,
+            "p90": 164.0,
+            "max": 807,
+            "mean": 71.38036809815951
+          },
+          "top10_source_counts": {
+            "bpr": 2000,
+            "user_fallback_content_topic_only": 10
+          },
+          "users_without_train_mapping": 1,
+          "users_with_non_cf_top10": 1
+        },
+        "no_labels": {
+          "users": 745,
+          "train_ac_problems": {
+            "count": 745,
+            "min": 0,
+            "p10": 8.0,
+            "median": 75.0,
+            "p90": 460.20000000000016,
+            "max": 2653,
+            "mean": 167.21610738255035
+          },
+          "labels": {
+            "count": 745,
+            "min": 0,
+            "p10": 0.0,
+            "median": 0.0,
+            "p90": 0.0,
+            "max": 0,
+            "mean": 0.0
+          },
+          "train_supported_labels": 0,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 0,
+            "min": null,
+            "p10": null,
+            "median": null,
+            "p90": null,
+            "max": null,
+            "mean": null
+          },
+          "top10_source_counts": {
+            "bpr": 7360,
+            "user_fallback_content_topic_only": 80,
+            "user_fallback_content_no_evidence": 10
+          },
+          "users_without_train_mapping": 9,
+          "users_with_non_cf_top10": 9
+        }
+      },
+      "by_train_ac_count": [
+        {
+          "train_ac_range": "0",
+          "users": 1,
+          "train_ac_problems": {
+            "count": 1,
+            "min": 0,
+            "p10": 0.0,
+            "median": 0.0,
+            "p90": 0.0,
+            "max": 0,
+            "mean": 0.0
+          },
+          "labels": {
+            "count": 1,
+            "min": 2,
+            "p10": 2.0,
+            "median": 2.0,
+            "p90": 2.0,
+            "max": 2,
+            "mean": 2.0
+          },
+          "train_supported_labels": 2,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 2,
+            "min": 140,
+            "p10": 160.4,
+            "median": 242.0,
+            "p90": 323.6,
+            "max": 344,
+            "mean": 242.0
+          },
+          "top10_source_counts": {
+            "user_fallback_content_topic_only": 10
+          },
+          "users_without_train_mapping": 1,
+          "users_with_non_cf_top10": 1,
+          "users_with_hit": 0
+        },
+        {
+          "train_ac_range": "1-5",
+          "users": 1,
+          "train_ac_problems": {
+            "count": 1,
+            "min": 5,
+            "p10": 5.0,
+            "median": 5.0,
+            "p90": 5.0,
+            "max": 5,
+            "mean": 5.0
+          },
+          "labels": {
+            "count": 1,
+            "min": 1,
+            "p10": 1.0,
+            "median": 1.0,
+            "p90": 1.0,
+            "max": 1,
+            "mean": 1.0
+          },
+          "train_supported_labels": 1,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 1,
+            "min": 22,
+            "p10": 22.0,
+            "median": 22.0,
+            "p90": 22.0,
+            "max": 22,
+            "mean": 22.0
+          },
+          "top10_source_counts": {
+            "bpr": 10
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 0
+        },
+        {
+          "train_ac_range": "6-20",
+          "users": 7,
+          "train_ac_problems": {
+            "count": 7,
+            "min": 7,
+            "p10": 9.4,
+            "median": 12.0,
+            "p90": 18.4,
+            "max": 19,
+            "mean": 13.142857142857142
+          },
+          "labels": {
+            "count": 7,
+            "min": 2,
+            "p10": 3.2,
+            "median": 6.0,
+            "p90": 56.400000000000034,
+            "max": 111,
+            "mean": 22.428571428571427
+          },
+          "train_supported_labels": 157,
+          "cold_labels": 0,
+          "label_item_train_users": {
+            "count": 157,
+            "min": 5,
+            "p10": 71.6,
+            "median": 155.0,
+            "p90": 275.80000000000007,
+            "max": 869,
+            "mean": 174.04458598726114
+          },
+          "top10_source_counts": {
+            "bpr": 70
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 4
+        },
+        {
+          "train_ac_range": "21-100",
+          "users": 50,
+          "train_ac_problems": {
+            "count": 50,
+            "min": 22,
+            "p10": 30.9,
+            "median": 66.5,
+            "p90": 94.0,
+            "max": 100,
+            "mean": 61.86
+          },
+          "labels": {
+            "count": 50,
+            "min": 1,
+            "p10": 1.0,
+            "median": 6.0,
+            "p90": 37.1,
+            "max": 54,
+            "mean": 12.12
+          },
+          "train_supported_labels": 602,
+          "cold_labels": 4,
+          "label_item_train_users": {
+            "count": 606,
+            "min": 0,
+            "p10": 44.0,
+            "median": 116.5,
+            "p90": 223.0,
+            "max": 807,
+            "mean": 130.12211221122112
+          },
+          "top10_source_counts": {
+            "bpr": 500
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 10
+        },
+        {
+          "train_ac_range": "101-500",
+          "users": 137,
+          "train_ac_problems": {
+            "count": 137,
+            "min": 101,
+            "p10": 114.6,
+            "median": 221.0,
+            "p90": 425.6,
+            "max": 498,
+            "mean": 249.7810218978102
+          },
+          "labels": {
+            "count": 137,
+            "min": 1,
+            "p10": 1.0,
+            "median": 8.0,
+            "p90": 38.400000000000034,
+            "max": 116,
+            "mean": 15.861313868613138
+          },
+          "train_supported_labels": 2155,
+          "cold_labels": 18,
+          "label_item_train_users": {
+            "count": 2173,
+            "min": 0,
+            "p10": 9.0,
+            "median": 63.0,
+            "p90": 160.0,
+            "max": 869,
+            "mean": 78.16843074091118
+          },
+          "top10_source_counts": {
+            "bpr": 1370
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 31
+        },
+        {
+          "train_ac_range": "501+",
+          "users": 59,
+          "train_ac_problems": {
+            "count": 59,
+            "min": 504,
+            "p10": 546.6,
+            "median": 660.0,
+            "p90": 1432.4,
+            "max": 2486,
+            "mean": 841.6610169491526
+          },
+          "labels": {
+            "count": 59,
+            "min": 1,
+            "p10": 1.0,
+            "median": 12.0,
+            "p90": 52.0,
+            "max": 139,
+            "mean": 22.033898305084747
+          },
+          "train_supported_labels": 1260,
+          "cold_labels": 40,
+          "label_item_train_users": {
+            "count": 1300,
+            "min": 0,
+            "p10": 2.0,
+            "median": 24.0,
+            "p90": 115.0,
+            "max": 440,
+            "mean": 44.61923076923077
+          },
+          "top10_source_counts": {
+            "bpr": 590
+          },
+          "users_without_train_mapping": 0,
+          "users_with_non_cf_top10": 0,
+          "users_with_hit": 9
+        }
+      ],
+      "all_users_score_source_counts": {
+        "bpr": 9900,
+        "user_fallback_content_topic_only": 90,
+        "user_fallback_content_no_evidence": 10
+      }
+    }
+  },
+  "limitations": [
+    "P08 saved count/hash mappings and top-10 score sources, not factor arrays or complete candidate scores.",
+    "Train-supported mappings match every P08 seed exactly; numerical finiteness/quality of each factor array cannot be re-audited from saved outputs.",
+    "Train-supported/cold labels are evaluator-only diagnostics; labels never change the Train matrix, candidate policy or negative sampling.",
+    "Hit/no-hit groups and count bins are post-hoc descriptive; not a causal inference or a new cohort definition.",
+    "No top-10 miss is assigned an invented rank beyond 10; absence of cold labels does not prove factors are well learned.",
+    "No training, tuning, new ranking, bootstrap, network request or Test-label access."
+  ]
+}

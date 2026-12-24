@@ -1,0 +1,95 @@
+{
+  "users": 1000,
+  "users_with_labels": 255,
+  "users_without_labels": 745,
+  "stages": {
+    "window_activity": {
+      "users": 469,
+      "pairs": 12966
+    },
+    "verified_practice": {
+      "users": 401,
+      "pairs": 8428,
+      "users_lost_from_previous": 68,
+      "pairs_lost_from_previous": 4538
+    },
+    "individual_practice": {
+      "users": 401,
+      "pairs": 8428,
+      "users_lost_from_previous": 0,
+      "pairs_lost_from_previous": 0
+    },
+    "practice_ac": {
+      "users": 386,
+      "pairs": 7780,
+      "users_lost_from_previous": 15,
+      "pairs_lost_from_previous": 648
+    },
+    "first_ac_practice": {
+      "users": 381,
+      "pairs": 7594,
+      "users_lost_from_previous": 5,
+      "pairs_lost_from_previous": 186
+    },
+    "valid_labels": {
+      "users": 255,
+      "pairs": 4239,
+      "users_lost_from_previous": 126,
+      "pairs_lost_from_previous": 3355
+    },
+    "warm_labels": {
+      "users": 254,
+      "pairs": 4177,
+      "users_lost_from_previous": 1,
+      "pairs_lost_from_previous": 62
+    }
+  },
+  "no_label_reasons": {
+    "all_first_ac_practice_excluded": 126,
+    "no_first_ac_practice": 5,
+    "no_individual_practice_ac": 15,
+    "no_verified_practice": 68,
+    "no_window_activity": 531
+  },
+  "first_ac_rejections": {
+    "ambiguous_team_first_ac": 8,
+    "first_ac_before_cutoff": 126,
+    "first_ac_not_practice": 52
+  },
+  "label_rejections": {
+    "incomplete_or_ambiguous_history": 1026,
+    "metadata_unverified_at_cutoff": 2092,
+    "not_candidate_at_cutoff": 237
+  },
+  "candidate_rejections": {
+    "missing_rating": 247,
+    "outside_historical_catalog": 2340
+  },
+  "label_support_buckets": {
+    "0": 62,
+    "1-4": 306,
+    "20+": 3172,
+    "5-19": 699
+  },
+  "row_diagnostics": {
+    "missing_problem_rows": 434
+  },
+  "window_submissions": 26498,
+  "window_missing_problem_submissions": 33,
+  "observed_activity_type_user_counts": {
+    "CONTESTANT": 301,
+    "OUT_OF_COMPETITION": 24,
+    "PRACTICE": 401,
+    "VIRTUAL": 91
+  },
+  "unlabelled_users_only_contestant_observed": 58,
+  "warm_users": 990,
+  "labelled_warm_users": 254,
+  "labelled_cold_users": 1,
+  "baseline_label_parity": true,
+  "cutoff": "2025-05-01T00:00:00+00:00",
+  "window_end": "2025-07-01T00:00:00+00:00",
+  "observed_through": "2026-11-05T04:19:08.921915+00:00",
+  "test_labels_loaded": false,
+  "warm_item_definition": "at least one distinct eligible Train AC user; includes full BPR Train item universe"
+}

@@ -1,0 +1,187 @@
+{
+  "popularity": {
+    "macro_precision": {
+      "mean": 0.10315682281059065,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_recall": {
+      "mean": 0.08927129265579622,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_ndcg": {
+      "mean": 0.14886658100566325,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_hit_rate": {
+      "mean": 0.3421588594704684,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_mrr": {
+      "mean": 0.23670028771861765,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_band_ratio": {
+      "mean": 0.12992623814541623,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "gap_mean": {
+      "mean": -224.79983325155877,
+      "std": null,
+      "applicable_runs": 1
+    }
+  },
+  "content": {
+    "macro_precision": {
+      "mean": 0.0054989816700611,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_recall": {
+      "mean": 0.0018546875791265783,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_ndcg": {
+      "mean": 0.005408582102151017,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_hit_rate": {
+      "mean": 0.04989816700610998,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_mrr": {
+      "mean": 0.013428215821291178,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_band_ratio": {
+      "mean": 0.9929399367755531,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "gap_mean": {
+      "mean": 187.30215595950452,
+      "std": null,
+      "applicable_runs": 1
+    }
+  },
+  "bpr": {
+    "macro_precision": {
+      "mean": 0.047046843177189414,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_recall": {
+      "mean": 0.06138698908543347,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_ndcg": {
+      "mean": 0.07085071164536093,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_hit_rate": {
+      "mean": 0.27494908350305497,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_mrr": {
+      "mean": 0.11224137652345391,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_band_ratio": {
+      "mean": 0.28208640674394103,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "gap_mean": {
+      "mean": -87.42271179200297,
+      "std": null,
+      "applicable_runs": 1
+    }
+  },
+  "itemknn": {
+    "macro_precision": {
+      "mean": 0.04755600814663952,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_recall": {
+      "mean": 0.05941913977907381,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_ndcg": {
+      "mean": 0.07034513768238268,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_hit_rate": {
+      "mean": 0.23319755600814665,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_mrr": {
+      "mean": 0.10692343128697508,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_band_ratio": {
+      "mean": 0.2291886195995785,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "gap_mean": {
+      "mean": -128.46952072844095,
+      "std": null,
+      "applicable_runs": 1
+    }
+  },
+  "als": {
+    "macro_precision": {
+      "mean": 0.04877800407331976,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_recall": {
+      "mean": 0.06831253942584568,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_ndcg": {
+      "mean": 0.0751869577006108,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_hit_rate": {
+      "mean": 0.3268839103869654,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_mrr": {
+      "mean": 0.12044741861442472,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "macro_band_ratio": {
+      "mean": 0.2737618545837724,
+      "std": null,
+      "applicable_runs": 1
+    },
+    "gap_mean": {
+      "mean": -114.41155355284108,
+      "std": null,
+      "applicable_runs": 1
+    }
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "itemknn": {
+    "solved": {
+      "macro_precision": {
+        "mean": 0.046274509803921574,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.029428905483921654,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.051195740016583315,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.19607843137254902,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.08848428260192966,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.23291272344900105,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "gap_mean": {
+        "mean": -126.14986519028521,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      }
+    },
+    "attempted": {
+      "macro_precision": {
+        "mean": 0.044194756554307116,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "macro_recall": {
+        "mean": 0.027009724568449744,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "macro_ndcg": {
+        "mean": 0.048698871427881,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "macro_hit_rate": {
+        "mean": 0.18726591760299627,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "macro_mrr": {
+        "mean": 0.0845074609119553,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "macro_band_ratio": {
+        "mean": 0.23291272344900105,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      },
+      "gap_mean": {
+        "mean": -126.14986519028521,
+        "std": null,
+        "applicable_runs": 1,
+        "total_runs": 1
+      }
+    }
+  },
+  "als": {
+    "solved": {
+      "macro_precision": {
+        "mean": 0.0326797385620915,
+        "std": 0.0031697661837861765,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "macro_recall": {
+        "mean": 0.019687248328628667,
+        "std": 0.0024769717149953994,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "macro_ndcg": {
+        "mean": 0.03783259670957659,
+        "std": 0.0033526067103932336,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "macro_hit_rate": {
+        "mean": 0.1803921568627451,
+        "std": 0.02449018822901333,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "macro_mrr": {
+        "mean": 0.07304077186430127,
+        "std": 0.006600344688196804,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "macro_band_ratio": {
+        "mean": 0.28163336838415703,
+        "std": 0.005734747519185658,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "gap_mean": {
+        "mean": -110.97405631826986,
+        "std": 0.1673952014390641,
+        "applicable_runs": 3,
+        "total_runs": 3
+      }
+    },
+    "attempted": {
+      "macro_precision": {
+        "mean": 0.03183520599250936,
+        "std": 0.003200001402740648,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "macro_recall": {
+        "mean": 0.01834957585818443,
+        "std": 0.0022234859770782762,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "macro_ndcg": {
+        "mean": 0.036701710502312156,
+        "std": 0.003570141484609203,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "macro_hit_rate": {
+        "mean": 0.17602996254681647,
+        "std": 0.027007874722576708,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "macro_mrr": {
+        "mean": 0.07143649802825833,
+        "std": 0.008650239284458417,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "macro_band_ratio": {
+        "mean": 0.28163336838415703,
+        "std": 0.005734747519185658,
+        "applicable_runs": 3,
+        "total_runs": 3
+      },
+      "gap_mean": {
+        "mean": -110.97405631826986,
+        "std": 0.1673952014390641,
+        "applicable_runs": 3,
+        "total_runs": 3
+      }
+    }
+  }
+}
