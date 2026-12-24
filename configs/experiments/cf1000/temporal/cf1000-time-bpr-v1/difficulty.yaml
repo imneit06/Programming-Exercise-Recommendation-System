@@ -1,0 +1,18 @@
+# Time-aware BPR h=180 + Difficulty (trọng số CF + Difficulty đã khóa) trên Temporal Validation.
+# Chốt trước khi chạy: Band Ratio@10 tăng (CI > 0) và NDCG@10 không giảm quá 2% so với decay_180.
+schema_version: '0.1'
+run_id: p09-cf1000-time-bpr-difficulty-v1
+output_root: output/cf1000/temporal/validation/analyses
+published:
+  path: output/cf1000/temporal/validation/runs/cf1000-historical-v2-six-methods-v1/manifest.json
+  sha256: 46d5963e2b0af4bcb15452993d108d980653dae2aeab49bfe0879ac9f09887c2
+decay_run:
+  path: output/cf1000/temporal/validation/analyses/p09-cf1000-time-bpr-decay-v1/manifest.json
+  sha256: eea17914d63c205251ef9c155812883cb7a458815c2aaa182f854783f8a79439
+cf_difficulty_reference:
+  path: output/cf1000/temporal/validation/runs/cf1000-historical-v2-eight-models-top50-v1/top-k-summary.json
+  sha256: 4d03558fb38484673357593368361e7b9de7a8741e499136fcf3146a74d714aa
+earlier_cohort: null
+min_ndcg_change: -0.02
+bootstrap_samples: 2000
+seed: 0

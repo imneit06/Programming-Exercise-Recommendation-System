@@ -1,0 +1,21 @@
+# Hậu kiểm lần hai: Time-aware BPR h=180 + Difficulty trên Temporal Test (người dùng quyết định).
+# Bản kết hợp được chọn sau khi đã thấy số Test của hai thành phần; tiêu chí giữ nguyên như Validation.
+schema_version: '0.1'
+run_id: p10-cf1000-time-bpr-difficulty-test-posthoc-v1
+output_root: output/cf1000/temporal/test
+audit_config:
+  path: configs/protocols/cf1000-historical-v2/test-audit.yaml
+  sha256: c76eb3a3033d69d126aeaedcb42331ba26dc0290eb412fd6a9bbe9571bb4649e
+audit_manifest:
+  path: output/cf1000/temporal/test/cf1000-historical-v2-label-audit-v1/manifest.json
+  sha256: e7acb722d47891ceae0071e48917912ab5398cfee32158d576f9e4b255edb2b3
+published_test:
+  path: output/cf1000/temporal/test/cf1000-historical-v2-top50-v1/manifest.json
+  sha256: da32c4fe8d37c7c57a22df9332fa2abbb3f4c23ae3c4f6ae75b849b13e38702e
+validation_run:
+  path: output/cf1000/temporal/validation/analyses/p09-cf1000-time-bpr-difficulty-v1/manifest.json
+  sha256: 4ff643e9785d543db4134137b31daa5ad424795884afc53fead4408fa5791bf8
+time_bpr_test:
+  path: output/cf1000/temporal/test/p10-cf1000-time-bpr-test-posthoc-v1/manifest.json
+  sha256: 76d29656d1bf9ef485615de36f27fb89cfa5cc50e1f6693d179045b820bbf19b
+earlier_cohort: null

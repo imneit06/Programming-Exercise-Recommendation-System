@@ -31,7 +31,7 @@ def study(make_as_of, tmp_path, monkeypatch, project_root):
     payload = {}
     for candidate in test_runner.build_candidate_sets(view, users):
         uid = candidate.user_id
-        ids = ['10/2'] if uid != 'cold' else []
+        ids = {'a': ['10/1'], 'b': ['10/0'], 'cold': []}[uid]  # warm items: nonzero NDCG
         row = dict(user_id=uid, candidate_set_id=candidate.candidate_set_id,
                    cutoff=view.cutoff.isoformat(), window_end=end.isoformat(), problem_ids=ids,
                    sensitivity_problem_ids=ids)
@@ -113,3 +113,66 @@ def test_published_numbers_that_cannot_be_reproduced_stop_the_run(study, monkeyp
     with pytest.raises(ValueError, match='reproduce'):
         runner.run_study(study['recipe']())
     assert not (study['output']/'manifest.json').exists()
+
+
+@pytest.fixture
+def fusion(study, tmp_path, project_root, monkeypatch):
+    from pers.experiments.analysis import time_bpr_difficulty_test as runner
+
+    monkeypatch.setattr(runner, '_prepare', study['runner']._prepare)
+
+    earlier = study['recipe'](run_id='time-only')
+    study['runner'].run_study(earlier)
+    data = yaml.safe_load(earlier.read_text(encoding='utf-8'))
+    validation = tmp_path/'fusion-validation.json'
+    validation.write_text(json.dumps(dict(
+        artifact_kind='time_bpr_difficulty_validation', status='complete', test_labels_loaded=False,
+        source_checksums={name: study['ref'](project_root/name)['sha256'] for name in runner.METHOD_SOURCES})),
+        encoding='utf-8')
+
+    def recipe(**changes):
+        config = dict(data, run_id='fusion', validation_run=study['ref'](validation),
+                      time_bpr_test=study['ref'](tmp_path/'output/time-only/manifest.json'))
+        config.update(changes)
+        path = tmp_path/'fusion.yaml'
+        path.write_text(yaml.safe_dump(config), encoding='utf-8')
+        return path
+
+    return dict(runner=runner, recipe=recipe, validation=validation, ref=study['ref'], output=tmp_path/'output/fusion')
+
+
+def test_fused_rankings_are_written_before_labels(fusion, monkeypatch):
+    runner, output = fusion['runner'], fusion['output']
+    original = runner._audit_labels
+
+    def guarded_loader(*args):
+        assert (output/'rankings-top50.json.gz').is_file()
+        return original(*args)
+
+    monkeypatch.setattr(runner, '_audit_labels', guarded_loader)
+    assert runner.run_study(fusion['recipe']()) == output
+    summary = json.loads((output/'summary.json').read_bytes())
+    assert summary['post_hoc'] is True
+    assert set(summary['groups']['all']['ndcg']) == {'decay_180_difficulty', 'decay_180', 'bpr', 'hybrid',
+                                                    'cf_difficulty'}
+    assert set(summary['extended']['solved']['decay_180_difficulty']) == {'10', '20', '50'}
+    assert 'passed_on_this_dataset' in summary['criteria']
+    assert 'hậu kiểm lần hai' in (output/'report.md').read_text(encoding='utf-8')
+
+
+def test_a_retrained_ranking_differing_from_the_time_aware_test_run_stops(fusion, monkeypatch):
+    runner = fusion['runner']
+    calls = iter(range(10))
+    monkeypatch.setattr(runner, '_order', lambda ranked: next(calls))  # every call gives a different order
+    with pytest.raises(ValueError, match='time-aware Test run'):
+        runner.run_study(fusion['recipe']())
+    assert not fusion['output'].exists()
+
+
+def test_fusion_code_differing_from_its_validation_run_is_refused(fusion):
+    data = json.loads(fusion['validation'].read_bytes())
+    data['source_checksums']['src/pers/models/hybrid.py'] = '0' * 64
+    fusion['validation'].write_text(json.dumps(data), encoding='utf-8')
+    with pytest.raises(ValueError, match='Validation run'):
+        fusion['runner'].run_study(fusion['recipe'](validation_run=fusion['ref'](fusion['validation'])))
+    assert not fusion['output'].exists()
