@@ -150,6 +150,13 @@ export default function App() {
     if (min !== rating.min || max !== rating.max) setRating({ min, max });
   };
 
+  const clearRating = () => {
+    setRatingMin('');
+    setRatingMax('');
+    setRatingError(null);
+    setRating({});
+  };
+
   const modelLabel = (id: string) => context.models.find((m) => m.id === id)?.label ?? id;
   // Describes the request the results belong to, not the (possibly edited but unsubmitted) handle box.
   const subjectLabel = (() => {
@@ -162,9 +169,9 @@ export default function App() {
   return (
     <div className="page">
       <header className="topbar">
-        <div>
+        <div className="topbar__title">
           <h1>Hệ khuyến nghị bài tập Codeforces</h1>
-          <p className="topbar__sub">Gợi ý tối đa 10 bài chưa Accepted, cân bằng khả năng giải được và mức thử thách phù hợp.</p>
+          <p className="topbar__sub">Tối đa 10 bài chưa Accepted, cân bằng khả năng giải được và mức thử thách.</p>
         </div>
         <p className="topbar__meta">
           {import.meta.env.MODE === 'mock' && <span className="badge badge--mock">Dữ liệu giả (mock)</span>}
@@ -172,6 +179,7 @@ export default function App() {
         </p>
       </header>
 
+      <div className="context-bar">
       <div className="tabs" role="tablist" aria-label="Bối cảnh dữ liệu">
         {info.contexts.map((c, index) => (
           <button key={c.id} ref={(el) => { tabRefs.current[c.id] = el; }} type="button" role="tab" id={`tab-${c.id}`}
@@ -183,15 +191,17 @@ export default function App() {
         ))}
       </div>
 
-      <div id="context-panel" role="tabpanel" aria-labelledby={`tab-${context.id}`} className="context">
         <p className="context__description">
           {context.description} <span className="context__date">Dữ liệu tính đến {formatDate(context.data_as_of)}.</span>
         </p>
+      </div>
+
+      <div id="context-panel" role="tabpanel" aria-labelledby={`tab-${context.id}`} className="context">
         <div className="layout">
           <ControlPanel
             info={info} context={context} modelId={modelId} onModel={setModelId}
             sampleId={subject?.kind === 'sample' ? subject.sampleId : ''}
-            onSample={(id) => { setHandleError(null); setSubject(id ? { kind: 'sample', sampleId: id } : null); if (!id) reset(); }}
+            onSample={(id) => { setHandle(''); setHandleError(null); setSubject(id ? { kind: 'sample', sampleId: id } : null); if (!id) reset(); }}
             sampleRef={sampleRef}
             handle={handle} onHandle={setHandle} handleError={handleError} onSubmitHandle={submitHandle}
             tags={tags} onToggleTag={(tag) => setTags((current) => current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag])}
@@ -203,6 +213,9 @@ export default function App() {
             onRetry={() => { if (state.status === 'error') run(state.request); }}
             onGeneric={() => setSubject({ kind: 'generic' })}
             onPickSample={() => sampleRef.current?.focus()}
+            onRemoveTag={(tag) => setTags((current) => current.filter((t) => t !== tag))}
+            onClearRating={clearRating}
+            onClearFilters={() => { setTags([]); if (rating.min !== undefined || rating.max !== undefined) clearRating(); }}
           />
         </div>
       </div>

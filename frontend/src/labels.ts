@@ -1,28 +1,15 @@
-import type { BandPosition, ReasonCode, ResultMode } from './types';
-
-export const MODE_LABEL: Record<ResultMode, string> = {
-  personalized: 'Gợi ý cá nhân hóa',
-  fallback: 'Gợi ý dùng phương án dự phòng',
-  generic_fallback: 'Danh sách chung (không cá nhân hóa)',
-  unavailable_offline: 'Chưa có dữ liệu offline',
-};
-
-export const REASON_LABEL: Record<ReasonCode, string> = {
-  cf: 'Người có lịch sử tương tự đã giải',
-  topics: 'Khớp chủ đề thường làm',
-  difficulty: 'Độ khó phù hợp vùng thử thách',
-};
+import type { BandPosition } from './types';
 
 export const BAND_LABEL: Record<Exclude<BandPosition, null>, string> = {
-  below: 'dưới vùng',
-  within: 'trong vùng',
-  above: 'trên vùng',
+  below: 'Dễ hơn',
+  within: 'Vừa sức',
+  above: 'Khó hơn',
 };
 
 const FLAG_LABEL: Record<string, string> = {
-  missing_user_factor: 'User chưa có user factor; dùng phương án dự phòng không có CF.',
-  cold_item: 'Có bài chưa có trong model, được gán điểm sàn.',
-  partial_components: 'Một số bài chỉ có một phần thành phần điểm, Hybrid chỉ dùng các thành phần có sẵn.',
+  missing_user_factor: 'User chưa có vector trong model lọc cộng tác.',
+  cold_item: 'Có bài chưa có trong model, không có bằng chứng lọc cộng tác.',
+  partial_components: 'Một số bài chỉ có một phần thành phần điểm; Hybrid dùng các phần có sẵn.',
   missing_score: 'Có bài thiếu điểm, được xếp cuối danh sách.',
   no_proficiency: 'Thiếu dữ liệu năng lực.',
 };

@@ -146,7 +146,7 @@ function mockBreakdown(key: string, model: ModelId | 'content', p: Problem, user
   const topics = user.favorite.length === 0 ? null : matched.length ? 0.4 + 0.1 * matched.length : 0;
   const distance = gap === null ? null : Math.max(band.low - gap, gap - band.high, 0);
   const difficulty = distance === null ? null : Math.exp(-distance / 100);
-  const cf = model === 'hybrid' ? Math.round(hash(`${key}|cf|${p.problem_id}`) * 100) / 100 : null;
+  const cf = model === 'hybrid' && user.factor ? Math.round(hash(`${key}|cf|${p.problem_id}`) * 100) / 100 : null;
   const values = model === 'hybrid' ? [cf, topics, difficulty] : [null, topics, difficulty];
   const weights = model === 'hybrid' ? MOCK_WEIGHTS : [0, 0.5, 0.5];
   const total = values.reduce<number>((sum, v, i) => (v === null ? sum : sum + weights[i]), 0);
@@ -186,7 +186,8 @@ function respond(req: RecommendationRequest): Response {
       proficiency_estimate: null, challenge_band: null, items: [], profile: null } satisfies RecommendationResponse);
   }
   const unsolved = filtered.filter((p) => hash(`${key}|${req.context}|${p.problem_id}`) > 0.25);
-  const model: ModelId | 'content' = user.factor ? req.model : 'content';
+  // Like the backend: a cold user gets Content under ALS/BPR, but stays on Hybrid (without CF) under Hybrid.
+  const model: ModelId | 'content' = user.factor || req.model === 'hybrid' ? req.model : 'content';
   const scored = unsolved.map((p) => {
     const gap = gapOf(p.rating, user.proficiency);
     const pos = position(gap, band);
@@ -196,7 +197,7 @@ function respond(req: RecommendationRequest): Response {
     const reasons: ReasonCode[] = model === 'content' ? ['topics'] : ['cf'];
     if (model === 'hybrid' && p.tags.some((t) => user.favorite.includes(t))) reasons.push('topics');
     if (model === 'hybrid' && pos === 'within') reasons.push('difficulty');
-    return { problem: { ...p, score_source: user.factor ? model : 'user_fallback_content', reasons, gap, band_position: pos,
+    return { problem: { ...p, score_source: user.factor ? model : model === 'hybrid' ? 'hybrid_available_06' : 'user_fallback_content', reasons, gap, band_position: pos,
       breakdown: mockBreakdown(key ?? '', model, p, user, gap, band) } satisfies RecommendedProblem, score };
   });
   scored.sort((a, b) => b.score - a.score || a.problem.problem_id.localeCompare(b.problem.problem_id));

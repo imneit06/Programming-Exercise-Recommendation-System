@@ -6,7 +6,7 @@ import {
 import { BAND_LABEL, flagLabel } from '../labels';
 import type { ModelId, ModelInfo, RecommendationResponse } from '../types';
 import { useModelComparison, type ComparisonBase } from '../useModelComparison';
-import { AlertIcon, ExternalLinkIcon, InfoIcon } from './Icons';
+import { AlertIcon, ExternalLinkIcon } from './Icons';
 import { Term } from './Term';
 
 interface Props {
@@ -21,8 +21,8 @@ interface Props {
 
 const MIN_MODELS = 2;
 
-/** Categorical slots 1-3 of the chart palette. Identity is also carried by the model name next to every mark. */
-const MODEL_COLOR: Record<ModelId, string> = { hybrid: '#257de0', als: '#f47230', bpr: '#00b894' };
+/** Hues kept apart from the difficulty-band colors. Identity is also carried by the model name next to every mark. */
+const MODEL_COLOR: Record<ModelId, string> = { hybrid: '#2563eb', als: '#9333ea', bpr: '#0e7490' };
 
 export function ModelComparison({ base, models, active, subjectLabel, contextLabel }: Props) {
   const [selected, setSelected] = useState<ModelId[]>(() => models.map((m) => m.id));
@@ -63,7 +63,8 @@ export function ModelComparison({ base, models, active, subjectLabel, contextLab
       </fieldset>
 
       <p className="cmp-scope">
-        Cùng user <strong>{subjectLabel}</strong> · cùng split <strong>{contextLabel}</strong> · cùng bộ lọc: {describeFilters(base)} · Top-{base.k}
+        Cùng user <strong>{subjectLabel}</strong> · split <strong>{contextLabel}</strong> · bộ lọc: {describeFilters(base)} · Top-{base.k}.
+        {' '}Chỉ so <Term id="rank"><strong>thứ hạng</strong></Term> và độ khó vì điểm mỗi model nằm trên thang khác nhau.
       </p>
 
       <p className="visually-hidden" aria-live="polite">{pending > 0 ? 'Đang tải danh sách các model.' : ''}</p>
@@ -108,22 +109,6 @@ function Comparison({ loaded, lists, label, k }: {
   const difficulty = useMemo(() => lists.map((l) => summarizeDifficulty(l, axis)), [lists, axis]);
   const maxBucket = Math.max(1, ...difficulty.flatMap((d) => d.buckets));
 
-  // Overview first: counts only, never scores. With two models there is a single pair, so it is shown once.
-  const byShared = [...pairs].sort((a, b) => b.shared - a.shared);
-  const pairText = (p: (typeof pairs)[number]) => `${label(p.a)} ∩ ${label(p.b)}`;
-  const headline: { label: string; value: string; note?: string }[] = [
-    { label: `Có ở cả ${lists.length} model`, value: `${summary.inAll}/${k}`, note: 'bài trùng ở mọi danh sách' },
-    { label: 'Bài khác nhau', value: String(summary.union), note: 'trong tất cả danh sách gộp lại' },
-  ];
-  if (byShared.length > 1) {
-    headline.push(
-      { label: 'Giống nhau nhất', value: `${byShared[0].shared}/${byShared[0].possible}`, note: pairText(byShared[0]) },
-      { label: 'Khác nhau nhất', value: `${byShared[byShared.length - 1].shared}/${byShared[byShared.length - 1].possible}`, note: pairText(byShared[byShared.length - 1]) },
-    );
-  } else if (byShared.length === 1) {
-    headline.push({ label: 'Bài trùng giữa hai model', value: `${byShared[0].shared}/${byShared[0].possible}`, note: pairText(byShared[0]) });
-  }
-
   const candidateCounts = new Set(loaded.map((l) => l.data.candidates_after_filter));
   const fallbacks = loaded.filter((l) => l.data.items.some((i) => i.score_source.startsWith('user_fallback')));
 
@@ -144,24 +129,6 @@ function Comparison({ loaded, lists, label, k }: {
           </p>
         </div>
       ))}
-      <div className="notice notice--muted">
-        <InfoIcon />
-        <p>
-          Chỉ so sánh <Term id="rank"><strong>thứ hạng</strong></Term> và độ khó. Điểm của mỗi model nằm trên thang khác nhau (Hybrid 0–1 sau chuẩn hóa,
-          ALS/BPR là điểm thô) nên không đặt cạnh nhau và không có cột điểm ở đây.
-        </p>
-      </div>
-
-      <dl className="stats cmp-stats">
-        {headline.map((s) => (
-          <div key={s.label} className="stat">
-            <dt className="stat__label">{s.label}</dt>
-            <dd className="stat__value">{s.value}</dd>
-            {s.note && <dd className="stat__note">{s.note}</dd>}
-          </div>
-        ))}
-      </dl>
-
       <section className="cmp-section" aria-labelledby="cmp-overlap">
         <h3 id="cmp-overlap">Bài trùng nhau</h3>
         <p className="cmp-lead">
@@ -179,6 +146,21 @@ function Comparison({ loaded, lists, label, k }: {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="cmp-section" aria-labelledby="cmp-band">
+        <h3 id="cmp-band">Tỷ lệ dễ / vừa sức / khó</h3>
+        <ul className="bandmix">
+          {difficulty.map((d) => <BandRow key={d.model} d={d} label={label(d.model)} />)}
+        </ul>
+        <p className="bandmix__legend">
+          {BANDS.filter((b) => b !== 'unknown' || difficulty.some((d) => d.band.unknown > 0)).map((b) => (
+            <span key={b}><span className={`swatch band--${b}`} aria-hidden="true" />{BAND_NAME[b]}</span>
+          ))}
+        </p>
+        <p className="chart__note">
+          <Term id="band">Vùng thử thách</Term> lấy từ backend, tính theo năng lực ước lượng của user ở từng tag. Độ khó và năng lực chỉ là proxy.
+        </p>
       </section>
 
       <section className="cmp-section" aria-labelledby="cmp-diff">
@@ -199,8 +181,6 @@ function Comparison({ loaded, lists, label, k }: {
                 <th scope="col">Model</th>
                 <th scope="col">Rating trung vị</th>
                 <th scope="col">Khoảng rating</th>
-                <th scope="col">Trong vùng thử thách</th>
-                <th scope="col">{BAND_LABEL.below} / {BAND_LABEL.above}</th>
               </tr>
             </thead>
             <tbody>
@@ -209,16 +189,11 @@ function Comparison({ loaded, lists, label, k }: {
                   <th scope="row"><ModelName id={d.model} label={label(d.model)} /></th>
                   <td>{d.median === null ? '—' : d.median}</td>
                   <td>{d.min === null ? '—' : d.min === d.max ? d.min : `${d.min}–${d.max}`}{d.unrated > 0 && ` (+${d.unrated} chưa có rating)`}</td>
-                  <td>{d.band.unknown === d.total ? 'chưa xác định' : `${d.band.within}/${d.total}`}</td>
-                  <td>{d.band.unknown === d.total ? '—' : `${d.band.below} / ${d.band.above}`}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="chart__note">
-          <Term id="band">Vùng thử thách</Term> lấy từ backend, tính theo năng lực ước lượng của user ở từng tag. Độ khó và năng lực chỉ là proxy.
-        </p>
       </section>
 
       <section className="cmp-section" aria-labelledby="cmp-rank">
@@ -239,7 +214,10 @@ function Comparison({ loaded, lists, label, k }: {
                   <th scope="row">
                     <span className="problem__id">{row.problem.problem_id}</span> {row.problem.name}
                     <span className="cmp-table__sub">
-                      {row.problem.rating === null ? 'Chưa có rating' : `Rating ${row.problem.rating}`}
+                      <span className={`rating rating--${row.problem.band_position ?? 'none'}`}>
+                        {row.problem.rating === null ? 'Chưa có rating' : row.problem.rating}
+                        {row.problem.band_position && ` · ${BAND_LABEL[row.problem.band_position]}`}
+                      </span>
                       {' '}
                       <a className="icon-link" href={row.problem.url} target="_blank" rel="noopener noreferrer"
                         aria-label={`Mở bài ${row.problem.problem_id} trên Codeforces (cần Internet)`}><ExternalLinkIcon /></a>
@@ -266,6 +244,29 @@ function Comparison({ loaded, lists, label, k }: {
   );
 }
 
+const BANDS = ['below', 'within', 'above', 'unknown'] as const;
+const BAND_NAME: Record<(typeof BANDS)[number], string> = { ...BAND_LABEL, unknown: 'Chưa xác định' };
+
+/** Share of one list per difficulty band; counts are written out so color is not the only cue. */
+function BandRow({ d, label }: { d: DifficultySummary; label: string }) {
+  const share = (count: number) => (d.total ? (count / d.total) * 100 : 0);
+  const shown = BANDS.filter((b) => d.band[b] > 0);
+  const text = shown.map((b) => `${BAND_NAME[b]} ${d.band[b]}/${d.total}`).join(', ') || 'không có bài';
+  return (
+    <li className="bandmix__row">
+      <ModelName id={d.model} label={label} />
+      <span className="bandmix__bar" role="img" aria-label={`${label}: ${text}`}>
+        {shown.map((b) => (
+          <span key={b} className={`bandmix__seg band--${b}`} style={{ width: `${share(d.band[b])}%` }} title={`${BAND_NAME[b]}: ${d.band[b]}/${d.total}`}>
+            {share(d.band[b]) >= 15 && `${Math.round(share(d.band[b]))}%`}
+          </span>
+        ))}
+      </span>
+      <span className="bandmix__text">{text}</span>
+    </li>
+  );
+}
+
 function ModelName({ id, label }: { id: ModelId; label: string }) {
   return (
     <span className="cmp-name">
@@ -287,7 +288,7 @@ function DistRow({ d, axis, maxBucket, label }: { d: DifficultySummary; axis: Di
         <span key={i} className="cmp-dist__cell" role={i === 0 ? 'img' : undefined} aria-label={i === 0 ? `${label}: ${description || 'không có bài có rating'}` : undefined}
           aria-hidden={i === 0 ? undefined : true}>
           <span className="cmp-dist__count">{count || ''}</span>
-          <span className="cmp-dist__bar" style={{ height: `${(count / maxBucket) * 100}%`, background: MODEL_COLOR[d.model] }} />
+          <span className="cmp-dist__bar" style={{ height: `calc((100% - var(--count-h)) * ${count / maxBucket})`, background: MODEL_COLOR[d.model] }} />
         </span>
       ))}
     </>

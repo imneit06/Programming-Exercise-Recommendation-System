@@ -6,6 +6,7 @@ import { ModelComparison } from './ModelComparison';
 import { ProblemItem } from './ProblemItem';
 import { ProfileCharts, ProfileStats } from './ProfilePanel';
 import { ResultTabs } from './ResultTabs';
+import { COMPONENT_LABEL } from './ScoreBreakdown';
 import { Term } from './Term';
 
 interface Props {
@@ -18,13 +19,19 @@ interface Props {
   onRetry: () => void;
   onGeneric: () => void;
   onPickSample: () => void;
+  onRemoveTag: (tag: string) => void;
+  onClearRating: () => void;
+  onClearFilters: () => void;
 }
 
-export function ResultsPanel({ state, modelLabel, models, contextLabel, subjectLabel, onRetry, onGeneric, onPickSample }: Props) {
+type BodyProps = Props & { data: RecommendationResponse; request: RecommendationRequest };
+
+export function ResultsPanel(props: Props) {
+  const { state, onRetry } = props;
   if (state.status === 'idle') {
     return (
       <section className="results" aria-labelledby="results-title">
-        <h2 id="results-title" className="results__title">Kết quả</h2>
+        <h2 id="results-title" className="visually-hidden">Kết quả</h2>
         <div className="empty">
           <InfoIcon />
           <h3 className="empty__title">Chưa có user nào được chọn</h3>
@@ -37,7 +44,7 @@ export function ResultsPanel({ state, modelLabel, models, contextLabel, subjectL
   const data = state.status === 'success' ? state.data : state.status === 'loading' ? state.previous : null;
   return (
     <section className="results" aria-labelledby="results-title" aria-busy={busy}>
-      <h2 id="results-title" className="results__title">Kết quả</h2>
+      <h2 id="results-title" className="visually-hidden">Kết quả</h2>
       <p className="visually-hidden" aria-live="polite">{busy ? 'Đang tải gợi ý.' : ''}</p>
       {state.status === 'error' && (
         <div className="notice notice--error" role="alert">
@@ -52,8 +59,7 @@ export function ResultsPanel({ state, modelLabel, models, contextLabel, subjectL
       {data && (
         <div className={busy ? 'results__content is-stale' : 'results__content'}>
           {busy && <p className="stale-note">Đang cập nhật theo lựa chọn mới…</p>}
-          <ResultBody data={data} request={state.request} modelLabel={modelLabel} models={models} contextLabel={contextLabel}
-            subjectLabel={subjectLabel} onGeneric={onGeneric} onPickSample={onPickSample} />
+          <ResultBody {...props} data={data} request={state.request} />
         </div>
       )}
     </section>
@@ -67,10 +73,8 @@ function errorTitle(kind: string): string {
   return 'Lỗi API.';
 }
 
-function ResultBody({ data, request, modelLabel, models, contextLabel, subjectLabel, onGeneric, onPickSample }: {
-  data: RecommendationResponse; request: RecommendationRequest; modelLabel: (id: string) => string; models: ModelInfo[];
-  contextLabel: string; subjectLabel: string; onGeneric: () => void; onPickSample: () => void;
-}) {
+function ResultBody(props: BodyProps) {
+  const { data, request, modelLabel, models, contextLabel, subjectLabel, onGeneric, onPickSample } = props;
   if (data.result_mode === 'unavailable_offline') {
     return (
       <div className="notice notice--muted">
@@ -88,32 +92,35 @@ function ResultBody({ data, request, modelLabel, models, contextLabel, subjectLa
   const personal = data.result_mode !== 'generic_fallback';
   const recommendations = (
     <>
-      {personal && <Proficiency data={data} />}
+      <FilterBar {...props} />
       {data.items.length === 0 ? (
         <div className="empty">
           <InfoIcon />
           <h3 className="empty__title">Không còn bài nào thỏa bộ lọc</h3>
-          <p>Còn {data.candidates_after_filter} ứng viên sau lọc. Thử bỏ bớt tags hoặc nới khoảng rating ở mục Bộ lọc nâng cao.</p>
+          <p>Thử bỏ bớt tags hoặc nới khoảng rating ở mục Bộ lọc nâng cao.</p>
         </div>
       ) : (
-        <>
-          {data.items.length < 10 && data.candidates_after_filter === data.items.length && (
-            <p className="hint">Chỉ có {data.items.length} bài thỏa bộ lọc.</p>
-          )}
-          <ol className="problem-list">
-            {data.items.map((item, index) => <ProblemItem key={item.problem_id} rank={index + 1} problem={item} fallback={data.result_mode !== 'personalized'} />)}
-          </ol>
-        </>
+        <ol className="problem-list">
+          {data.items.map((item, index) => (
+            <ProblemItem key={item.problem_id} rank={index + 1} problem={item} modelName={modelLabel(data.model)}
+              fallback={data.result_mode !== 'personalized'} />
+          ))}
+        </ol>
       )}
     </>
   );
   return (
     <>
-      <ModeBanner data={data} modelLabel={modelLabel} subjectLabel={subjectLabel} />
-      {personal && data.profile && <ProfileStats profile={data.profile} subjectLabel={subjectLabel} contextId={data.context} />}
+      <SummaryBar data={data} modelLabel={modelLabel} subjectLabel={subjectLabel} />
       {personal && data.profile
         ? (
-          <ResultTabs key={subjectLabel} recommendations={recommendations} profile={<ProfileCharts profile={data.profile} />}
+          <ResultTabs key={subjectLabel} recommendations={recommendations}
+            profile={(
+              <>
+                <ProfileStats profile={data.profile} contextId={data.context} />
+                <ProfileCharts profile={data.profile} />
+              </>
+            )}
             compare={(active) => {
               const { model: _model, ...base } = request;
               return <ModelComparison base={base} models={models} active={active} subjectLabel={subjectLabel} contextLabel={contextLabel} />;
@@ -124,17 +131,90 @@ function ResultBody({ data, request, modelLabel, models, contextLabel, subjectLa
   );
 }
 
-function Proficiency({ data }: { data: RecommendationResponse }) {
+/** Which user and model the list belongs to, whether it is personalized, and the estimate behind the challenge band. */
+function SummaryBar({ data, modelLabel, subjectLabel }: { data: RecommendationResponse; modelLabel: (id: string) => string; subjectLabel: string }) {
+  const mode = data.result_mode;
+  const model = modelLabel(data.model);
+  const generic = mode === 'generic_fallback';
+  // ALS/BPR hand a cold user to Content; Hybrid keeps whichever of its other parts have data and only drops CF.
+  const usesContent = data.model !== 'hybrid';
+  const scored = (['topics', 'difficulty'] as const).filter((id) => data.items.some(
+    (item) => item.breakdown?.components.some((c) => c.id === id && c.value !== null)));
   const value = data.proficiency_estimate;
   const band = data.challenge_band;
-  if (value === null || band === null) {
-    return <p className="proficiency proficiency--missing">Chưa đủ dữ liệu để ước lượng năng lực, nên không đánh dấu vùng thử thách.</p>;
-  }
+  // These two are already said by the sentence and the estimate slot above.
+  const flags = data.fallback_flags.filter((flag) => flag !== 'no_proficiency' && !(mode === 'fallback' && flag === 'missing_user_factor'));
   return (
-    <p className="proficiency">
-      <Term id="proficiency">Năng lực ước lượng (proxy)</Term>: <strong>{value}</strong> · <Term id="band">Vùng thử thách</Term>: chênh rating{' '}
-      <strong>{formatSigned(band.low)}</strong> đến <strong>{formatSigned(band.high)}</strong> so với kỹ năng ở các tag của từng bài.
-    </p>
+    <div className={`summary-bar summary-bar--${mode}`}>
+      <div className="summary-bar__line">
+        <span className={`badge badge--${mode}`}>
+          {mode === 'personalized' && 'Cá nhân hóa'}
+          {mode === 'fallback' && <>Dự phòng <Term id="coldstart">cold-start</Term></>}
+          {generic && 'Danh sách chung'}
+        </span>
+        {!(generic && subjectLabel === 'danh sách chung') && <strong>{subjectLabel}</strong>}
+        {!generic && (value === null || band === null
+          ? <span className="muted">Chưa đủ dữ liệu để ước lượng năng lực</span>
+          : (
+            <>
+              <span><Term id="proficiency">Năng lực (proxy)</Term> <strong>{value}</strong></span>
+              <span>
+                <Term id="band">Vùng thử thách</Term> <strong>{formatSigned(band.low)} đến {formatSigned(band.high)}</strong>
+                <span className="muted"> so với năng lực ở tag của từng bài</span>
+              </span>
+            </>
+          ))}
+      </div>
+      {mode === 'fallback' && (
+        <p className="summary-bar__note">
+          {usesContent
+            ? `${model} không có dữ liệu cho user này, nên danh sách do Content tạo${scored.length ? ` (chỉ dùng ${scored.map((id) => COMPONENT_LABEL[id].toLowerCase()).join(' và ')})` : ''}, không phải đầu ra của ${model}.`
+            : `User chưa có trong phần lọc cộng tác, nên ${model} ${
+              scored.length ? `chỉ xếp hạng bằng ${scored.map((id) => COMPONENT_LABEL[id].toLowerCase()).join(' và ')}`
+                : data.items.length ? 'không có phần nào để chấm điểm các bài này' : 'chạy không có phần này'}.`}
+        </p>
+      )}
+      {generic && <p className="summary-bar__note">Xếp theo độ phổ biến và bộ lọc. Không cá nhân hóa, chưa loại bài đã Accepted.</p>}
+      {flags.length > 0 && (
+        <ul className="summary-bar__flags">{flags.map((flag) => <li key={flag}>{flagLabel(flag)}</li>)}</ul>
+      )}
+    </div>
+  );
+}
+
+/** Says how many candidates are behind the list and lets the active filters be removed where their effect shows. */
+function FilterBar({ data, request, modelLabel, onRemoveTag, onClearRating, onClearFilters }: BodyProps) {
+  const tags = request.tags ?? [];
+  const rating = request.rating_min !== undefined || request.rating_max !== undefined;
+  // Legend of the score bars: only the components that some listed item actually draws.
+  const drawn = new Set(data.items.flatMap((item) => (item.breakdown && item.breakdown.model !== 'cf'
+    ? item.breakdown.components.filter((c) => (c.contribution ?? 0) > 0).map((c) => c.id) : [])));
+  return (
+    <div className="filterbar">
+      <span>
+        <strong>{data.items.length}</strong> bài gợi ý từ {data.candidates_after_filter.toLocaleString('vi-VN')} ứng viên
+        {data.result_mode === 'personalized' && <> · Model <strong>{modelLabel(data.model)}</strong></>}
+      </span>
+      {tags.map((tag) => (
+        <button key={tag} type="button" className="chip chip--remove" onClick={() => onRemoveTag(tag)} aria-label={`Bỏ lọc tag ${tag}`}>
+          {tag} <span aria-hidden="true">×</span>
+        </button>
+      ))}
+      {rating && (
+        <button type="button" className="chip chip--remove" onClick={onClearRating} aria-label="Bỏ lọc rating">
+          Rating {request.rating_min ?? '…'}–{request.rating_max ?? '…'} <span aria-hidden="true">×</span>
+        </button>
+      )}
+      {(tags.length > 0 || rating) && <button type="button" className="link-button" onClick={onClearFilters}>Xóa bộ lọc</button>}
+      {drawn.size > 0 && (
+        <span className="filterbar__legend">
+          Thanh điểm:
+          {(['cf', 'topics', 'difficulty'] as const).filter((id) => drawn.has(id)).map((id) => (
+            <span key={id} className="filterbar__key"><span className={`swatch swatch--${id}`} aria-hidden="true" />{COMPONENT_LABEL[id]}</span>
+          ))}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -142,46 +222,9 @@ function Skeleton() {
   return (
     <div aria-hidden="true">
       <div className="skeleton skeleton--banner" />
-      <div className="skeleton-stats">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton skeleton--stat" />)}</div>
       <ol className="problem-list">
-        {Array.from({ length: 5 }, (_, i) => <li key={i} className="problem problem--skeleton skeleton" />)}
+        {Array.from({ length: 6 }, (_, i) => <li key={i} className="problem problem--skeleton skeleton" />)}
       </ol>
-    </div>
-  );
-}
-
-/** Says at a glance whether this list is personalized, a cold-start fallback, or the generic list. */
-function ModeBanner({ data, modelLabel, subjectLabel }: { data: RecommendationResponse; modelLabel: (id: string) => string; subjectLabel: string }) {
-  const mode = data.result_mode;
-  const model = modelLabel(data.model);
-  const content = {
-    personalized: {
-      title: 'Cá nhân hóa',
-      text: `Xếp hạng bằng model ${model} từ lịch sử của user tại mốc dữ liệu.`,
-    },
-    fallback: {
-      title: <>Dự phòng <Term id="coldstart">cold-start</Term></>,
-      text: `Không dùng được ${model} cho user này, nên danh sách lấy từ phương án dự phòng, không phải đầu ra của ${model}.`,
-    },
-    generic_fallback: {
-      title: 'Danh sách chung',
-      text: 'Xếp theo độ phổ biến và bộ lọc đã chọn. Không cá nhân hóa và chưa lọc bài đã Accepted của handle này.',
-    },
-    unavailable_offline: { title: '', text: '' },
-  }[mode];
-  return (
-    <div className={`mode mode--${mode}`}>
-      <div className="mode__head">
-        <span className="mode__title">{content.title}</span>
-        <span className="mode__text">{content.text}</span>
-      </div>
-      <p className="mode__meta">
-        <span>Kết quả cho: <strong>{subjectLabel}</strong></span>
-        <span>Model: <strong>{mode === 'generic_fallback' ? 'Popularity' : model}</strong></span>
-      </p>
-      {data.fallback_flags.length > 0 && (
-        <ul className="mode__flags">{data.fallback_flags.map((flag) => <li key={flag}>{flagLabel(flag)}</li>)}</ul>
-      )}
     </div>
   );
 }

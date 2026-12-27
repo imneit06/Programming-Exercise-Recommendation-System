@@ -1,59 +1,60 @@
 import { useState } from 'react';
-import { BAND_LABEL, formatSigned, REASON_LABEL } from '../labels';
+import { BAND_LABEL, formatSigned } from '../labels';
 import type { RecommendedProblem } from '../types';
 import { ExternalLinkIcon } from './Icons';
-import { ScoreBreakdown } from './ScoreBreakdown';
+import { ScoreBar, ScoreBreakdown, score3 } from './ScoreBreakdown';
 
 interface Props {
   rank: number;
   problem: RecommendedProblem;
+  /** Display name of the requested model, for the score explanation. */
+  modelName: string;
   /** True when the list is a cold-start fallback or the generic list rather than the model's personalized output. */
   fallback?: boolean;
 }
 
-export function ProblemItem({ rank, problem, fallback = false }: Props) {
+export function ProblemItem({ rank, problem, modelName, fallback = false }: Props) {
   const band = problem.band_position;
   const [open, setOpen] = useState(false);
   const panelId = `breakdown-${rank}`;
+  const breakdown = problem.breakdown;
+  // ALS/BPR return one raw CF score: there is no 0-1 bar and no component mix to show for them.
+  const mix = breakdown && breakdown.model !== 'cf' ? breakdown.components.filter((c) => (c.contribution ?? 0) > 0) : [];
   return (
     <li className={fallback ? 'problem problem--fallback' : 'problem'}>
       <span className="problem__rank" aria-hidden="true">{rank}</span>
       <div className="problem__body">
-        <div className="problem__head">
-          <h3 className="problem__title">
-            <span className="problem__id">{problem.problem_id}</span> {problem.name}
-          </h3>
-          <a className="icon-link" href={problem.url} target="_blank" rel="noopener noreferrer"
-            aria-label={`Mở bài ${problem.problem_id} trên Codeforces (cần Internet)`}>
-            <ExternalLinkIcon />
+        <h3 className="problem__title">
+          <a href={problem.url} target="_blank" rel="noopener noreferrer"
+            aria-label={`Mở bài ${problem.problem_id} ${problem.name} trên Codeforces (cần Internet)`}>
+            <span className="problem__id">{problem.problem_id}</span> {problem.name} <ExternalLinkIcon />
           </a>
-        </div>
+        </h3>
         <div className="problem__meta">
-          <span className={`rating rating--${band ?? 'none'}`}>
-            {problem.rating === null ? 'Chưa có rating' : `Rating ${problem.rating}`}
-            {band && (
-              <span className="rating__band">
-                {' · '}{BAND_LABEL[band]}{problem.gap !== null && `, ${formatSigned(Math.round(problem.gap))}`}
-              </span>
-            )}
-          </span>
           {problem.tags.map((tag) => <span key={tag} className="chip">{tag}</span>)}
         </div>
-        {problem.reasons.length > 0 && (
-          <p className="problem__reasons">
-            <span className="visually-hidden">Lý do gợi ý: </span>
-            {problem.reasons.map((r) => REASON_LABEL[r]).join(' · ')}
-          </p>
-        )}
-        {problem.breakdown && (
-          <>
-            <button type="button" className="breakdown-toggle" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)}>
-              <span aria-hidden="true">{open ? '▾' : '▸'}</span> {open ? 'Ẩn điểm thành phần' : 'Xem điểm thành phần'}
-            </button>
-            {open && <ScoreBreakdown breakdown={problem.breakdown} id={panelId} />}
-          </>
-        )}
       </div>
+      <div className={`challenge challenge--${band ?? 'none'}`}>
+        <strong className="challenge__rating"><span className="visually-hidden">Rating </span>{problem.rating ?? '—'}</strong>
+        <span className="challenge__band">
+          {problem.rating === null ? 'Chưa có rating' : !band ? 'Chưa rõ mức'
+            : <>{BAND_LABEL[band]}{problem.gap !== null && <span className="challenge__gap"> {formatSigned(Math.round(problem.gap))}</span>}</>}
+        </span>
+      </div>
+      {breakdown && (
+        <div className="problem__score">
+          {mix.length > 0 && breakdown.score !== null && (
+            <>
+              <span className="problem__points">Điểm <strong>{score3.format(breakdown.score)}</strong></span>
+              <ScoreBar components={mix} />
+            </>
+          )}
+          <button type="button" className="link-button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)}>
+            {open ? 'Ẩn giải thích ▴' : 'Vì sao có điểm này ▾'}
+          </button>
+        </div>
+      )}
+      {breakdown && open && <ScoreBreakdown breakdown={breakdown} modelName={modelName} id={panelId} />}
     </li>
   );
 }

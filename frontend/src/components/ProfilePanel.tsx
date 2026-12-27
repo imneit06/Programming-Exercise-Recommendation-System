@@ -31,13 +31,14 @@ function position(value: number, [low, high]: [number, number]): number {
   return Math.min(100, Math.max(0, ((value - low) / (high - low)) * 100));
 }
 
-export function ProfileStats({ profile, subjectLabel, contextId }: { profile: UserProfile; subjectLabel: string; contextId: string }) {
+export function ProfileStats({ profile, contextId }: { profile: UserProfile; contextId: string }) {
   const { counts, estimator } = profile;
   const quantile = decimals.format(estimator.quantile * 100);
+  // counts.attempted includes the Accepted problems.
   return (
     <section className="profile-stats" aria-label="Thống kê hồ sơ người dùng">
       <p className="profile__scope">
-        {subjectLabel} · chỉ gồm lịch sử trước mốc dữ liệu
+        Chỉ gồm lịch sử trước mốc dữ liệu
         {contextId === 'random_ac' && ', đã ẩn các cặp AC bị giữ lại để đánh giá'}
       </p>
       <dl className="stats">
@@ -46,7 +47,7 @@ export function ProfileStats({ profile, subjectLabel, contextId }: { profile: Us
         <Stat label="Bài đã AC" value={numbers.format(counts.accepted)}
           note={counts.accepted_unrated > 0 ? `${numbers.format(counts.accepted_unrated)} bài chưa có rating` : 'Mọi bài đều có rating'} />
         <Stat label="Bài đã thử" value={numbers.format(counts.attempted)} note="Gồm cả bài đã AC" />
-        <Stat label="Đã thử, chưa AC" value={numbers.format(counts.attempted_not_accepted)} note="Có nộp bài nhưng chưa Accepted" />
+        <Stat label="Đã thử, chưa AC" value={numbers.format(counts.attempted_not_accepted)} note={counts.attempted > 0 ? `${percent.format(counts.attempted_not_accepted / counts.attempted)} số bài đã thử` : 'Chưa nộp bài nào'} />
       </dl>
     </section>
   );
@@ -54,22 +55,30 @@ export function ProfileStats({ profile, subjectLabel, contextId }: { profile: Us
 
 export function ProfileCharts({ profile }: { profile: UserProfile }) {
   const { estimator } = profile;
+  const need = decimals.format(estimator.tag_min_evidence);
   return (
     <div className="profile">
       <div className="profile__grid">
-        <SkillChart profile={profile} />
-        <TopicChart profile={profile} />
+        <section className="card"><SkillChart profile={profile} /></section>
+        <div className="profile__side">
+          <section className="card"><TopicChart profile={profile} /></section>
+          <section className="card"><RatingHistogram profile={profile} /></section>
+        </div>
       </div>
-      <RatingHistogram profile={profile} />
 
-      <p className="profile__method">
-        <InfoIcon />
-        <span>
-          <strong>Năng lực</strong> (thanh xanh navy) đo mức rating thường giải được ở từng tag, tính từ bài đã AC có rating trong {WINDOW_LABEL[estimator.window] ?? estimator.window}.{' '}
-          <strong>Mức độ quan tâm</strong> (thanh xanh lục) chỉ là tỷ lệ tag trong các bài đã thử, không cho biết người dùng giỏi hay yếu tag đó.
+      <details className="details card">
+        <summary><InfoIcon /> Cách tính các số trong hồ sơ</summary>
+        <p>
+          <strong>Năng lực theo chủ đề</strong> là mức rating thường giải được ở từng tag, tính từ bài đã AC có rating trong {WINDOW_LABEL[estimator.window] ?? estimator.window}.{' '}
+          <strong>Mức độ quan tâm</strong> chỉ là tỷ lệ tag trong các bài đã thử, không cho biết giỏi hay yếu.
           Cả hai là giá trị ước lượng (proxy) tại mốc dữ liệu, không phải trạng thái hiện tại của tài khoản.
-        </span>
-      </p>
+        </p>
+        <p>
+          <strong>Trọng số bằng chứng:</strong> mỗi bài AC có rating đóng góp 1, chia đều cho các tag của bài (bài có 2 tag cho mỗi tag 0,5).
+          Tag đủ bằng chứng khi trọng số ≥ {need}. Với tag thiếu bằng chứng, giá trị chỉ là số đã kéo về năng lực toàn cục,
+          và xếp hạng dùng năng lực toàn cục thay cho nó.
+        </p>
+      </details>
     </div>
   );
 }
@@ -86,21 +95,34 @@ function Stat({ label, value, note, muted = false }: { label: string; value: str
 
 function SkillChart({ profile }: { profile: UserProfile }) {
   const [expanded, setExpanded] = useState(false);
+  const [byRating, setByRating] = useState(false);
   const { estimator } = profile;
   const domain = ratingDomain(profile);
   const marker = profile.global_proficiency === null ? null : position(profile.global_proficiency, domain);
   const total = profile.skill_tags.sufficient + profile.skill_tags.insufficient;
-  const rows = expanded ? profile.skills : profile.skills.slice(0, SKILLS_COLLAPSED);
+  // Backend order is by evidence. Sorting by rating keeps the thin tags last: their value is only a shrunk estimate.
+  const ordered = byRating
+    ? [...profile.skills].sort((a, b) => Number(b.sufficient) - Number(a.sufficient) || b.value - a.value)
+    : profile.skills;
+  const rows = expanded ? ordered : ordered.slice(0, SKILLS_COLLAPSED);
   const more = profile.skills.length - SKILLS_COLLAPSED;
-  const need = decimals.format(estimator.tag_min_evidence);
   return (
     <div className="chart" aria-labelledby="skill-title">
       <h4 id="skill-title" className="chart__title">Năng lực theo chủ đề</h4>
       <p className="chart__sub">Rating ước lượng theo tag (thang {domain[0]}–{domain[1]})</p>
+      {profile.skills.length > 1 && (
+        <div className="segmented" role="group" aria-label="Sắp xếp tag">
+          <button type="button" aria-pressed={!byRating} onClick={() => setByRating(false)}>Theo bằng chứng</button>
+          <button type="button" aria-pressed={byRating} onClick={() => setByRating(true)}>Theo rating</button>
+        </div>
+      )}
       {profile.skills.length === 0 ? (
         <p className="chart__empty">Chưa có tag nào đủ dữ liệu: cần ≥ {estimator.min_evidence} bài AC khác nhau có rating để ước lượng năng lực.</p>
       ) : (
         <>
+          <div className="bar-row bar-row--skill bar-head" aria-hidden="true">
+            <span>Tag</span><span /><span>Rating</span><span>Trọng số</span>
+          </div>
           <ul className="bars">
             {rows.map((skill) => <SkillRow key={skill.tag} skill={skill} domain={domain} marker={marker} need={estimator.tag_min_evidence} />)}
           </ul>
@@ -110,18 +132,13 @@ function SkillChart({ profile }: { profile: UserProfile }) {
             </button>
           )}
           <p className="chart__legend">
-            <span className="swatch swatch--skill" aria-hidden="true" /> Đủ bằng chứng
-            <span className="swatch swatch--thin" aria-hidden="true" /> Thiếu bằng chứng
-            {marker !== null && <><span className="swatch swatch--marker" aria-hidden="true" /> Năng lực toàn cục</>}
+            <span className="chart__key"><span className="swatch swatch--skill" aria-hidden="true" /> Đủ bằng chứng</span>
+            <span className="chart__key"><span className="swatch swatch--thin" aria-hidden="true" /> Thiếu bằng chứng</span>
+            {marker !== null && <span className="chart__key"><span className="swatch swatch--marker" aria-hidden="true" /> Năng lực toàn cục</span>}
           </p>
           <p className="chart__note">
-            <strong>Trọng số bằng chứng:</strong> mỗi bài AC có rating đóng góp 1, chia đều cho các tag của bài (bài có 2 tag cho mỗi tag 0,5).
-            Tag đủ bằng chứng khi trọng số ≥ {need}.
-          </p>
-          <p className="chart__note">
-            Tổng {total} tag: {profile.skill_tags.sufficient} đủ bằng chứng, {profile.skill_tags.insufficient} thiếu bằng chứng.
-            Với tag thiếu bằng chứng, giá trị chỉ là số đã kéo về năng lực toàn cục và xếp hạng dùng năng lực toàn cục thay cho nó.
-            {total > profile.skills.length && ` Danh sách có ${profile.skills.length} tag nhiều bằng chứng nhất.`}
+            {profile.skill_tags.sufficient}/{total} tag đủ bằng chứng.
+            {total > profile.skills.length && ` Hiển thị ${profile.skills.length} tag nhiều bằng chứng nhất.`}
           </p>
         </>
       )}
@@ -133,7 +150,7 @@ function SkillRow({ skill, domain, marker, need }: { skill: ProfileSkill; domain
   const width = position(skill.value, domain);
   const weight = formatEvidence(skill.evidence, need, skill.sufficient);
   return (
-    <li className="bar-row">
+    <li className="bar-row bar-row--skill">
       <span className="bar-row__label">{skill.tag}</span>
       <span className="bar-row__track" aria-hidden="true">
         <span className={skill.sufficient ? 'bar bar--skill' : 'bar bar--thin'} style={{ width: `${width}%` }} />
@@ -141,10 +158,10 @@ function SkillRow({ skill, domain, marker, need }: { skill: ProfileSkill; domain
       </span>
       <span className="bar-row__value">
         {skill.sufficient ? skill.value : <span className="muted">≈{skill.value}</span>}
-        {skill.sufficient
-          ? <span className="bar-row__hint">Trọng số {weight}</span>
-          : <span className="bar-row__flag">Thiếu: {weight} / {decimals.format(need)}</span>}
       </span>
+      {skill.sufficient
+        ? <span className="bar-row__hint"><span className="visually-hidden">Trọng số </span>{weight}</span>
+        : <span className="bar-row__flag"><span className="visually-hidden">Thiếu bằng chứng, trọng số </span>{weight} / {decimals.format(need)}</span>}
     </li>
   );
 }
@@ -199,7 +216,7 @@ function RatingHistogram({ profile }: { profile: UserProfile }) {
             {buckets.map((bucket, index) => (
               <li key={bucket.rating} className="hist__col" title={`${bucket.rating}–${bucket.rating + size - 1}: ${bucket.count} bài`}>
                 <span className="hist__count">{bucket.count > 0 ? bucket.count : ''}</span>
-                <span className="hist__bar" style={{ height: `${(bucket.count / peak) * 100}%` }} />
+                <span className="hist__bar" style={{ height: `calc((100% - var(--count-h)) * ${bucket.count / peak})` }} />
                 <span className="hist__tick">{index % every === 0 ? bucket.rating : ''}</span>
                 <span className="visually-hidden">{`${bucket.rating} đến ${bucket.rating + size - 1}: ${bucket.count} bài`}</span>
               </li>
