@@ -1,0 +1,24 @@
+# Mô hình xếp hạng lại học trọng số (thăm dò, chỉ Validation). Chốt trước khi chạy:
+# full phải hơn decay_180 và decay_180_difficulty về NDCG@10 (CI > 0) và Recall@10 không thấp hơn.
+schema_version: '0.1'
+run_id: p09-cf5000-stacked-ranker-v1
+output_root: output/cf5000/temporal/validation/analyses
+published:
+  path: output/cf5000/temporal/validation/runs/cf5000-historical-v2-six-methods-top50-v1/manifest.json
+  sha256: e87ac1b7e79854bdab6a61bc44381cd949fe61df3cda18c890f30294b647ad2a
+baseline:
+  path: output/cf5000/temporal/validation/analyses/p09-cf5000-time-bpr-difficulty-v1/manifest.json
+  sha256: 5361141142b93487fe745fa5f02ffcd4e46229bc86e34e703826783ab44165c7
+earlier_cohort: 
+  path: data/frozen/cf1000-historical-v1/cohort.json
+  sha256: 811752b36495a3c84fe64f3b54cdfbc035613726808087098e46fac66cd631d4
+pseudo_cutoff: '2024-09-01T00:00:00Z'
+half_life: 180
+profile_size: 20
+neighbors: 100
+negatives: 200
+l2: 0.001
+lambdas: [0, 0.25, 0.5, 1, 2]
+max_ndcg_loss: 0.02
+bootstrap_samples: 2000
+seed: 0
