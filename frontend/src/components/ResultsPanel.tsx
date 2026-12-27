@@ -1,50 +1,56 @@
+import type { ReactNode } from 'react';
 import { flagLabel, formatSigned } from '../labels';
+import { PAGES, pageHref, type PageId } from '../nav';
 import type { ModelInfo, RecommendationRequest, RecommendationResponse } from '../types';
 import type { RecommendationState } from '../useRecommendations';
+import { FilterBar, FilterChips, type FilterControls } from './Filters';
 import { AlertIcon, InfoIcon } from './Icons';
 import { ModelComparison } from './ModelComparison';
 import { ProblemItem } from './ProblemItem';
-import { ProfileCharts, ProfileStats } from './ProfilePanel';
-import { ResultTabs } from './ResultTabs';
+import { ProfileScope, ProfileStats, RatingHistogram, SkillAnalysis } from './ProfilePanel';
 import { COMPONENT_LABEL } from './ScoreBreakdown';
 import { Term } from './Term';
 
 interface Props {
   state: RecommendationState;
+  page: PageId;
+  filters: FilterControls;
   modelLabel: (id: string) => string;
-  /** Models of the current context, for the comparison tab. */
+  /** Models of the current context, for the comparison page. */
   models: ModelInfo[];
   contextLabel: string;
   subjectLabel: string;
   onRetry: () => void;
   onGeneric: () => void;
   onPickSample: () => void;
-  onRemoveTag: (tag: string) => void;
-  onClearRating: () => void;
-  onClearFilters: () => void;
 }
 
-type BodyProps = Props & { data: RecommendationResponse; request: RecommendationRequest };
-
 export function ResultsPanel(props: Props) {
-  const { state, onRetry } = props;
-  if (state.status === 'idle') {
-    return (
-      <section className="results" aria-labelledby="results-title">
-        <h2 id="results-title" className="visually-hidden">Kết quả</h2>
-        <div className="empty">
-          <InfoIcon />
-          <h3 className="empty__title">Chưa có user nào được chọn</h3>
-          <p>Chọn user mẫu hoặc nhập handle để xem gợi ý.</p>
-        </div>
-      </section>
-    );
-  }
+  const { state, page, filters, models, modelLabel, contextLabel, subjectLabel, onRetry, onGeneric, onPickSample } = props;
   const busy = state.status === 'loading';
-  const data = state.status === 'success' ? state.data : state.status === 'loading' ? state.previous : null;
+  const response = state.status === 'success' ? state.data : state.status === 'loading' ? state.previous : null;
+  const request: RecommendationRequest | null = state.status === 'idle' ? null : state.request;
+  const unavailable = response?.result_mode === 'unavailable_offline';
+  const data = unavailable ? null : response;
+  const profile = data && data.result_mode !== 'generic_fallback' ? data.profile : null;
+  // What a page without a list of its own says instead.
+  const waiting: ReactNode = state.status === 'idle'
+    ? (
+      <Empty title="Chưa có user nào được chọn" action={<PickButton onClick={onPickSample} />}>
+        Chọn user mẫu hoặc nhập handle ở thanh phía trên.
+      </Empty>
+    )
+    : busy && !response ? <Skeleton /> : null;
+  const noProfile = data && !profile && (
+    <Empty title="Danh sách chung không có hồ sơ" action={<PickButton onClick={onPickSample} />}>
+      Chọn một user để xem phần này. Danh sách chung vẫn có ở trang <a href={pageHref('khuyen-nghi')}>Khuyến nghị</a>.
+    </Empty>
+  );
+  const summary = data && <SummaryBar data={data} modelLabel={modelLabel} subjectLabel={subjectLabel} />;
+
   return (
-    <section className="results" aria-labelledby="results-title" aria-busy={busy}>
-      <h2 id="results-title" className="visually-hidden">Kết quả</h2>
+    <section className="results" aria-labelledby="page-title" aria-busy={busy}>
+      <h2 id="page-title" className="page-title">{PAGES.find((item) => item.id === page)?.label}</h2>
       <p className="visually-hidden" aria-live="polite">{busy ? 'Đang tải gợi ý.' : ''}</p>
       {state.status === 'error' && (
         <div className="notice notice--error" role="alert">
@@ -55,13 +61,76 @@ export function ResultsPanel(props: Props) {
           </div>
         </div>
       )}
-      {busy && !data && <Skeleton />}
-      {data && (
-        <div className={busy ? 'results__content is-stale' : 'results__content'}>
-          {busy && <p className="stale-note">Đang cập nhật theo lựa chọn mới…</p>}
-          <ResultBody {...props} data={data} request={state.request} />
+      {unavailable && (
+        <div className="notice notice--muted">
+          <InfoIcon />
+          <div>
+            <p>Chưa có dữ liệu offline cho handle này trong bundle demo. Điều này không có nghĩa là tài khoản không tồn tại.</p>
+            <div className="button-row">
+              <button type="button" className="button button--secondary" onClick={onPickSample}>Chọn user mẫu</button>
+              <button type="button" className="button button--secondary" onClick={onGeneric}>Xem danh sách chung</button>
+            </div>
+          </div>
         </div>
       )}
+      <div className={busy && response ? 'results__content is-stale' : 'results__content'}>
+        {busy && response && <p className="stale-note">Đang cập nhật theo lựa chọn mới…</p>}
+
+        {/* Every page stays mounted so filters, an expanded skill list and finished comparisons survive navigation. */}
+        <div hidden={page !== 'tong-quan'}>
+          {waiting}
+          {noProfile}
+          {data && profile && (
+            <>
+              {summary}
+              <ProfileStats profile={profile} contextId={data.context} />
+              <div className="overview">
+                <section className="card"><RatingHistogram profile={profile} /></section>
+                <TopPicks data={data} modelLabel={modelLabel} filters={filters} />
+              </div>
+            </>
+          )}
+        </div>
+
+        <div hidden={page !== 'khuyen-nghi'}>
+          {summary}
+          {!unavailable && (
+            <FilterBar filters={filters}
+              summary={data && (
+                <span>
+                  <strong>{data.items.length}</strong> bài gợi ý từ {data.candidates_after_filter.toLocaleString('vi-VN')} ứng viên
+                  {data.result_mode === 'personalized' && <> · Model <strong>{modelLabel(data.model)}</strong></>}
+                </span>
+              )}
+              legend={data && <ScoreLegend data={data} />} />
+          )}
+          {waiting}
+          {data && <RecommendationList data={data} modelLabel={modelLabel} />}
+        </div>
+
+        <div hidden={page !== 'ky-nang'}>
+          {waiting}
+          {noProfile}
+          {data && profile && (
+            <div key={subjectLabel}>
+              <p className="page-lead"><strong>{subjectLabel}</strong> · {contextLabel}</p>
+              <ProfileScope contextId={data.context} />
+              <SkillAnalysis profile={profile} />
+            </div>
+          )}
+        </div>
+
+        <div hidden={page !== 'so-sanh'}>
+          {waiting}
+          {noProfile}
+          {data && profile && request && (
+            <>
+              <div className="filterbar filterbar--active"><FilterChips filters={filters} /></div>
+              <Comparison request={request} models={models} active={page === 'so-sanh'} subjectLabel={subjectLabel} contextLabel={contextLabel} />
+            </>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
@@ -73,61 +142,60 @@ function errorTitle(kind: string): string {
   return 'Lỗi API.';
 }
 
-function ResultBody(props: BodyProps) {
-  const { data, request, modelLabel, models, contextLabel, subjectLabel, onGeneric, onPickSample } = props;
-  if (data.result_mode === 'unavailable_offline') {
-    return (
-      <div className="notice notice--muted">
-        <InfoIcon />
-        <div>
-          <p>Chưa có dữ liệu offline cho handle này trong bundle demo. Điều này không có nghĩa là tài khoản không tồn tại.</p>
-          <div className="button-row">
-            <button type="button" className="button button--secondary" onClick={onPickSample}>Chọn user mẫu</button>
-            <button type="button" className="button button--secondary" onClick={onGeneric}>Xem danh sách chung</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  const personal = data.result_mode !== 'generic_fallback';
-  const recommendations = (
-    <>
-      <FilterBar {...props} />
-      {data.items.length === 0 ? (
-        <div className="empty">
-          <InfoIcon />
-          <h3 className="empty__title">Không còn bài nào thỏa bộ lọc</h3>
-          <p>Thử bỏ bớt tags hoặc nới khoảng rating ở mục Bộ lọc nâng cao.</p>
-        </div>
-      ) : (
-        <ol className="problem-list">
-          {data.items.map((item, index) => (
-            <ProblemItem key={item.problem_id} rank={index + 1} problem={item} modelName={modelLabel(data.model)}
-              fallback={data.result_mode !== 'personalized'} />
-          ))}
-        </ol>
-      )}
-    </>
-  );
+function Empty({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <>
-      <SummaryBar data={data} modelLabel={modelLabel} subjectLabel={subjectLabel} />
-      {personal && data.profile
-        ? (
-          <ResultTabs key={subjectLabel} recommendations={recommendations}
-            profile={(
-              <>
-                <ProfileStats profile={data.profile} contextId={data.context} />
-                <ProfileCharts profile={data.profile} />
-              </>
-            )}
-            compare={(active) => {
-              const { model: _model, ...base } = request;
-              return <ModelComparison base={base} models={models} active={active} subjectLabel={subjectLabel} contextLabel={contextLabel} />;
-            }} />
-        )
-        : recommendations}
-    </>
+    <div className="empty">
+      <InfoIcon />
+      <h3 className="empty__title">{title}</h3>
+      <p>{children}</p>
+      {action}
+    </div>
+  );
+}
+
+function PickButton({ onClick }: { onClick: () => void }) {
+  return <button type="button" className="button button--primary" onClick={onClick}>Chọn user mẫu</button>;
+}
+
+/** The request minus its model: the comparison sends the same body once per selected model. */
+function Comparison({ request, ...rest }: { request: RecommendationRequest; models: ModelInfo[]; active: boolean; subjectLabel: string; contextLabel: string }) {
+  const { model: _model, ...base } = request;
+  return <ModelComparison base={base} {...rest} />;
+}
+
+function RecommendationList({ data, modelLabel }: { data: RecommendationResponse; modelLabel: (id: string) => string }) {
+  if (data.items.length === 0) {
+    return <Empty title="Không còn bài nào thỏa bộ lọc">Thử bỏ bớt tags hoặc nới khoảng rating ở nút Bộ lọc.</Empty>;
+  }
+  return (
+    <ol className="problem-list">
+      {data.items.map((item, index) => (
+        <ProblemItem key={item.problem_id} rank={index + 1} problem={item} modelName={modelLabel(data.model)}
+          fallback={data.result_mode !== 'personalized'} />
+      ))}
+    </ol>
+  );
+}
+
+/** The first three items of the current list, on the overview page. */
+function TopPicks({ data, modelLabel, filters }: { data: RecommendationResponse; modelLabel: (id: string) => string; filters: FilterControls }) {
+  const fallback = data.result_mode !== 'personalized';
+  return (
+    <section className="card preview" aria-labelledby="preview-title">
+      <h3 id="preview-title" className="chart__title">Gợi ý đầu danh sách</h3>
+      <p className="chart__sub">{fallback ? 'Danh sách dự phòng' : `Model ${modelLabel(data.model)}`}</p>
+      <div className="filterbar filterbar--active"><FilterChips filters={filters} /></div>
+      {data.items.length === 0
+        ? <p className="chart__empty">Không còn bài nào thỏa bộ lọc.</p>
+        : (
+          <ol className="problem-list">
+            {data.items.slice(0, 3).map((item, index) => (
+              <ProblemItem key={item.problem_id} rank={index + 1} problem={item} modelName={modelLabel(data.model)} fallback={fallback} compact />
+            ))}
+          </ol>
+        )}
+      <a className="preview__more" href={pageHref('khuyen-nghi')}>Xem cả danh sách →</a>
+    </section>
   );
 }
 
@@ -182,39 +250,18 @@ function SummaryBar({ data, modelLabel, subjectLabel }: { data: RecommendationRe
   );
 }
 
-/** Says how many candidates are behind the list and lets the active filters be removed where their effect shows. */
-function FilterBar({ data, request, modelLabel, onRemoveTag, onClearRating, onClearFilters }: BodyProps) {
-  const tags = request.tags ?? [];
-  const rating = request.rating_min !== undefined || request.rating_max !== undefined;
-  // Legend of the score bars: only the components that some listed item actually draws.
+/** Legend of the score bars: only the components that some listed item actually draws. */
+function ScoreLegend({ data }: { data: RecommendationResponse }) {
   const drawn = new Set(data.items.flatMap((item) => (item.breakdown && item.breakdown.model !== 'cf'
     ? item.breakdown.components.filter((c) => (c.contribution ?? 0) > 0).map((c) => c.id) : [])));
+  if (drawn.size === 0) return null;
   return (
-    <div className="filterbar">
-      <span>
-        <strong>{data.items.length}</strong> bài gợi ý từ {data.candidates_after_filter.toLocaleString('vi-VN')} ứng viên
-        {data.result_mode === 'personalized' && <> · Model <strong>{modelLabel(data.model)}</strong></>}
-      </span>
-      {tags.map((tag) => (
-        <button key={tag} type="button" className="chip chip--remove" onClick={() => onRemoveTag(tag)} aria-label={`Bỏ lọc tag ${tag}`}>
-          {tag} <span aria-hidden="true">×</span>
-        </button>
+    <span className="filterbar__legend">
+      Thanh điểm:
+      {(['cf', 'topics', 'difficulty'] as const).filter((id) => drawn.has(id)).map((id) => (
+        <span key={id} className="filterbar__key"><span className={`swatch swatch--${id}`} aria-hidden="true" />{COMPONENT_LABEL[id]}</span>
       ))}
-      {rating && (
-        <button type="button" className="chip chip--remove" onClick={onClearRating} aria-label="Bỏ lọc rating">
-          Rating {request.rating_min ?? '…'}–{request.rating_max ?? '…'} <span aria-hidden="true">×</span>
-        </button>
-      )}
-      {(tags.length > 0 || rating) && <button type="button" className="link-button" onClick={onClearFilters}>Xóa bộ lọc</button>}
-      {drawn.size > 0 && (
-        <span className="filterbar__legend">
-          Thanh điểm:
-          {(['cf', 'topics', 'difficulty'] as const).filter((id) => drawn.has(id)).map((id) => (
-            <span key={id} className="filterbar__key"><span className={`swatch swatch--${id}`} aria-hidden="true" />{COMPONENT_LABEL[id]}</span>
-          ))}
-        </span>
-      )}
-    </div>
+    </span>
   );
 }
 

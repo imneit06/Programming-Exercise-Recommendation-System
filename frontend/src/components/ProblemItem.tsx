@@ -11,13 +11,15 @@ interface Props {
   modelName: string;
   /** True when the list is a cold-start fallback or the generic list rather than the model's personalized output. */
   fallback?: boolean;
+  /** Preview row: no score column or explanation, which live on the full list. */
+  compact?: boolean;
 }
 
-export function ProblemItem({ rank, problem, modelName, fallback = false }: Props) {
+export function ProblemItem({ rank, problem, modelName, fallback = false, compact = false }: Props) {
   const band = problem.band_position;
   const [open, setOpen] = useState(false);
   const panelId = `breakdown-${rank}`;
-  const breakdown = problem.breakdown;
+  const breakdown = compact ? null : problem.breakdown;
   // ALS/BPR return one raw CF score: there is no 0-1 bar and no component mix to show for them.
   const mix = breakdown && breakdown.model !== 'cf' ? breakdown.components.filter((c) => (c.contribution ?? 0) > 0) : [];
   return (

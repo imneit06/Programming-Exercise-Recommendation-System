@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ApiError, getDemoInfo, isAbort } from './api';
-import { ControlPanel } from './components/ControlPanel';
 import { AlertIcon } from './components/Icons';
 import { ResultsPanel } from './components/ResultsPanel';
-import { formatDate } from './labels';
+import { Sidebar } from './components/Sidebar';
+import { TopBar } from './components/TopBar';
+import { pageHref, usePage } from './nav';
 import type { ContextId, DemoInfo, ModelId, RecommendationRequest } from './types';
 import { useRecommendations } from './useRecommendations';
 
@@ -32,7 +34,8 @@ export default function App() {
   const [rating, setRating] = useState<{ min?: number; max?: number }>({});
   const [ratingError, setRatingError] = useState<string | null>(null);
   const sampleRef = useRef<HTMLSelectElement>(null);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [barOpen, setBarOpen] = useState(false);
+  const page = usePage();
   const { state, run, reset } = useRecommendations();
 
   useEffect(() => {
@@ -111,15 +114,6 @@ export default function App() {
     }
   };
 
-  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = info.contexts[(index + step + info.contexts.length) % info.contexts.length];
-    selectContext(next.id);
-    tabRefs.current[next.id]?.focus();
-  };
-
   const submitHandle = () => {
     const value = handle.trim();
     if (!HANDLE_PATTERN.test(value)) {
@@ -128,6 +122,7 @@ export default function App() {
     }
     setHandleError(null);
     setSubject({ kind: 'handle', handle: value });
+    setBarOpen(false);
   };
 
   const commitRating = () => {
@@ -157,6 +152,22 @@ export default function App() {
     setRating({});
   };
 
+  // On phones the bar is folded, so it has to open before the select can take focus.
+  const pickSample = () => {
+    flushSync(() => setBarOpen(true));
+    sampleRef.current?.focus();
+  };
+
+  const showGeneric = () => {
+    setSubject({ kind: 'generic' });
+    window.location.hash = pageHref('khuyen-nghi');
+  };
+
+  const toggleTag = (tag: string) => setTags((current) => current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag]);
+
+  const barSubject = subject?.kind === 'sample' ? context.samples.find((s) => s.sample_id === subject.sampleId)?.label ?? ''
+    : subject?.kind === 'handle' ? subject.handle : subject ? 'Danh sách chung' : '';
+
   const modelLabel = (id: string) => context.models.find((m) => m.id === id)?.label ?? id;
   // Describes the request the results belong to, not the (possibly edited but unsubmitted) handle box.
   const subjectLabel = (() => {
@@ -167,62 +178,35 @@ export default function App() {
   })();
 
   return (
-    <div className="page">
-      <header className="topbar">
-        <div className="topbar__title">
-          <h1>Hệ khuyến nghị bài tập Codeforces</h1>
-          <p className="topbar__sub">Tối đa 10 bài chưa Accepted, cân bằng khả năng giải được và mức thử thách.</p>
-        </div>
-        <p className="topbar__meta">
-          {import.meta.env.MODE === 'mock' && <span className="badge badge--mock">Dữ liệu giả (mock)</span>}
-          <span>Bundle <code>{info.bundle_id}</code></span>
-        </p>
-      </header>
-
-      <div className="context-bar">
-      <div className="tabs" role="tablist" aria-label="Bối cảnh dữ liệu">
-        {info.contexts.map((c, index) => (
-          <button key={c.id} ref={(el) => { tabRefs.current[c.id] = el; }} type="button" role="tab" id={`tab-${c.id}`}
-            aria-selected={c.id === contextId} aria-controls="context-panel" tabIndex={c.id === contextId ? 0 : -1}
-            className={c.id === contextId ? 'tab is-active' : 'tab'} onClick={() => selectContext(c.id)}
-            onKeyDown={(e) => onTabKey(e, index)}>
-            {c.label}
-          </button>
-        ))}
-      </div>
-
-        <p className="context__description">
-          {context.description} <span className="context__date">Dữ liệu tính đến {formatDate(context.data_as_of)}.</span>
-        </p>
-      </div>
-
-      <div id="context-panel" role="tabpanel" aria-labelledby={`tab-${context.id}`} className="context">
-        <div className="layout">
-          <ControlPanel
-            info={info} context={context} modelId={modelId} onModel={setModelId}
-            sampleId={subject?.kind === 'sample' ? subject.sampleId : ''}
-            onSample={(id) => { setHandle(''); setHandleError(null); setSubject(id ? { kind: 'sample', sampleId: id } : null); if (!id) reset(); }}
-            sampleRef={sampleRef}
-            handle={handle} onHandle={setHandle} handleError={handleError} onSubmitHandle={submitHandle}
-            tags={tags} onToggleTag={(tag) => setTags((current) => current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag])}
-            ratingMin={ratingMin} ratingMax={ratingMax} onRatingMin={setRatingMin} onRatingMax={setRatingMax}
-            onCommitRating={commitRating} ratingError={ratingError}
-          />
+    <div className="shell">
+      <Sidebar page={page} bundleId={info.bundle_id} />
+      <div className="shell__main">
+        <TopBar
+          info={info} context={context} onContext={selectContext} modelId={modelId} onModel={setModelId}
+          sampleId={subject?.kind === 'sample' ? subject.sampleId : ''}
+          onSample={(id) => { setHandle(''); setHandleError(null); setSubject(id ? { kind: 'sample', sampleId: id } : null); if (!id) reset(); else setBarOpen(false); }}
+          sampleRef={sampleRef}
+          handle={handle} onHandle={setHandle} handleError={handleError} onSubmitHandle={submitHandle}
+          subject={barSubject} open={barOpen} onToggle={() => setBarOpen((v) => !v)}
+        />
+        <main className="shell__content">
           <ResultsPanel
-            state={state} modelLabel={modelLabel} models={context.models} contextLabel={context.label} subjectLabel={subjectLabel}
+            state={state} page={page} modelLabel={modelLabel} models={context.models} contextLabel={context.label} subjectLabel={subjectLabel}
+            filters={{
+              allTags: info.tags, ratingRange: info.rating_range, tags, onToggleTag: toggleTag,
+              rating, ratingMin, ratingMax, onRatingMin: setRatingMin, onRatingMax: setRatingMax,
+              onCommitRating: commitRating, ratingError, onClearRating: clearRating,
+              onClearFilters: () => { setTags([]); if (rating.min !== undefined || rating.max !== undefined) clearRating(); },
+            }}
             onRetry={() => { if (state.status === 'error') run(state.request); }}
-            onGeneric={() => setSubject({ kind: 'generic' })}
-            onPickSample={() => sampleRef.current?.focus()}
-            onRemoveTag={(tag) => setTags((current) => current.filter((t) => t !== tag))}
-            onClearRating={clearRating}
-            onClearFilters={() => { setTags([]); if (rating.min !== undefined || rating.max !== undefined) clearRating(); }}
+            onGeneric={showGeneric}
+            onPickSample={pickSample}
           />
-        </div>
+        </main>
+        <footer className="footer">
+          Điểm xếp hạng không phải xác suất giải được; năng lực chỉ là giá trị ước lượng (proxy).
+        </footer>
       </div>
-
-      <footer className="footer">
-        Điểm xếp hạng không phải xác suất giải được; năng lực chỉ là giá trị ước lượng (proxy).
-      </footer>
     </div>
   );
 }

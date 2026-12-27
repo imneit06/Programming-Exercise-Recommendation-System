@@ -31,16 +31,23 @@ function position(value: number, [low, high]: [number, number]): number {
   return Math.min(100, Math.max(0, ((value - low) / (high - low)) * 100));
 }
 
+/** Which history every profile number comes from. */
+export function ProfileScope({ contextId }: { contextId: string }) {
+  return (
+    <p className="profile__scope">
+      Chỉ gồm lịch sử trước mốc dữ liệu
+      {contextId === 'random_ac' && ', đã ẩn các cặp AC bị giữ lại để đánh giá'}
+    </p>
+  );
+}
+
 export function ProfileStats({ profile, contextId }: { profile: UserProfile; contextId: string }) {
   const { counts, estimator } = profile;
   const quantile = decimals.format(estimator.quantile * 100);
   // counts.attempted includes the Accepted problems.
   return (
     <section className="profile-stats" aria-label="Thống kê hồ sơ người dùng">
-      <p className="profile__scope">
-        Chỉ gồm lịch sử trước mốc dữ liệu
-        {contextId === 'random_ac' && ', đã ẩn các cặp AC bị giữ lại để đánh giá'}
-      </p>
+      <ProfileScope contextId={contextId} />
       <dl className="stats">
         <Stat label="Năng lực toàn cục (proxy)" value={profile.global_proficiency === null ? 'Chưa đủ dữ liệu' : String(profile.global_proficiency)}
           note={profile.global_proficiency === null ? `Cần ≥ ${estimator.min_evidence} bài AC khác nhau có rating` : `Phân vị ${quantile}% rating các bài AC`} muted={profile.global_proficiency === null} />
@@ -53,17 +60,14 @@ export function ProfileStats({ profile, contextId }: { profile: UserProfile; con
   );
 }
 
-export function ProfileCharts({ profile }: { profile: UserProfile }) {
+export function SkillAnalysis({ profile }: { profile: UserProfile }) {
   const { estimator } = profile;
   const need = decimals.format(estimator.tag_min_evidence);
   return (
     <div className="profile">
       <div className="profile__grid">
         <section className="card"><SkillChart profile={profile} /></section>
-        <div className="profile__side">
-          <section className="card"><TopicChart profile={profile} /></section>
-          <section className="card"><RatingHistogram profile={profile} /></section>
-        </div>
+        <section className="card"><TopicChart profile={profile} /></section>
       </div>
 
       <details className="details card">
@@ -199,7 +203,7 @@ function TopicRow({ label, share, top, other = false }: { label: string; share: 
   );
 }
 
-function RatingHistogram({ profile }: { profile: UserProfile }) {
+export function RatingHistogram({ profile }: { profile: UserProfile }) {
   const { buckets, bucket_size: size } = profile.rating_distribution;
   const { accepted_rated: rated, accepted_unrated: unrated } = profile.counts;
   const peak = Math.max(1, ...buckets.map((bucket) => bucket.count));
