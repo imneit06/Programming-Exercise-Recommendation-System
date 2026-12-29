@@ -1,0 +1,17 @@
+# ALS + Difficulty, ALS + Topics + Difficulty và Time-aware ALS (h=180) trên Temporal Validation.
+# Chốt trước khi chạy, so với ALS: fusion cần Band Ratio@10 tăng (CI > 0), NDCG@10 không giảm quá 2%;
+# time_als cần NDCG@10 tăng (CI > 0) ít nhất 5%, Recall và Hit không giảm.
+schema_version: '0.1'
+run_id: p09-cf1000-als-fusion-v1
+output_root: output/cf1000/temporal/validation/analyses
+published:
+  path: output/cf1000/temporal/validation/runs/cf1000-historical-v2-six-methods-v1/manifest.json
+  sha256: 46d5963e2b0af4bcb15452993d108d980653dae2aeab49bfe0879ac9f09887c2
+cf_difficulty_reference:
+  path: output/cf1000/temporal/validation/runs/cf1000-historical-v2-eight-models-top50-v1/top-k-summary.json
+  sha256: 4d03558fb38484673357593368361e7b9de7a8741e499136fcf3146a74d714aa
+earlier_cohort: null
+min_ndcg_change: -0.02
+min_ndcg_gain: 0.05
+bootstrap_samples: 2000
+seed: 0
