@@ -47,6 +47,51 @@ Temporal Test, Top 10 (**hậu kiểm**, không thay kết quả chính):
 - **Giới hạn:** bản kết hợp được chọn sau khi đã thấy số Test của hai thành phần (hậu kiểm lần hai). Challenge-Band Ratio tăng là điều dự đoán được, vì điểm độ khó dùng cùng dải với metric. Bộ 5.000 bao gồm user của bộ 1.000 nên hai cột không độc lập.
 Recipes nằm trong `configs/experiments/<bộ>/temporal/<bộ>-time-bpr-v1/`.
 
+## Kết quả Temporal Test, bộ 5.000 user
+
+Trung bình trên 1.698 user có nhãn Solved; phương pháp ngẫu nhiên lấy trung bình 3 seed. **In đậm** là giá trị trung bình cao nhất mỗi cột, không đồng nghĩa hơn có ý nghĩa thống kê. ★ là nhánh bổ sung được đề xuất sau khi Test đã mở (**hậu kiểm**), không thay kết quả chính.
+
+**Top 10**
+
+| Phương pháp | Precision | Recall | NDCG | HitRate | MRR | Challenge-Band Ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Popularity | 0,0163 | 0,0097 | 0,0192 | 0,0954 | 0,0389 | 0,1257 |
+| Content | 0,0073 | 0,0031 | 0,0090 | 0,0612 | 0,0251 | **0,9813** |
+| ItemKNN | 0,0462 | 0,0250 | 0,0523 | 0,1885 | 0,0881 | 0,2248 |
+| ALS | 0,0462 | 0,0263 | 0,0533 | 0,2436 | 0,1026 | 0,2470 |
+| BPR-MF | 0,0551 | 0,0298 | 0,0606 | 0,2578 | 0,1059 | 0,2682 |
+| BPR + Topics | 0,0523 | 0,0282 | 0,0582 | 0,2513 | 0,1038 | 0,2572 |
+| BPR + Difficulty | 0,0562 | 0,0295 | 0,0620 | 0,2623 | 0,1112 | 0,4703 |
+| Hybrid (BPR + Topics + Difficulty) | 0,0537 | 0,0289 | 0,0595 | 0,2511 | 0,1057 | 0,4514 |
+| ALS + Difficulty ★ | 0,0521 | 0,0288 | 0,0593 | 0,2680 | 0,1124 | 0,4343 |
+| ALS + Topics + Difficulty ★ | 0,0492 | 0,0268 | 0,0559 | 0,2562 | 0,1071 | 0,4177 |
+| Time-aware ALS ★ | 0,0534 | 0,0311 | 0,0596 | 0,2660 | 0,1082 | 0,2687 |
+| Time-aware BPR ★ | 0,0671 | **0,0373** | 0,0764 | **0,2898** | **0,1346** | 0,2768 |
+| Time-aware BPR + Difficulty ★ | **0,0675** | 0,0372 | **0,0766** | 0,2882 | 0,1336 | 0,4721 |
+
+**Top 50**
+
+| Phương pháp | Precision | Recall | NDCG | HitRate | MRR | Challenge-Band Ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Popularity | 0,0144 | 0,0327 | 0,0242 | 0,2391 | 0,0449 | 0,1463 |
+| Content | 0,0082 | 0,0147 | 0,0119 | 0,1996 | 0,0313 | **0,9544** |
+| ItemKNN | 0,0371 | 0,0773 | 0,0633 | 0,3834 | 0,0968 | 0,2342 |
+| ALS | 0,0399 | 0,0979 | 0,0706 | 0,4831 | 0,1138 | 0,2492 |
+| BPR-MF | 0,0440 | 0,0995 | 0,0755 | 0,4961 | 0,1173 | 0,2706 |
+| BPR + Topics | 0,0423 | 0,0971 | 0,0730 | 0,4833 | 0,1147 | 0,2628 |
+| BPR + Difficulty | 0,0448 | 0,1029 | 0,0775 | 0,4939 | 0,1224 | 0,4301 |
+| Hybrid (BPR + Topics + Difficulty) | 0,0431 | 0,0992 | 0,0745 | 0,4810 | 0,1169 | 0,4163 |
+| ALS + Difficulty ★ | 0,0436 | 0,1043 | 0,0766 | 0,5039 | 0,1237 | 0,3742 |
+| ALS + Topics + Difficulty ★ | 0,0422 | 0,1018 | 0,0740 | 0,4910 | 0,1183 | 0,3646 |
+| Time-aware ALS ★ | 0,0464 | 0,1115 | 0,0807 | **0,5251** | 0,1205 | 0,2586 |
+| Time-aware BPR ★ | **0,0519** | **0,1188** | **0,0921** | 0,5226 | **0,1457** | 0,2740 |
+| Time-aware BPR + Difficulty ★ | 0,0512 | 0,1174 | 0,0918 | 0,5167 | 0,1447 | 0,4374 |
+
+- Content có Challenge-Band Ratio cao nhất nhưng NDCG thấp nhất, nên không đọc chỉ số này tách khỏi ranking.
+- **Các nhánh ALS:** so với ALS, trên 1.340 user không nằm trong bộ 1.000, NDCG@10 của ALS + Difficulty tăng 10,3% và của Time-aware ALS tăng 12,4% (CI 95% của chênh lệch [0,0023; 0,0107]). ALS + Topics + Difficulty chỉ tăng 3,2%, CI chứa 0. Cả ba đạt tiêu chí đã chốt trên Validation; chênh lệch NDCG@10 với BPR-MF hoặc BPR + Difficulty đã kiểm định đều có CI chứa 0.
+- Time-aware ALS giảm confidence của AC cũ nên tổng confidence thấp hơn ALS; chưa tách được tác dụng thời gian khỏi việc giảm confidence.
+- Mã và recipes của ba nhánh ALS chưa có trong Git.
+
 ## Dữ liệu và cách đánh giá
 
 Pipeline chung: **raw JSON nén → Parquet chuẩn hóa → audit/gộp nguồn → feature views → candidates và nhãn riêng → train/ranking → evaluation**. Giữ raw Contest, Practice và các loại hoạt động khác; train cá nhân chỉ dùng hoạt động đủ điều kiện theo policy. [Data README](data/README.md) giải thích các bước và đường dẫn.
