@@ -31,25 +31,14 @@ function position(value: number, [low, high]: [number, number]): number {
   return Math.min(100, Math.max(0, ((value - low) / (high - low)) * 100));
 }
 
-/** Which history every profile number comes from. */
-export function ProfileScope({ contextId }: { contextId: string }) {
-  return (
-    <p className="profile__scope">
-      Chỉ gồm lịch sử trước mốc dữ liệu
-      {contextId === 'random_ac' && ', đã ẩn các cặp AC bị giữ lại để đánh giá'}
-    </p>
-  );
-}
-
-export function ProfileStats({ profile, contextId }: { profile: UserProfile; contextId: string }) {
+export function ProfileStats({ profile }: { profile: UserProfile }) {
   const { counts, estimator } = profile;
   const quantile = decimals.format(estimator.quantile * 100);
   // counts.attempted includes the Accepted problems.
   return (
     <section className="profile-stats" aria-label="Thống kê hồ sơ người dùng">
-      <ProfileScope contextId={contextId} />
       <dl className="stats">
-        <Stat label="Năng lực toàn cục (proxy)" value={profile.global_proficiency === null ? 'Chưa đủ dữ liệu' : String(profile.global_proficiency)}
+        <Stat label="Năng lực toàn cục (ước lượng)" value={profile.global_proficiency === null ? 'Chưa đủ dữ liệu' : String(profile.global_proficiency)}
           note={profile.global_proficiency === null ? `Cần ≥ ${estimator.min_evidence} bài AC khác nhau có rating` : `Phân vị ${quantile}% rating các bài AC`} muted={profile.global_proficiency === null} />
         <Stat label="Bài đã AC" value={numbers.format(counts.accepted)}
           note={counts.accepted_unrated > 0 ? `${numbers.format(counts.accepted_unrated)} bài chưa có rating` : 'Mọi bài đều có rating'} />
@@ -75,7 +64,7 @@ export function SkillAnalysis({ profile }: { profile: UserProfile }) {
         <p>
           <strong>Năng lực theo chủ đề</strong> là mức rating thường giải được ở từng tag, tính từ bài đã AC có rating trong {WINDOW_LABEL[estimator.window] ?? estimator.window}.{' '}
           <strong>Mức độ quan tâm</strong> chỉ là tỷ lệ tag trong các bài đã thử, không cho biết giỏi hay yếu.
-          Cả hai là giá trị ước lượng (proxy) tại mốc dữ liệu, không phải trạng thái hiện tại của tài khoản.
+          Cả hai là giá trị ước lượng tại mốc dữ liệu, không phải trạng thái hiện tại của tài khoản.
         </p>
         <p>
           <strong>Trọng số bằng chứng:</strong> mỗi bài AC có rating đóng góp 1, chia đều cho các tag của bài (bài có 2 tag cho mỗi tag 0,5).

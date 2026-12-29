@@ -83,7 +83,7 @@ export function ResultsPanel(props: Props) {
           {data && profile && (
             <>
               {summary}
-              <ProfileStats profile={profile} contextId={data.context} />
+              <ProfileStats profile={profile} />
               <div className="overview">
                 <section className="card"><RatingHistogram profile={profile} /></section>
                 <TopPicks data={data} modelLabel={modelLabel} filters={filters} />
@@ -175,7 +175,6 @@ function TopPicks({ data, modelLabel, filters }: { data: RecommendationResponse;
   return (
     <section className="card preview" aria-labelledby="preview-title">
       <h3 id="preview-title" className="chart__title">Gợi ý đầu danh sách</h3>
-      <p className="chart__sub">{fallback ? 'Danh sách dự phòng' : `Model ${modelLabel(data.model)}`}</p>
       <div className="filterbar filterbar--active"><FilterChips filters={filters} /></div>
       {data.items.length === 0
         ? <p className="chart__empty">Không còn bài nào thỏa bộ lọc.</p>
@@ -217,7 +216,7 @@ function SummaryBar({ data, modelLabel, subjectLabel }: { data: RecommendationRe
           ? <span className="muted">Chưa đủ dữ liệu để ước lượng năng lực</span>
           : (
             <>
-              <span><Term id="proficiency">Năng lực (proxy)</Term> <strong>{value}</strong></span>
+              <span><Term id="proficiency">Năng lực ước lượng</Term> <strong>{value}</strong></span>
               <span>
                 <Term id="band">Vùng thử thách</Term> <strong>{formatSigned(band.low)} đến {formatSigned(band.high)}</strong>
                 <span className="muted"> so với năng lực ở tag của từng bài</span>
