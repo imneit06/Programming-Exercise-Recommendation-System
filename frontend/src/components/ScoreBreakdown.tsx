@@ -40,7 +40,7 @@ export function ScoreBreakdown({ breakdown, modelName, id }: { breakdown: Breakd
   return (
     <div className="breakdown" id={id}>
       <p>
-        {TITLE[model]}: <strong>{score === null ? '—' : score3.format(score)}</strong>
+        {model === 'content' && modelName === 'Content' ? 'Điểm Content' : TITLE[model]}: <strong>{score === null ? '—' : score3.format(score)}</strong>
         <span className="muted"> (thang 0–1; điểm xếp hạng, không phải xác suất giải được)</span>
       </p>
       <ul className="parts">

@@ -26,7 +26,7 @@ from pers.profiles import build_profiles
 from pers.recommendation.candidates import _read_view, load_as_of
 
 CONTEXTS = ('temporal', 'random_ac')
-MODELS = ('hybrid', 'als', 'bpr')
+MODELS = ('hybrid', 'als', 'bpr', 'content', 'popularity')
 SEED = 0
 SCHEMA_VERSION = '0.1'
 ARTIFACT_KIND = 'prepared_demo_bundle'

@@ -27,7 +27,7 @@ class RecommendationBody(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
     context: Literal['temporal', 'random_ac']
-    model: Literal['hybrid', 'als', 'bpr']
+    model: Literal['hybrid', 'als', 'bpr', 'content', 'popularity']
     handle: str | None = Field(default=None, pattern=r'^[A-Za-z0-9_.-]{3,24}$')
     sample_id: str | None = Field(default=None, max_length=64)
     k: StrictInt = Field(ge=1, le=MAX_RECOMMENDATIONS)

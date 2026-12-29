@@ -179,7 +179,7 @@ export default function App() {
 
   return (
     <div className="shell">
-      <Sidebar page={page} bundleId={info.bundle_id} />
+      <Sidebar page={page} />
       <div className="shell__main">
         <TopBar
           info={info} context={context} onContext={selectContext} modelId={modelId} onModel={setModelId}
@@ -203,9 +203,6 @@ export default function App() {
             onPickSample={pickSample}
           />
         </main>
-        <footer className="footer">
-          Điểm xếp hạng không phải xác suất giải được; năng lực chỉ là giá trị ước lượng (proxy).
-        </footer>
       </div>
     </div>
   );

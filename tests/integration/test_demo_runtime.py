@@ -13,6 +13,7 @@ from pers.recommendation.candidates import _build_candidates, build_candidates
 from pers.recommendation.service import recommend
 
 FILTERS = ({}, {'tags': ['dp'], 'rating_min': 900}, {'rating_max': 1000})
+CF_MODELS = ('hybrid', 'als', 'bpr')  # models with user/item factors: cold users and cold items exist for these only
 
 
 @pytest.fixture
@@ -193,13 +194,27 @@ def test_other_models_show_only_their_own_components(runtime):
             assert sum(c['contribution'] or 0 for c in item.breakdown['components']) == pytest.approx(item.breakdown['score'], abs=1e-9)
 
 
+def test_content_and_popularity_never_claim_collaborative_filtering(runtime):
+    for context in CONTEXTS:
+        for user in ('u_hist', 'u_few', 'u_cold'):
+            for model in ('content', 'popularity'):
+                result = runtime.recommend(context, model, user, 10, {})
+                assert result.items and result.result_mode == 'personalized'
+                assert not {'missing_user_factor', 'cold_item'} & set(result.fallback_flags)
+            assert all(i.breakdown is None and i.reasons == () and i.score_source == 'popularity'
+                       for i in runtime.recommend(context, 'popularity', user, 10, {}).items)
+        for item in runtime.recommend(context, 'content', 'u_hist', 10, {}).items:
+            assert item.breakdown['model'] == 'content' and 'cf' not in item.reasons
+            assert sum(c['contribution'] or 0 for c in item.breakdown['components']) == pytest.approx(item.breakdown['score'], abs=1e-9)
+
+
 def test_generic_list_has_no_breakdown(runtime):
     assert all(item.breakdown is None for item in runtime.recommend('temporal', 'hybrid', None, 5, {}).items)
 
 
 def test_cold_user_gets_fallback_without_band(runtime):
     for context in CONTEXTS:
-        for model in MODELS:
+        for model in CF_MODELS:
             result = runtime.recommend(context, model, 'u_cold', 10, {})
             assert result.result_mode == 'fallback' and 'missing_user_factor' in result.fallback_flags
             assert result.proficiency_estimate is None and result.challenge_band is None
@@ -220,7 +235,7 @@ def test_flags_partial_components_no_proficiency_and_cold_item(runtime):
     for model in ('als', 'bpr'):
         assert 'no_proficiency' in runtime.recommend('temporal', model, 'u_cold', 10, {}).fallback_flags
     for context in CONTEXTS:
-        for model in MODELS:
+        for model in CF_MODELS:
             result = runtime.recommend(context, model, 'u_hist', 10, {})
             item = next(i for i in result.items if i.problem_id == '11/F')  # the fixture problem without a CF factor
             assert 'cold_item' in result.fallback_flags and 'missing_user_factor' not in result.fallback_flags

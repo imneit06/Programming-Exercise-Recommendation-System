@@ -57,15 +57,14 @@ export function TopBar(props: Props) {
 
         <div className="toolbar__field">
           <label htmlFor="model">Model</label>
-          <select id="model" value={modelId} onChange={(e) => props.onModel(e.target.value as ModelId)} aria-describedby="model-help">
+          <select id="model" value={modelId} onChange={(e) => props.onModel(e.target.value as ModelId)}>
             {context.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
         </div>
       </div>
       {props.handleError && <p id="handle-error" className="field-error" role="alert">{props.handleError}</p>}
       <p className="toolbar__note">
-        {context.description} <strong>Dữ liệu tính đến {formatDate(context.data_as_of)}.</strong>
-        {' '}<span id="model-help">Model cho danh sách gợi ý: {model?.description}</span>
+        <strong>Dữ liệu tính đến {formatDate(context.data_as_of)}.</strong>
       </p>
     </header>
   );

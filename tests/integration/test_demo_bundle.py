@@ -20,7 +20,7 @@ def test_package_writes_complete_manifest_and_loads(demo_sources):
     assert manifest_path.name == 'manifest.json'
     assert bundle.bundle_id == 'demo-fixture'
     assert set(bundle.contexts) == set(CONTEXTS) == {'temporal', 'random_ac'}
-    assert MODELS == ('hybrid', 'als', 'bpr')
+    assert MODELS == ('hybrid', 'als', 'bpr', 'content', 'popularity')
     cutoff = load_as_of(Path(yaml.safe_load(demo_sources.read_text(encoding='utf-8'))['contexts']['temporal']['scoring_view']['path'])).cutoff
     for context in CONTEXTS:
         info = bundle.manifest['contexts'][context]

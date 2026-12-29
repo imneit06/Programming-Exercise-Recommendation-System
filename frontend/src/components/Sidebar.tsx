@@ -1,7 +1,7 @@
 import { PAGES, pageHref, type PageId } from '../nav';
 import { NavIcon } from './Icons';
 
-export function Sidebar({ page, bundleId }: { page: PageId; bundleId: string }) {
+export function Sidebar({ page }: { page: PageId }) {
   return (
     <div className="sidebar">
       <h1 className="brand">
@@ -19,7 +19,6 @@ export function Sidebar({ page, bundleId }: { page: PageId; bundleId: string }) 
       </nav>
       <p className="sidebar__meta">
         {import.meta.env.MODE === 'mock' && <span className="badge badge--mock">Dữ liệu giả (mock)</span>}
-        <span>Bundle <code>{bundleId}</code></span>
       </p>
     </div>
   );

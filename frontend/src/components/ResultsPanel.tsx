@@ -7,7 +7,7 @@ import { FilterBar, FilterChips, type FilterControls } from './Filters';
 import { AlertIcon, InfoIcon } from './Icons';
 import { ModelComparison } from './ModelComparison';
 import { ProblemItem } from './ProblemItem';
-import { ProfileScope, ProfileStats, RatingHistogram, SkillAnalysis } from './ProfilePanel';
+import { ProfileStats, RatingHistogram, SkillAnalysis } from './ProfilePanel';
 import { COMPONENT_LABEL } from './ScoreBreakdown';
 import { Term } from './Term';
 
@@ -95,14 +95,7 @@ export function ResultsPanel(props: Props) {
         <div hidden={page !== 'khuyen-nghi'}>
           {summary}
           {!unavailable && (
-            <FilterBar filters={filters}
-              summary={data && (
-                <span>
-                  <strong>{data.items.length}</strong> bài gợi ý từ {data.candidates_after_filter.toLocaleString('vi-VN')} ứng viên
-                  {data.result_mode === 'personalized' && <> · Model <strong>{modelLabel(data.model)}</strong></>}
-                </span>
-              )}
-              legend={data && <ScoreLegend data={data} />} />
+            <FilterBar filters={filters} legend={data && <ScoreLegend data={data} />} />
           )}
           {waiting}
           {data && <RecommendationList data={data} modelLabel={modelLabel} />}
@@ -114,7 +107,6 @@ export function ResultsPanel(props: Props) {
           {data && profile && (
             <div key={subjectLabel}>
               <p className="page-lead"><strong>{subjectLabel}</strong> · {contextLabel}</p>
-              <ProfileScope contextId={data.context} />
               <SkillAnalysis profile={profile} />
             </div>
           )}
@@ -126,7 +118,7 @@ export function ResultsPanel(props: Props) {
           {data && profile && request && (
             <>
               <div className="filterbar filterbar--active"><FilterChips filters={filters} /></div>
-              <Comparison request={request} models={models} active={page === 'so-sanh'} subjectLabel={subjectLabel} contextLabel={contextLabel} />
+              <Comparison request={request} models={models} active={page === 'so-sanh'} />
             </>
           )}
         </div>
@@ -158,7 +150,7 @@ function PickButton({ onClick }: { onClick: () => void }) {
 }
 
 /** The request minus its model: the comparison sends the same body once per selected model. */
-function Comparison({ request, ...rest }: { request: RecommendationRequest; models: ModelInfo[]; active: boolean; subjectLabel: string; contextLabel: string }) {
+function Comparison({ request, ...rest }: { request: RecommendationRequest; models: ModelInfo[]; active: boolean }) {
   const { model: _model, ...base } = request;
   return <ModelComparison base={base} {...rest} />;
 }
@@ -216,7 +208,7 @@ function SummaryBar({ data, modelLabel, subjectLabel }: { data: RecommendationRe
     <div className={`summary-bar summary-bar--${mode}`}>
       <div className="summary-bar__line">
         <span className={`badge badge--${mode}`}>
-          {mode === 'personalized' && 'Cá nhân hóa'}
+          {mode === 'personalized' && (data.model === 'popularity' ? 'Không cá nhân hóa' : 'Cá nhân hóa')}
           {mode === 'fallback' && <>Dự phòng <Term id="coldstart">cold-start</Term></>}
           {generic && 'Danh sách chung'}
         </span>
@@ -241,6 +233,9 @@ function SummaryBar({ data, modelLabel, subjectLabel }: { data: RecommendationRe
               scored.length ? `chỉ xếp hạng bằng ${scored.map((id) => COMPONENT_LABEL[id].toLowerCase()).join(' và ')}`
                 : data.items.length ? 'không có phần nào để chấm điểm các bài này' : 'chạy không có phần này'}.`}
         </p>
+      )}
+      {mode === 'personalized' && data.model === 'popularity' && (
+        <p className="summary-bar__note">Xếp theo độ phổ biến và bộ lọc, đã loại bài user này đã Accepted.</p>
       )}
       {generic && <p className="summary-bar__note">Xếp theo độ phổ biến và bộ lọc. Không cá nhân hóa, chưa loại bài đã Accepted.</p>}
       {flags.length > 0 && (

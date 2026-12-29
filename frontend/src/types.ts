@@ -1,7 +1,7 @@
 // JSON contract of the local demo API (design spec §5.3, §5.6). Field names mirror the backend.
 
 export type ContextId = 'temporal' | 'random_ac';
-export type ModelId = 'hybrid' | 'als' | 'bpr';
+export type ModelId = 'hybrid' | 'als' | 'bpr' | 'content' | 'popularity';
 export type ResultMode = 'personalized' | 'fallback' | 'unavailable_offline' | 'generic_fallback';
 export type BandPosition = 'below' | 'within' | 'above' | null;
 export type ReasonCode = 'cf' | 'topics' | 'difficulty';

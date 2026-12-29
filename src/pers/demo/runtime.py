@@ -33,6 +33,8 @@ MODEL_INFO = {
     'hybrid': ('Hybrid', 'Cân bằng khả năng giải được với độ khó vừa thử thách.'),
     'als': ('ALS', 'Ưu tiên bài người có lịch sử tương tự đã giải.'),
     'bpr': ('BPR-MF', 'Ưu tiên bài người có lịch sử tương tự đã giải.'),
+    'content': ('Content', 'Ưu tiên bài khớp chủ đề đã làm và vừa sức.'),
+    'popularity': ('Popularity', 'Bài nhiều người đã giải nhất, không cá nhân hóa thứ hạng.'),
 }
 CONTENT_PARTS = {'content': ('topics', 'difficulty'), 'content_topic_only': ('topics',),
                  'content_difficulty_only': ('difficulty',)}
@@ -178,7 +180,8 @@ def _build_context(context: ContextBundle) -> _Context:
     models = dict(
         bpr=replace(raw, scorer=replace(raw.scorer, fallback=content.scorer)),
         hybrid=train_hybrid(view, profiles, raw, context.hybrid_config),
-        als=ModelBundle('als', 'als', *identity, 'als', AlsScorer(*als_factors, content.scorer), {}))
+        als=ModelBundle('als', 'als', *identity, 'als', AlsScorer(*als_factors, content.scorer), {}),
+        content=content, popularity=popularity)
     partition = _partition(context, view, tables, catalog)
     if not partition[0]:
         raise BundleError(f'{context.context_id}: no eligible candidate problems at the cutoff')
@@ -300,7 +303,7 @@ class DemoRuntime:
         result = _rank(RecommendationRequest(user_id, k, filters, bundle.model_id), bundle, candidates, state.view, state.catalog)
         profile, (low, high) = state.profiles[user_id], state.band
         flags = set()
-        if user_id not in state.cf_users[model]:
+        if model in state.cf_users and user_id not in state.cf_users[model]:  # Content/Popularity have no user factors
             flags.add('missing_user_factor')
         if profile.global_proficiency is None:
             flags.add('no_proficiency')
@@ -402,14 +405,14 @@ class DemoRuntime:
 
     @staticmethod
     def _cf_breakdown(scorer, entry, profile) -> dict | None:
-        """ALS/BPR show only their CF score (raw, unscaled); a cold user falls back to the Content components."""
+        """ALS/BPR show only their CF score (raw, unscaled); Content, also as their cold-user fallback, shows its parts."""
         source = entry.score_source
         if source in ('als', 'bpr', 'cold_item'):
             return dict(model='cf', score=entry.score, components=[dict(
                 id='cf', value=entry.score, weight=None, applied_weight=None, contribution=None,
                 transform=None, raw_score=entry.score, cold_item=source == 'cold_item')])
-        content = getattr(scorer, 'fallback', None)
-        if not source.startswith(FALLBACK_PREFIXES) or content is None or profile is None or entry.score is None:
+        content = scorer if source in CONTENT_PARTS else getattr(scorer, 'fallback', None)
+        if not (source in CONTENT_PARTS or source.startswith(FALLBACK_PREFIXES)) or content is None or profile is None or entry.score is None:
             return None
         topic = _topic_score(profile.topic_preferences, entry.tags) if profile.topic_preferences else None
         difficulty = content._difficulty_score(profile, entry.rating, entry.tags)

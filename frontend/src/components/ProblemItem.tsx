@@ -52,7 +52,7 @@ export function ProblemItem({ rank, problem, modelName, fallback = false, compac
             </>
           )}
           <button type="button" className="link-button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)}>
-            {open ? 'Ẩn giải thích ▴' : 'Vì sao có điểm này ▾'}
+            {open ? 'Thu gọn ▴' : 'Chi tiết điểm ▾'}
           </button>
         </div>
       )}

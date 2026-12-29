@@ -205,13 +205,11 @@ function TopicRow({ label, share, top, other = false }: { label: string; share: 
 
 export function RatingHistogram({ profile }: { profile: UserProfile }) {
   const { buckets, bucket_size: size } = profile.rating_distribution;
-  const { accepted_rated: rated, accepted_unrated: unrated } = profile.counts;
   const peak = Math.max(1, ...buckets.map((bucket) => bucket.count));
   const every = Math.max(1, Math.ceil(buckets.length / 12));
   return (
     <div className="chart chart--wide" aria-labelledby="hist-title">
       <h4 id="hist-title" className="chart__title">Phân bố rating của các bài đã AC</h4>
-      <p className="chart__sub">Số bài theo khoảng {size} điểm rating</p>
       {buckets.length === 0 ? (
         <p className="chart__empty">Chưa có bài AC nào có rating tại mốc dữ liệu.</p>
       ) : (
@@ -226,9 +224,6 @@ export function RatingHistogram({ profile }: { profile: UserProfile }) {
               </li>
             ))}
           </ol>
-          <p className="chart__note">
-            Tổng {numbers.format(rated)} bài có rating{unrated > 0 && `; ${numbers.format(unrated)} bài AC chưa có rating nên không nằm trong biểu đồ`}.
-          </p>
         </>
       )}
     </div>

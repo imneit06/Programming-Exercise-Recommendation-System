@@ -7,7 +7,6 @@ import { BAND_LABEL, flagLabel } from '../labels';
 import type { ModelId, ModelInfo, RecommendationResponse } from '../types';
 import { useModelComparison, type ComparisonBase } from '../useModelComparison';
 import { AlertIcon, ExternalLinkIcon } from './Icons';
-import { Term } from './Term';
 
 interface Props {
   /** The request behind the Khuyến nghị tab minus its model: same user, split, filters and K for every list. */
@@ -15,16 +14,14 @@ interface Props {
   models: ModelInfo[];
   /** The tab is mounted all the time but only fetches while it is the visible one. */
   active: boolean;
-  subjectLabel: string;
-  contextLabel: string;
 }
 
 const MIN_MODELS = 2;
 
 /** Hues kept apart from the difficulty-band colors. Identity is also carried by the model name next to every mark. */
-const MODEL_COLOR: Record<ModelId, string> = { hybrid: '#2563eb', als: '#9333ea', bpr: '#0e7490' };
+const MODEL_COLOR: Record<ModelId, string> = { hybrid: '#2563eb', als: '#9333ea', bpr: '#0e7490', content: '#be185d', popularity: '#475569' };
 
-export function ModelComparison({ base, models, active, subjectLabel, contextLabel }: Props) {
+export function ModelComparison({ base, models, active }: Props) {
   const [selected, setSelected] = useState<ModelId[]>(() => models.map((m) => m.id));
   const label = (id: ModelId) => models.find((m) => m.id === id)?.label ?? id;
   // Keep the order of the model list, whatever order the boxes were ticked in.
@@ -62,11 +59,6 @@ export function ModelComparison({ base, models, active, subjectLabel, contextLab
         </div>
       </fieldset>
 
-      <p className="cmp-scope">
-        Cùng user <strong>{subjectLabel}</strong> · split <strong>{contextLabel}</strong> · bộ lọc: {describeFilters(base)} · Top-{base.k}.
-        {' '}Chỉ so <Term id="rank"><strong>thứ hạng</strong></Term> và độ khó vì điểm mỗi model nằm trên thang khác nhau.
-      </p>
-
       <p className="visually-hidden" aria-live="polite">{pending > 0 ? 'Đang tải danh sách các model.' : ''}</p>
       {pending > 0 && <p className="hint">Đang tải {loaded.length}/{ordered.length} model…</p>}
       {pending > 0 && lists.length < MIN_MODELS && (
@@ -90,13 +82,6 @@ export function ModelComparison({ base, models, active, subjectLabel, contextLab
         : <Comparison loaded={loaded} lists={lists} label={label} k={base.k} />}
     </div>
   );
-}
-
-function describeFilters(base: ComparisonBase): string {
-  const parts: string[] = [];
-  if (base.tags?.length) parts.push(`tags ${base.tags.join(', ')}`);
-  if (base.rating_min !== undefined || base.rating_max !== undefined) parts.push(`rating ${base.rating_min ?? '…'}–${base.rating_max ?? '…'}`);
-  return parts.length ? parts.join('; ') : 'không lọc';
 }
 
 function Comparison({ loaded, lists, label, k }: {
@@ -157,9 +142,6 @@ function Comparison({ loaded, lists, label, k }: {
           {BANDS.filter((b) => b !== 'unknown' || difficulty.some((d) => d.band.unknown > 0)).map((b) => (
             <span key={b}><span className={`swatch band--${b}`} aria-hidden="true" />{BAND_NAME[b]}</span>
           ))}
-        </p>
-        <p className="chart__note">
-          <Term id="band">Vùng thử thách</Term> lấy từ backend, tính theo năng lực ước lượng của user ở từng tag. Độ khó và năng lực chỉ là proxy.
         </p>
       </section>
 

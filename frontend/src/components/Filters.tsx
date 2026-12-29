@@ -43,7 +43,7 @@ export function FilterChips({ filters }: { filters: FilterControls }) {
 }
 
 /** Toolbar above the recommendation list with the tag and rating filters folded away under it. */
-export function FilterBar({ filters, summary, legend }: { filters: FilterControls; summary?: ReactNode; legend?: ReactNode }) {
+export function FilterBar({ filters, legend }: { filters: FilterControls; legend?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const active = filters.tags.length + (hasRating(filters) ? 1 : 0);
   return (
@@ -53,7 +53,6 @@ export function FilterBar({ filters, summary, legend }: { filters: FilterControl
           onClick={() => setOpen((v) => !v)}>
           Bộ lọc {active > 0 && <span className="count--badge">{active}</span>} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
         </button>
-        {summary}
         <FilterChips filters={filters} />
         {legend}
       </div>
