@@ -1,5 +1,4 @@
 import type { RefObject } from 'react';
-import { formatDate } from '../labels';
 import type { ContextId, DemoContext, DemoInfo, ModelId } from '../types';
 
 interface Props {
@@ -63,9 +62,6 @@ export function TopBar(props: Props) {
         </div>
       </div>
       {props.handleError && <p id="handle-error" className="field-error" role="alert">{props.handleError}</p>}
-      <p className="toolbar__note">
-        <strong>Dữ liệu tính đến {formatDate(context.data_as_of)}.</strong>
-      </p>
     </header>
   );
 }

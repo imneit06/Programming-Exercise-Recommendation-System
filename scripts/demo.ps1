@@ -3,7 +3,7 @@ param([switch]$NoBrowser)
 $ErrorActionPreference = 'Stop'
 $demoPort = 8000
 $demoUrl = "http://127.0.0.1:$demoPort/"
-$bundleId = 'cf5000-demo-v1'
+$bundleId = 'cf5000-demo-v2'
 $bundle = "artifacts/demo/$bundleId"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $projectRoot '.venv\Scripts\python.exe'

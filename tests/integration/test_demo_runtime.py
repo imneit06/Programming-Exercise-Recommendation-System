@@ -7,13 +7,15 @@ import pytest
 
 from pers.core.contracts import RecommendationRequest
 from pers.demo.bundle import CONTEXTS, MODELS, load_bundle, package_demo
-from pers.demo.runtime import DemoRuntime, UnknownSample, _reasons, band_position
+from pers.demo.runtime import DemoRuntime, UnknownModel, UnknownSample, _reasons, band_position
 from pers.profiles import effective_proficiency
 from pers.recommendation.candidates import _build_candidates, build_candidates
 from pers.recommendation.service import recommend
 
 FILTERS = ({}, {'tags': ['dp'], 'rating_min': 900}, {'rating_max': 1000})
 CF_MODELS = ('hybrid', 'als', 'bpr')  # models with user/item factors: cold users and cold items exist for these only
+TIME_MODELS = ('time_bpr', 'time_als')  # the fixture has factors for them in Temporal only
+RANDOM_MODELS = tuple(m for m in MODELS if m not in TIME_MODELS)
 
 
 @pytest.fixture
@@ -78,11 +80,11 @@ def test_random_never_returns_full_history_accepted(runtime, bundle):
         rows = [dict(user_id=u, verdict=v, problem_id=p) for u, v, p in masked_rows if u == user]
         # The rule bites: built from the masked view alone, this held-out pair would be a candidate.
         assert problem in _build_candidates(state.view, user, {}, {'events': rows}, catalog=state.partition).problem_ids
-        for model in MODELS:
+        for model in RANDOM_MODELS:
             ids = {i.problem_id for i in runtime.recommend('random_ac', model, user, 10, {}).items}
             assert ids and problem not in ids
     for user in context.users:
-        for model in MODELS:
+        for model in RANDOM_MODELS:
             ids = {i.problem_id for i in runtime.recommend('random_ac', model, user, 10, {}).items}
             assert ids and not ids & solved.get(user, set())
 
@@ -92,7 +94,7 @@ def test_random_ranking_matches_shared_service_on_unmasked_history(runtime, bund
     history = _unmasked_history(bundle.contexts['random_ac'])
     for user in ('u_hist', 'u_few', 'u_cold'):
         rows = [dict(user_id=u, verdict=v, problem_id=p) for u, v, p in history if u == user]
-        for model in MODELS:
+        for model in RANDOM_MODELS:
             for filters in FILTERS:
                 result = runtime.recommend('random_ac', model, user, 10, filters)
                 bundle_ = state.models[model]
@@ -114,7 +116,7 @@ def test_band_position_edges():
 def test_proficiency_and_band_same_for_all_models(runtime):
     for context in CONTEXTS:
         for user in ('u_hist', 'u_few'):
-            results = [runtime.recommend(context, model, user, 10, {}) for model in MODELS]
+            results = [runtime.recommend(context, model, user, 10, {}) for model in runtime._contexts[context].models]
             assert len({(r.proficiency_estimate, r.challenge_band) for r in results}) == 1
             assert results[0].proficiency_estimate is not None and results[0].challenge_band is not None
 
@@ -292,7 +294,7 @@ def test_info_matches_demo_contract_without_user_ids(runtime):
     assert info['rating_range'] == {'min': 800, 'max': 1300} and info['tags'] == ['dp', 'greedy', 'math']
     for context in info['contexts']:
         assert context['default_model'] == 'hybrid' and context['data_as_of'].endswith('Z')
-        assert [m['id'] for m in context['models']] == list(MODELS)
+        assert [m['id'] for m in context['models']] == list(MODELS if context['id'] == 'temporal' else RANDOM_MODELS)
         assert all(set(s) == {'sample_id', 'label', 'group'} for s in context['samples'])
 
 
@@ -318,3 +320,15 @@ def test_invalid_request_values_are_rejected(runtime):
         args = dict(context='temporal', model='hybrid', user_id=None, k=5, filters={}) | kwargs
         with pytest.raises(ValueError):
             runtime.recommend(**args)
+
+
+def test_time_aware_models_are_offered_only_where_factors_exist(runtime):
+    for model in TIME_MODELS:
+        warm = runtime.recommend('temporal', model, 'u_hist', 10, {})
+        assert warm.items and warm.result_mode == 'personalized'
+        cold = runtime.recommend('temporal', model, 'u_cold', 10, {})
+        assert 'missing_user_factor' in cold.fallback_flags and cold.result_mode == 'fallback'
+        with pytest.raises(UnknownModel):
+            runtime.recommend('random_ac', model, 'u_hist', 10, {})
+        with pytest.raises(UnknownModel):
+            runtime.unavailable('random_ac', model)

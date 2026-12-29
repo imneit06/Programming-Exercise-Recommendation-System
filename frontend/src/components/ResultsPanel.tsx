@@ -46,7 +46,10 @@ export function ResultsPanel(props: Props) {
       Chọn một user để xem phần này. Danh sách chung vẫn có ở trang <a href={pageHref('khuyen-nghi')}>Khuyến nghị</a>.
     </Empty>
   );
-  const summary = data && <SummaryBar data={data} modelLabel={modelLabel} subjectLabel={subjectLabel} />;
+  const summary = data && (
+    <SummaryBar data={data} modelLabel={modelLabel} subjectLabel={subjectLabel}
+      modelDescription={models.find((m) => m.id === data.model)?.description} />
+  );
 
   return (
     <section className="results" aria-labelledby="page-title" aria-busy={busy}>
@@ -191,7 +194,9 @@ function TopPicks({ data, modelLabel, filters }: { data: RecommendationResponse;
 }
 
 /** Which user and model the list belongs to, whether it is personalized, and the estimate behind the challenge band. */
-function SummaryBar({ data, modelLabel, subjectLabel }: { data: RecommendationResponse; modelLabel: (id: string) => string; subjectLabel: string }) {
+function SummaryBar({ data, modelLabel, modelDescription, subjectLabel }: {
+  data: RecommendationResponse; modelLabel: (id: string) => string; modelDescription?: string; subjectLabel: string;
+}) {
   const mode = data.result_mode;
   const model = modelLabel(data.model);
   const generic = mode === 'generic_fallback';
@@ -203,42 +208,60 @@ function SummaryBar({ data, modelLabel, subjectLabel }: { data: RecommendationRe
   const band = data.challenge_band;
   // These two are already said by the sentence and the estimate slot above.
   const flags = data.fallback_flags.filter((flag) => flag !== 'no_proficiency' && !(mode === 'fallback' && flag === 'missing_user_factor'));
+  const personalized = mode === 'personalized' && data.model !== 'popularity';
+  const tone = personalized ? 'personalized' : mode === 'fallback' ? 'fallback' : 'generic_fallback';
+  const named = !(generic && subjectLabel === 'danh sách chung');
+  const principle = mode === 'fallback'
+    ? (usesContent
+      ? `${model} không có dữ liệu cho user này, nên danh sách do Content tạo${scored.length ? ` (chỉ dùng ${scored.map((id) => COMPONENT_LABEL[id].toLowerCase()).join(' và ')})` : ''}, không phải đầu ra của ${model}.`
+      : `User chưa có trong phần lọc cộng tác, nên ${model} ${
+        scored.length ? `chỉ xếp hạng bằng ${scored.map((id) => COMPONENT_LABEL[id].toLowerCase()).join(' và ')}`
+          : data.items.length ? 'không có phần nào để chấm điểm các bài này' : 'chạy không có phần này'}.`)
+    : generic ? 'Xếp theo độ phổ biến và bộ lọc. Không cá nhân hóa, chưa loại bài đã Accepted.'
+      : data.model === 'popularity' ? 'Xếp theo độ phổ biến và bộ lọc, đã loại bài user này đã Accepted.'
+        : modelDescription;
+  const estimated = !generic && value !== null && band !== null;
   return (
     <div className={`summary-bar summary-bar--${mode}`}>
-      <div className="summary-bar__line">
-        <span className={`badge badge--${mode}`}>
-          {mode === 'personalized' && (data.model === 'popularity' ? 'Không cá nhân hóa' : 'Cá nhân hóa')}
-          {mode === 'fallback' && <>Dự phòng <Term id="coldstart">cold-start</Term></>}
-          {generic && 'Danh sách chung'}
-        </span>
-        {!(generic && subjectLabel === 'danh sách chung') && <strong>{subjectLabel}</strong>}
-        {!generic && (value === null || band === null
-          ? <span className="muted">Chưa đủ dữ liệu để ước lượng năng lực</span>
-          : (
-            <>
-              <span><Term id="proficiency">Năng lực ước lượng</Term> <strong>{value}</strong></span>
-              <span>
-                <Term id="band">Vùng thử thách</Term> <strong>{formatSigned(band.low)} đến {formatSigned(band.high)}</strong>
-                <span className="muted"> so với năng lực ở tag của từng bài</span>
-              </span>
-            </>
-          ))}
+      <div className="summary-bar__main">
+        <div className="summary-bar__who">
+          <div className="summary-bar__title">
+            {named && <strong className="summary-bar__name">{subjectLabel}</strong>}
+            <span className={`badge badge--${tone}`}>
+              {personalized && 'Cá nhân hóa'}
+              {mode === 'personalized' && data.model === 'popularity' && 'Không cá nhân hóa'}
+              {mode === 'fallback' && <>Dự phòng <Term id="coldstart">cold-start</Term></>}
+              {generic && 'Danh sách chung'}
+            </span>
+          </div>
+          {/* The generic list is ranked by popularity whatever model the request named. */}
+          {!generic && <span className="summary-bar__model">Model: <b>{model}</b></span>}
+        </div>
+        {estimated && (
+          <>
+            <div className="summary-bar__metric">
+              <span className="summary-bar__label"><Term id="proficiency">Năng lực ước lượng</Term></span>
+              <strong className="summary-bar__value">{value}</strong>
+            </div>
+            <div className="summary-bar__metric summary-bar__metric--band">
+              <span className="summary-bar__label"><Term id="band">Vùng thử thách</Term></span>
+              <strong className="summary-bar__value">{formatSigned(band.low)} đến {formatSigned(band.high)}</strong>
+              <span className="summary-bar__label">so với năng lực ở tag của từng bài</span>
+            </div>
+          </>
+        )}
+        {!generic && !estimated && <p className="summary-bar__metric muted">Chưa đủ dữ liệu để ước lượng năng lực</p>}
       </div>
-      {mode === 'fallback' && (
-        <p className="summary-bar__note">
-          {usesContent
-            ? `${model} không có dữ liệu cho user này, nên danh sách do Content tạo${scored.length ? ` (chỉ dùng ${scored.map((id) => COMPONENT_LABEL[id].toLowerCase()).join(' và ')})` : ''}, không phải đầu ra của ${model}.`
-            : `User chưa có trong phần lọc cộng tác, nên ${model} ${
-              scored.length ? `chỉ xếp hạng bằng ${scored.map((id) => COMPONENT_LABEL[id].toLowerCase()).join(' và ')}`
-                : data.items.length ? 'không có phần nào để chấm điểm các bài này' : 'chạy không có phần này'}.`}
-        </p>
-      )}
-      {mode === 'personalized' && data.model === 'popularity' && (
-        <p className="summary-bar__note">Xếp theo độ phổ biến và bộ lọc, đã loại bài user này đã Accepted.</p>
-      )}
-      {generic && <p className="summary-bar__note">Xếp theo độ phổ biến và bộ lọc. Không cá nhân hóa, chưa loại bài đã Accepted.</p>}
-      {flags.length > 0 && (
-        <ul className="summary-bar__flags">{flags.map((flag) => <li key={flag}>{flagLabel(flag)}</li>)}</ul>
+      {(principle || flags.length > 0) && (
+        <div className="summary-bar__foot">
+          <InfoIcon />
+          <div>
+            {principle && <p>{principle}</p>}
+            {flags.length > 0 && (
+              <ul className="summary-bar__flags">{flags.map((flag) => <li key={flag}>{flagLabel(flag)}</li>)}</ul>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

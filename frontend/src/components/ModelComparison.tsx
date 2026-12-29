@@ -19,16 +19,19 @@ interface Props {
 const MIN_MODELS = 2;
 
 /** Hues kept apart from the difficulty-band colors. Identity is also carried by the model name next to every mark. */
-const MODEL_COLOR: Record<ModelId, string> = { hybrid: '#2563eb', als: '#9333ea', bpr: '#0e7490', content: '#be185d', popularity: '#475569' };
+const MODEL_COLOR: Record<ModelId, string> = { hybrid: '#2563eb', als: '#9333ea', bpr: '#0e7490', content: '#be185d', popularity: '#475569', time_bpr: '#b45309', time_als: '#15803d' };
 
 export function ModelComparison({ base, models, active }: Props) {
-  const [selected, setSelected] = useState<ModelId[]>(() => models.map((m) => m.id));
+  const [picked, setSelected] = useState<ModelId[]>(() => models.slice(0, MIN_MODELS).map((m) => m.id));
+  // The other data split can offer fewer models; fall back to the first two when too few of the picks remain.
+  const available = picked.filter((id) => models.some((m) => m.id === id));
+  const selected = available.length >= MIN_MODELS ? available : models.slice(0, MIN_MODELS).map((m) => m.id);
   const label = (id: ModelId) => models.find((m) => m.id === id)?.label ?? id;
   // Keep the order of the model list, whatever order the boxes were ticked in.
   const ordered = useMemo(() => models.map((m) => m.id).filter((id) => selected.includes(id)), [models, selected]);
   const { entries, retry } = useModelComparison(base, ordered, active);
 
-  const toggle = (id: ModelId) => setSelected((current) => (current.includes(id) ? current.filter((m) => m !== id) : [...current, id]));
+  const toggle = (id: ModelId) => setSelected(selected.includes(id) ? selected.filter((m) => m !== id) : [...selected, id]);
 
   const loaded = ordered.flatMap((id) => {
     const entry = entries[id];

@@ -49,7 +49,8 @@ def test_demo_info_shape(client):
     assert [c['id'] for c in info['contexts']] == ['temporal', 'random_ac']
     for context in info['contexts']:
         assert context['default_model'] == 'hybrid'
-        assert [m['id'] for m in context['models']] == list(MODELS)
+        offered = [m for m in MODELS if context['id'] == 'temporal' or not m.startswith('time_')]
+        assert [m['id'] for m in context['models']] == offered
         assert context['data_as_of'].endswith('Z')
         assert context['samples']
         assert all(set(s) == {'sample_id', 'label', 'group'} for s in context['samples'])
@@ -61,7 +62,7 @@ def test_api_and_offline_ranking_match(client):
     info = client.get('/api/demo').json()
     for context in ('temporal', 'random_ac'):
         sample = info['contexts'][['temporal', 'random_ac'].index(context)]['samples'][0]['sample_id']
-        for model in MODELS:
+        for model in [m['id'] for m in info['contexts'][['temporal', 'random_ac'].index(context)]['models']]:
             for filters in ({}, {'tags': ['dp'], 'rating_min': 900}):
                 body = dict(context=context, model=model, k=4, **filters)
                 expected = {
@@ -124,6 +125,11 @@ def test_invalid_requests_are_422(client):
         assert response.status_code == 422
         assert response.json()['error'] == {'code': 'invalid_request',
                                             'message': 'Yêu cầu không hợp lệ: nội dung JSON không đúng định dạng.'}
+
+
+def test_model_without_factors_in_context_is_422(client):
+    response = _post(client, context='random_ac', model='time_bpr')
+    assert response.status_code == 422 and response.json()['error']['code'] == 'invalid_request'
 
 
 def test_sample_from_other_context_is_422(client):

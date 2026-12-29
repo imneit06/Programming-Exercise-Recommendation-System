@@ -45,12 +45,8 @@ export function ProblemItem({ rank, problem, modelName, fallback = false, compac
       </div>
       {breakdown && (
         <div className="problem__score">
-          {mix.length > 0 && breakdown.score !== null && (
-            <>
-              <span className="problem__points">Điểm <strong>{score3.format(breakdown.score)}</strong></span>
-              <ScoreBar components={mix} />
-            </>
-          )}
+          {breakdown.score !== null && <span className="problem__points">Điểm <strong>{score3.format(breakdown.score)}</strong></span>}
+          {mix.length > 0 && <ScoreBar components={mix} />}
           <button type="button" className="link-button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)}>
             {open ? 'Thu gọn ▴' : 'Chi tiết điểm ▾'}
           </button>

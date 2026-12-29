@@ -20,7 +20,7 @@ def test_package_writes_complete_manifest_and_loads(demo_sources):
     assert manifest_path.name == 'manifest.json'
     assert bundle.bundle_id == 'demo-fixture'
     assert set(bundle.contexts) == set(CONTEXTS) == {'temporal', 'random_ac'}
-    assert MODELS == ('hybrid', 'als', 'bpr', 'content', 'popularity')
+    assert MODELS == ('hybrid', 'bpr', 'time_bpr', 'als', 'time_als', 'content', 'popularity')
     cutoff = load_as_of(Path(yaml.safe_load(demo_sources.read_text(encoding='utf-8'))['contexts']['temporal']['scoring_view']['path'])).cutoff
     for context in CONTEXTS:
         info = bundle.manifest['contexts'][context]
@@ -33,7 +33,9 @@ def test_package_writes_complete_manifest_and_loads(demo_sources):
     temporal, random_ac = bundle.contexts['temporal'], bundle.contexts['random_ac']
     assert temporal.catalog_ids is None and temporal.profiles_config.name == 'profiles.yaml'
     assert set(temporal.users) == {'u_hist', 'u_few', 'u_cold'} and len(random_ac.catalog_ids) == 12
-    assert set(temporal.factors) == {'bpr', 'als'} and temporal.view_manifest.name == 'manifest.json'
+    assert set(temporal.factors) == {'bpr', 'als', 'time_bpr', 'time_als'}
+    assert set(bundle.contexts['random_ac'].factors) == {'bpr', 'als'}
+    assert temporal.view_manifest.name == 'manifest.json'
     assert 'random_ac/catalog.json' in bundle.manifest['outputs'] and 'temporal/catalog.json' not in bundle.manifest['outputs']
     benchmark = Path(yaml.safe_load(demo_sources.read_text(encoding='utf-8'))['contexts']['random_ac']['benchmark']['path'])
     pinned = json.loads(benchmark.read_text(encoding='utf-8'))['outputs']['catalog.json']

@@ -30,9 +30,11 @@ from pers.recommendation.service import _rank
 
 DEFAULT_MODEL = 'hybrid'
 MODEL_INFO = {
-    'hybrid': ('Hybrid', 'Cân bằng khả năng giải được với độ khó vừa thử thách.'),
-    'als': ('ALS', 'Ưu tiên bài người có lịch sử tương tự đã giải.'),
+    'hybrid': ('Hybrid (BPR-MF)', 'BPR-MF kết hợp chủ đề và độ khó vừa thử thách.'),
     'bpr': ('BPR-MF', 'Ưu tiên bài người có lịch sử tương tự đã giải.'),
+    'time_bpr': ('Time-aware BPR', 'Như BPR-MF nhưng học nhiều hơn từ các bài giải gần đây.'),
+    'als': ('ALS', 'Ưu tiên bài người có lịch sử tương tự đã giải.'),
+    'time_als': ('Time-aware ALS', 'Như ALS nhưng giảm trọng số các bài giải đã lâu.'),
     'content': ('Content', 'Ưu tiên bài khớp chủ đề đã làm và vừa sức.'),
     'popularity': ('Popularity', 'Bài nhiều người đã giải nhất, không cá nhân hóa thứ hạng.'),
 }
@@ -51,6 +53,10 @@ ESTIMATOR_KEYS = ('quantile', 'window', 'min_evidence', 'tag_min_evidence', 'ski
 
 class UnknownSample(ValueError):
     """The sample ID does not belong to the requested context."""
+
+
+class UnknownModel(ValueError):
+    """The requested context has no such model."""
 
 
 @dataclass(frozen=True)
@@ -182,11 +188,17 @@ def _build_context(context: ContextBundle) -> _Context:
         hybrid=train_hybrid(view, profiles, raw, context.hybrid_config),
         als=ModelBundle('als', 'als', *identity, 'als', AlsScorer(*als_factors, content.scorer), {}),
         content=content, popularity=popularity)
+    cf_users = dict(bpr=bpr_factors[2], hybrid=bpr_factors[2], als=als_factors[2])
+    for model, family, scorer in (('time_bpr', 'bpr', BprScorer), ('time_als', 'als', AlsScorer)):
+        if model in context.factors:
+            factors = _factors(context.factors[model])
+            models[model] = ModelBundle(model, family, *identity, family, scorer(*factors, content.scorer), {})
+            cf_users[model] = factors[2]
     partition = _partition(context, view, tables, catalog)
     if not partition[0]:
         raise BundleError(f'{context.context_id}: no eligible candidate problems at the cutoff')
     return _Context(context, view, MappingProxyType(profiles), MappingProxyType(models),
-                    MappingProxyType(dict(bpr=bpr_factors[2], hybrid=bpr_factors[2], als=als_factors[2])), popularity,
+                    MappingProxyType(cf_users), popularity,
                     _load_band(context.profiles_config), MappingProxyType(catalog), partition,
                     MappingProxyType(_history(context.history)), frozenset(context.users),
                     MappingProxyType({s.sample_id: s for s in context.samples}),
@@ -262,7 +274,7 @@ class DemoRuntime:
             contexts.append(dict(
                 id=name, label=context.bundle.label, description=context.bundle.description,
                 data_as_of=utc_text(context.view.cutoff),
-                models=[dict(id=model, label=MODEL_INFO[model][0], description=MODEL_INFO[model][1]) for model in MODELS],
+                models=[dict(id=model, label=MODEL_INFO[model][0], description=MODEL_INFO[model][1]) for model in MODELS if model in context.models],
                 default_model=DEFAULT_MODEL,
                 samples=[dict(sample_id=s.sample_id, label=s.label, group=s.group) for s in context.bundle.samples]))
         if not ratings:
@@ -284,12 +296,12 @@ class DemoRuntime:
 
     def unavailable(self, context: str, model: str) -> DemoResult:
         state = self._context(context)
-        self._model(model)
+        self._model(state, model)
         return DemoResult('unavailable_offline', context, model, state.view.cutoff, (), 0, None, None, ())
 
     def recommend(self, context: str, model: str, user_id: str | None, k: int, filters: Mapping) -> DemoResult:
         state = self._context(context)
-        self._model(model)
+        self._model(state, model)
         if type(k) is not int or not 1 <= k <= MAX_RECOMMENDATIONS:
             raise ValueError(f'k must be an integer from 1 to {MAX_RECOMMENDATIONS}')
         filters = {key: value for key, value in filters.items() if value is not None}
@@ -455,7 +467,7 @@ class DemoRuntime:
         return self._contexts[context]
 
     @staticmethod
-    def _model(model: str) -> str:
-        if model not in MODELS:
-            raise ValueError(f'unknown model: {model}')
+    def _model(state: _Context, model: str) -> str:
+        if model not in state.models:
+            raise UnknownModel(f'model not available in this context: {model}')
         return model

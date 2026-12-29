@@ -26,7 +26,9 @@ from pers.profiles import build_profiles
 from pers.recommendation.candidates import _read_view, load_as_of
 
 CONTEXTS = ('temporal', 'random_ac')
-MODELS = ('hybrid', 'als', 'bpr', 'content', 'popularity')
+MODELS = ('hybrid', 'bpr', 'time_bpr', 'als', 'time_als', 'content', 'popularity')
+FACTORS = ('bpr', 'als')  # required in every context
+TIME_FACTORS = ('time_bpr', 'time_als')  # optional per context; a context offers the models it has factors for
 SEED = 0
 SCHEMA_VERSION = '0.1'
 ARTIFACT_KIND = 'prepared_demo_bundle'
@@ -222,8 +224,9 @@ def _context(bundle_id, name, spec, sources: _Sources, destination: Path):
     _exact(spec, (*common, *own), f'context {name}')
     ref = lambda key, value=None: sources.file(spec[key] if value is None else value, f'{name}.{key}')
     configs = {key: ref(key) for key in CONFIG_NAMES}
-    _exact(spec['factors'], ('bpr', 'als'), f'{name}.factors')
-    factors = {family: ref(f'factors.{family}', spec['factors'][family]) for family in ('bpr', 'als')}
+    timed = [f for f in TIME_FACTORS if isinstance(spec['factors'], dict) and f in spec['factors']]
+    _exact(spec['factors'], (*FACTORS, *timed), f'{name}.factors')
+    factors = {family: ref(f'factors.{family}', spec['factors'][family]) for family in (*FACTORS, *timed)}
     band = _bands(configs, name)
     try:
         if name == 'temporal':
@@ -362,7 +365,9 @@ def _load(directory: Path) -> DemoBundle:
         base = directory / name
         paths = dict(view_manifest=base / 'view/manifest.json', history=base / 'history.parquet',
                      **{key: base / file for key, file in CONFIG_FILES.items()})
-        factors = {family: base / f'{family}-seed-{SEED}-factors.npz' for family in ('bpr', 'als')}
+        factors = {family: base / f'{family}-seed-{SEED}-factors.npz' for family in (*FACTORS, *TIME_FACTORS)}
+        factors = {family: path for family, path in factors.items()
+                   if family in FACTORS or path.relative_to(directory).as_posix() in outputs}
         catalog_path = directory / 'random_ac/catalog.json'
         required = [*paths.values(), *factors.values(), base / 'users.json', base / 'samples.json']
         required += [catalog_path] if name == 'random_ac' else []

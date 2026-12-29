@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 from pers.core.contracts import MAX_RECOMMENDATIONS
 from pers.demo.bundle import BundleError, load_bundle
-from pers.demo.runtime import DemoResult, DemoRuntime, UnknownSample, utc_text
+from pers.demo.runtime import DemoResult, DemoRuntime, UnknownModel, UnknownSample, utc_text
 
 logger = logging.getLogger(__name__)
 INVALID_PREFIX = 'Yêu cầu không hợp lệ'
@@ -27,7 +27,7 @@ class RecommendationBody(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
     context: Literal['temporal', 'random_ac']
-    model: Literal['hybrid', 'als', 'bpr', 'content', 'popularity']
+    model: Literal['hybrid', 'bpr', 'time_bpr', 'als', 'time_als', 'content', 'popularity']
     handle: str | None = Field(default=None, pattern=r'^[A-Za-z0-9_.-]{3,24}$')
     sample_id: str | None = Field(default=None, max_length=64)
     k: StrictInt = Field(ge=1, le=MAX_RECOMMENDATIONS)
@@ -111,6 +111,8 @@ def create_app(bundle_dir: Path | None, static_dir: Path | None = None) -> FastA
                 if user_id is None:
                     return _payload(runtime.unavailable(body.context, body.model))
             return _payload(runtime.recommend(body.context, body.model, user_id, body.k, body.filters()))
+        except UnknownModel:
+            return _error(422, 'invalid_request', f'{INVALID_PREFIX}: model')
         except BundleError as error:
             return unavailable(str(error))
         except Exception:  # keep the JSON error contract for anything unexpected

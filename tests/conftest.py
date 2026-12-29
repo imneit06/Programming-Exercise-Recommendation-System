@@ -420,7 +420,7 @@ def demo_sources(tmp_path, make_as_of, project_root):
             pairs = db.execute("SELECT DISTINCT user_id, problem_id FROM read_parquet(?) "
                                "WHERE train_activity_eligible AND verdict = 'OK'", [str(events_path)]).fetchall()
         factor_users, factor_items = sorted({u for u, _ in pairs}), sorted({p for _, p in pairs})
-        for name in ('bpr', 'als'):
+        for name in ('bpr', 'als') + (('time_bpr', 'time_als') if context == 'temporal' else ()):
             path = tmp_path / f'{context}-{name}.npz'
             np.savez_compressed(path, user_factors=rng.normal(size=(len(factor_users), 4)),
                                 item_factors=rng.normal(size=(len(factor_items), 4)),
@@ -443,7 +443,7 @@ def demo_sources(tmp_path, make_as_of, project_root):
         return dict(profiles_config=ref(base / profiles), content_config=ref(base / content),
                     hybrid_config=ref(project_root / 'configs/experiments' / hybrid))
 
-    factors = {context: dict(bpr=ref(factor_files[context, 'bpr']), als=ref(factor_files[context, 'als']))
+    factors = {context: {name: ref(path) for (owner, name), path in factor_files.items() if owner == context}
                for context in scoring_events}
     temporal_dir = 'cf1000/temporal/p08-baselines-v1'
     random_dir = 'cf1000/temporal/cf1000-four-methods-full-v1'

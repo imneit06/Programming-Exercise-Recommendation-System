@@ -33,12 +33,6 @@ export function sourceLabel(source: string): string {
   return SOURCE_LABEL[source] ?? source;
 }
 
-export function formatDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
-}
-
 export function formatSigned(value: number): string {
   return value > 0 ? `+${value}` : String(value);
 }
